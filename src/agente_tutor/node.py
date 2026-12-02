@@ -7,8 +7,8 @@ root_dir = Path(__file__).resolve().parent.parent.parent
 if str(root_dir) not in sys.path:
     sys.path.append(str(root_dir))
 
-from src.state import CanvasCourse, GlauxState
 from src.agente_tutor.service import TutorService
+from src.state import CanvasCourse, GlauxState
 
 COURSE_MAP_LOCAL = {
     96829: "ESTUDOS DE BANCO DE DADOS I - PRATICA",
@@ -46,7 +46,6 @@ def tutor_agent_node(state: GlauxState) -> Dict[str, Any]:
         service = TutorService()
         courses = [CanvasCourse(**c) if isinstance(c, dict) else c for c in state.courses]
 
-        # Se o Canvas foi pulado pelo Orquestrador, carrega os cursos locais
         if not courses:
             courses = _carregar_cursos_fallback(state.curso_alvo)
 
@@ -57,21 +56,44 @@ def tutor_agent_node(state: GlauxState) -> Dict[str, Any]:
         schedule = service.generate_schedule(courses)
         print(f"[Agente Tutor] Cronograma com {len(schedule)} entrega(s) futura(s) mapeada(s).")
 
-        # 2. Gera Resumos (pula se o botao clicado foi apenas GERAR_CRONOGRAMA)
+        # 2. Gera Resumos (pula se a acao for apenas cronograma ou planejamento de estudo)
         summaries = list(state.summaries)
-        if state.action != "GERAR_CRONOGRAMA":
+        if state.action not in ("GERAR_CRONOGRAMA", "PLANEJAR_ESTUDO"):
             summaries = []
             for course in courses:
-                summary = service.generate_summary_for_course(course.id, course.name)
+                tarefas_curso = [t for t in schedule if t.course_id == course.id]
+                summary = service.generate_summary_for_course(
+                    course.id,
+                    course.name,
+                    tarefas=tarefas_curso,
+                    tema=getattr(state, "tema", None),
+                )
                 summaries.append(summary.model_dump())
             print(f"[Agente Tutor] {len(summaries)} resumo(s) gerado(s).")
         else:
-            print("[Agente Tutor] Acao='GERAR_CRONOGRAMA'; geracao de resumos pulada.")
+            print(f"[Agente Tutor] Acao='{state.action}'; geracao de resumos pulada.")
+
+        # 3. Gera Plano de Estudo Cronometrado
+        study_plan = getattr(state, "study_plan", None)
+        if state.action in ("PLANEJAR_ESTUDO", "FLUXO_COMPLETO"):
+            available_minutes = getattr(state, "available_minutes", 120) or 120
+            student_performance = getattr(state, "student_performance", {}) or {}
+            plan = service.generate_study_plan(
+                courses=courses,
+                available_minutes=available_minutes,
+                student_performance=student_performance,
+            )
+            study_plan = plan.model_dump()
+            print(
+                f"[Agente Tutor] Plano de estudo gerado para {plan.total_available_minutes} min "
+                f"com {len(plan.blocks)} bloco(s)."
+            )
 
         return {
             "courses": [c.model_dump() for c in courses],
             "assignments": [s.model_dump() for s in schedule],
             "summaries": summaries,
+            "study_plan": study_plan,
         }
     except Exception as e:
         print(f"[Agente Tutor] Erro durante a execucao: {e}")
