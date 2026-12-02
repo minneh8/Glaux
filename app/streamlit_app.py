@@ -2,7 +2,7 @@
 
 Rodar a partir da raiz do projeto:
 
-    .\\.venv\\Scripts\\streamlit.exe run app/streamlit_app.py
+    streamlit run app/streamlit_app.py
 
 A interface só conhece src/interface/acoes.py; os agentes (Canvas, Tutor,
 Gerador) e o RAG ficam atrás dessa camada.
@@ -13,7 +13,6 @@ from pathlib import Path
 
 import streamlit as st
 
-# Permite importar o pacote src/ ao rodar via streamlit a partir da raiz.
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -26,9 +25,6 @@ st.set_page_config(page_title="Glaux", page_icon="🦉", layout="wide")
 NOMES_AGENTES = {"canvas": "Canvas", "tutor": "Tutor", "gerador": "Gerador"}
 
 
-# --------------------------------------------------------------------------
-# Modelo de embeddings: uma carga por processo, reaproveitada entre reruns
-# --------------------------------------------------------------------------
 @st.cache_resource(show_spinner=False)
 def carregar_modelo_embeddings():
     """Carrega o modelo E5 uma única vez (compartilhado entre as sessões)."""
@@ -45,7 +41,7 @@ def garantir_modelo() -> None:
 
 def mensagem_erro(e: Exception) -> str:
     """Transforma exceções em mensagens amigáveis (sem stack trace)."""
-    if isinstance(e, CanvasAuthError):  # inclui CanvasConfigError
+    if isinstance(e, CanvasAuthError):
         return str(e)
     if isinstance(e, CanvasUnavailableError):
         return acoes.MSG_ERRO_CANVAS_OFF
@@ -65,13 +61,9 @@ def rodape_execucao(resultado: dict) -> None:
         )
 
 
-# --------------------------------------------------------------------------
-# Barra lateral: usuário, curso e sincronização
-# --------------------------------------------------------------------------
 def barra_lateral() -> tuple[int | None, str | None]:
     st.sidebar.title("🦉 Glaux")
 
-    # Usuário autenticado (nome vindo do Canvas; o token nunca aparece).
     if "nome_usuario" not in st.session_state:
         try:
             st.session_state.nome_usuario = acoes.autenticar()
@@ -85,7 +77,6 @@ def barra_lateral() -> tuple[int | None, str | None]:
 
     st.sidebar.divider()
 
-    # Seleção do curso: pastas em data/raw + opção de listar do Canvas.
     if st.sidebar.button("Listar cursos do Canvas"):
         try:
             st.session_state.cursos_canvas = acoes.listar_cursos_canvas()
@@ -108,7 +99,6 @@ def barra_lateral() -> tuple[int | None, str | None]:
 
     st.sidebar.divider()
 
-    # Sincronização.
     forcar = st.sidebar.checkbox(
         "Forçar varredura completa",
         help="Percorre todos os arquivos do Canvas, sem a parada antecipada.",
@@ -122,9 +112,6 @@ def barra_lateral() -> tuple[int | None, str | None]:
     return curso_id, curso_nome
 
 
-# --------------------------------------------------------------------------
-# Resultado da sincronização
-# --------------------------------------------------------------------------
 def mostrar_sincronizacao() -> None:
     res = st.session_state.get("ultima_sync")
     if not res:
@@ -157,9 +144,6 @@ def mostrar_sincronizacao() -> None:
     st.divider()
 
 
-# --------------------------------------------------------------------------
-# Abas
-# --------------------------------------------------------------------------
 def aba_materiais(curso_id: int) -> None:
     materiais = acoes.carregar_materiais(curso_id)
     if not materiais:
@@ -219,26 +203,88 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         with st.spinner("O Gerador está montando as questões..."):
             res = acoes.executar_acao("GERAR_QUESTOES", curso_id, tema=tema,
                                       quantidade=int(quantidade), course_name=curso_nome)
-        if res["erro"]:
-            st.error(res["erro"])
-        else:
-            gerador = res["resultados"].get("gerador") or {}
-            if gerador.get("status") != "ok":
-                st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
-            for i, q in enumerate(gerador.get("questoes", []), start=1):
-                st.markdown(f"**Questão {i} ({q.get('assunto', '')})**")
-                st.markdown(q.get("enunciado", ""))
-                if q.get("tipo") == "multipla_escolha":
-                    for letra, texto in q.get("alternativas", {}).items():
-                        st.markdown(f"- **{letra})** {texto}")
-                    st.caption(f"Resposta correta: {q.get('correta')}")
-                ref = q.get("trecho_referencia", {})
-                if ref:
-                    st.caption(
-                        f"Fonte: {ref.get('arquivo')}, "
-                        f"p.{ref.get('pagina')}-{ref.get('pagina_fim')}")
-                st.divider()
+        st.session_state[f"ultimo_quiz_{curso_id}"] = res
+
+    res = st.session_state.get(f"ultimo_quiz_{curso_id}")
+    if not res:
+        return
+
+    if res["erro"]:
+        st.error(res["erro"])
         rodape_execucao(res)
+        return
+
+    gerador = res["resultados"].get("gerador") or {}
+    if gerador.get("status") != "ok":
+        st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
+        rodape_execucao(res)
+        return
+
+    questoes = gerador.get("questoes", [])
+    respostas_usuario: dict[str, str] = {}
+
+    for i, q in enumerate(questoes, start=1):
+        qid = q.get("id") or f"q{i}"
+        st.markdown(f"**Questão {i} ({q.get('assunto', '')})**")
+        st.markdown(q.get("enunciado", ""))
+
+        if q.get("tipo") == "multipla_escolha":
+            alternativas = q.get("alternativas", {})
+            opcoes = [f"{letra}) {texto}" for letra, texto in alternativas.items()]
+            escolha = st.radio(
+                f"Sua resposta para a Questão {i}:",
+                opcoes,
+                index=None,
+                key=f"resp_{curso_id}_{qid}",
+            )
+            if escolha:
+                respostas_usuario[qid] = escolha.split(")")[0].strip()
+        else:
+            st.text_area("Sua resposta dissertativa:", key=f"disp_{curso_id}_{qid}", height=80)
+            auto = st.radio(
+                f"Autoavaliação da Questão {i} (com base no trecho abaixo):",
+                ["ACERTOU", "ERROU"],
+                index=None,
+                horizontal=True,
+                key=f"auto_{curso_id}_{qid}",
+            )
+            if auto:
+                respostas_usuario[qid] = auto
+
+        ref = q.get("trecho_referencia", {})
+        if ref:
+            with st.expander("Ver fonte de referência"):
+                st.caption(
+                    f"Fonte: {ref.get('arquivo')}, p.{ref.get('pagina')}-{ref.get('pagina_fim')}"
+                )
+                st.write(ref.get("texto", ""))
+        st.divider()
+
+    if st.button(
+        "Corrigir e Salvar Desempenho para o Tutor",
+        key=f"btn_corrigir_{curso_id}",
+        type="primary",
+    ):
+        if not respostas_usuario:
+            st.warning("Marque pelo menos uma resposta antes de corrigir.")
+        else:
+            resultado_corr = acoes.corrigir_simulado(curso_id, questoes, respostas_usuario)
+            if resultado_corr["nota"] is not None:
+                st.success(
+                    f"Nota obtida: **{resultado_corr['nota']:.1f} / 10.0** "
+                    f"({resultado_corr['acertos']} de {resultado_corr['total']} acertos). "
+                    "Desempenho salvo para o Agente Tutor!"
+                )
+                if resultado_corr["topicos_errados"]:
+                    st.warning(
+                        "Tópicos priorizados para revisão: "
+                        + ", ".join(resultado_corr["topicos_errados"])
+                    )
+                for d in resultado_corr["detalhes"]:
+                    status_txt = "Acertou" if d["acertou"] else f"Errou (correta: {d['correta']})"
+                    st.write(f"- **{d['id']}** ({d['assunto']}): {status_txt}")
+
+    rodape_execucao(res)
 
 
 def aba_prazos(curso_id: int) -> None:
@@ -268,9 +314,74 @@ def aba_prazos(curso_id: int) -> None:
             st.markdown(linha)
 
 
-# --------------------------------------------------------------------------
-# Página
-# --------------------------------------------------------------------------
+def aba_plano_estudo(curso_id: int, curso_nome: str | None) -> None:
+    st.markdown(
+        "Informe quanto tempo você tem disponível hoje. O **Agente Tutor** cruzará "
+        "suas notas no Canvas, os simulados do Agente Gerador e as datas de provas/tarefas "
+        "para recomendar o que estudar primeiro."
+    )
+    col1, col2 = st.columns([2, 2])
+    with col1:
+        minutos = st.number_input(
+            "Tempo disponível hoje (em minutos)",
+            min_value=30,
+            max_value=480,
+            value=120,
+            step=15,
+            key="minutos_estudo",
+        )
+    with col2:
+        escopo = st.radio(
+            "Escopo do planejamento",
+            ["Todas as disciplinas", "Apenas o curso selecionado"],
+            horizontal=True,
+            key="escopo_plano",
+        )
+
+    if st.button("Gerar Plano de Estudo", key="btn_plano_estudo", type="primary"):
+        garantir_modelo()
+        alvo = curso_id if escopo == "Apenas o curso selecionado" else None
+        with st.spinner("Calculando prioridades e montando seu roteiro cronometrado..."):
+            res = acoes.executar_acao(
+                "PLANEJAR_ESTUDO",
+                alvo,
+                course_name=curso_nome if alvo else None,
+                available_minutes=int(minutos),
+            )
+        if res["erro"]:
+            st.error(res["erro"])
+        else:
+            tutor_out = res["resultados"].get("tutor") or {}
+            plano = tutor_out.get("study_plan")
+            if not plano or not plano.get("blocks"):
+                st.warning("Não foi possível montar blocos de estudo. Verifique os dados locais.")
+            else:
+                st.info(f"**Estratégia ({plano['total_available_minutes']} min):** {plano['general_advice']}")
+                for bloco in plano["blocks"]:
+                    with st.container(border=True):
+                        c_tit, c_tempo = st.columns([3, 1])
+                        c_tit.markdown(f"### {bloco['course_name']}")
+                        c_tempo.metric(
+                            "Tempo Alocado",
+                            f"{bloco['allocated_minutes']} min",
+                            f"Score {bloco['priority_score']}",
+                        )
+                        st.markdown(f"**Motivo da prioridade:** {bloco['reason']}")
+                        if bloco.get("topics_to_focus"):
+                            st.markdown("**Tópicos prioritários:** " + ", ".join(bloco["topics_to_focus"]))
+                        st.markdown("**Roteiro recomendado:**")
+                        st.markdown(bloco.get("study_action", ""))
+                        fontes = bloco.get("sources_used", [])
+                        if fontes:
+                            st.caption(
+                                "Fontes: "
+                                + ", ".join(
+                                    f"{f['arquivo']} (p.{f['pagina']}-{f['pagina_fim']})" for f in fontes
+                                )
+                            )
+        rodape_execucao(res)
+
+
 def main() -> None:
     curso_id, curso_nome = barra_lateral()
     st.title("Glaux — assistente de estudos")
@@ -281,8 +392,9 @@ def main() -> None:
 
     mostrar_sincronizacao()
 
-    aba_mat, aba_res, aba_quest, aba_praz = st.tabs(
-        ["Materiais", "Resumo", "Questões", "Prazos"])
+    aba_mat, aba_res, aba_quest, aba_praz, aba_plano = st.tabs(
+        ["Materiais", "Resumo", "Questões", "Prazos", "Plano de Estudo"]
+    )
     with aba_mat:
         aba_materiais(curso_id)
     with aba_res:
@@ -291,6 +403,8 @@ def main() -> None:
         aba_questoes(curso_id, curso_nome)
     with aba_praz:
         aba_prazos(curso_id)
+    with aba_plano:
+        aba_plano_estudo(curso_id, curso_nome)
 
 
 if __name__ == "__main__":

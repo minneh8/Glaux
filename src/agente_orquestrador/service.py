@@ -192,6 +192,20 @@ class OrchestratorService:
                         "RAG e resumos prontos; acionando Agente Gerador diretamente."
                     )
 
+            case "PLANEJAR_ESTUDO":
+                has_schedule_data = self.has_local_data(resolved_id, require_pdfs=False)
+                if state.force_sync or not has_schedule_data:
+                    steps = ["canvas_agent", "tutor_agent"]
+                    reason = (
+                        "Dados de tarefas/notas ausentes ou sincronizacao forcada; "
+                        "sincronizando Canvas antes de montar o plano de estudo."
+                    )
+                else:
+                    steps = ["tutor_agent"]
+                    reason = (
+                        "Dados locais encontrados; acionando Agente Tutor para "
+                        "calcular prioridades e distribuir o tempo de estudo."
+                    )
             case "FLUXO_COMPLETO" | _:
                 steps = ["canvas_agent", "rag_index_node", "tutor_agent"]
                 reason = "Execucao completa da esteira (Canvas -> Indexacao RAG -> Tutor)."

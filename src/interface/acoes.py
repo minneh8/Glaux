@@ -3,19 +3,6 @@
 `executar_acao()` monta o GlauxState e roda os agentes na ordem definida pela
 ação, medindo o tempo de cada etapa e devolvendo um dicionário com o resultado
 de cada agente, a ordem em que rodaram e os tempos.
-
-Hoje esta função decide ela mesma a rota (quais agentes rodam), porque o nó do
-orquestrador ainda NÃO está no graph.py: o grafo atual só tem as arestas fixas
-canvas -> tutor -> gerador e descarta o resumo da sincronização. Quando o nó do
-orquestrador entrar no graph.py, `executar_acao` passa a só definir `state.action`
-e chamar o grafo (`build_glaux_graph().invoke(state)`); a rota e os passos
-passam a ser decididos lá dentro, pelo OrchestratorService.
-
-Os valores de ACOES são exatamente os de `state.action` do agente orquestrador
-(origin/orquestrador, 5b517bf): SINCRONIZAR_CANVAS, GERAR_CRONOGRAMA,
-GERAR_RESUMO, GERAR_QUESTOES e FLUXO_COMPLETO. A lógica de planejamento abaixo
-segue a mesma ideia do OrchestratorService (pular o Canvas quando já há dados
-locais, salvo --forçar), com uma diferença documentada em `planejar()`.
 """
 
 import os
@@ -33,6 +20,7 @@ from src.agente_canvas.service import (
     CanvasService,
     CanvasUnavailableError,
 )
+from src.agente_gerador.service import avaliar_respostas_e_registrar
 from src.state import CanvasCourse, GlauxState
 
 # Valores de ação aceitos (iguais ao Literal de state.action do orquestrador).
@@ -41,6 +29,7 @@ ACOES = (
     "GERAR_CRONOGRAMA",
     "GERAR_RESUMO",
     "GERAR_QUESTOES",
+    "PLANEJAR_ESTUDO",
     "FLUXO_COMPLETO",
 )
 
@@ -71,15 +60,7 @@ def planejar(
     tem_dados: bool = False,
     com_questoes: bool = False,
 ) -> List[str]:
-    """Lista ordenada de agentes ("canvas", "tutor", "gerador") para a ação.
-
-    Segue a lógica do OrchestratorService: pula o Canvas quando já há dados
-    locais, a menos que `forcar` (equivale a --completo / force_sync). A única
-    diferença é em GERAR_QUESTOES: o Gerador lê o RAG diretamente e NÃO depende
-    do resumo do Tutor, então aqui o Tutor fica de fora (o orquestrador o inclui
-    para "preparar contexto", o que no nosso Gerador seria uma chamada de LLM a
-    mais sem efeito sobre as questões).
-    """
+    """Lista ordenada de agentes ("canvas", "tutor", "gerador") para a ação."""
     if action == "SINCRONIZAR_CANVAS":
         return ["canvas"]
     if action == "GERAR_CRONOGRAMA":
@@ -88,6 +69,8 @@ def planejar(
         return ["canvas", "tutor"] if forcar or not tem_pdfs else ["tutor"]
     if action == "GERAR_QUESTOES":
         return ["canvas", "gerador"] if forcar or not tem_pdfs else ["gerador"]
+    if action == "PLANEJAR_ESTUDO":
+        return ["canvas", "tutor"] if forcar or not tem_dados else ["tutor"]
     if action == "FLUXO_COMPLETO":
         passos = ["canvas", "tutor"]
         if com_questoes:
@@ -100,12 +83,7 @@ def planejar(
 # Agentes reais (cada um recebe o state e devolve {"updates", "resultado"})
 # --------------------------------------------------------------------------
 def _agente_canvas(state: GlauxState) -> Dict[str, Any]:
-    """Sincroniza o(s) curso(s) e indexa o que mudou; devolve o resumo por curso.
-
-    Usa o CanvasService diretamente (e não o canvas_agent_node) porque o nó
-    imprime o resumo da sincronização e o descarta: a interface precisa dos
-    números (novos, atualizados, migrados, pendentes da LLM, etc.).
-    """
+    """Sincroniza o(s) curso(s) e indexa o que mudou; devolve o resumo por curso."""
     from src.rag.indexacao import curso_indexado, indexar_curso
 
     service = CanvasService(api_key=state.canvas_api_key)
@@ -116,13 +94,13 @@ def _agente_canvas(state: GlauxState) -> Dict[str, Any]:
     resumos: List[Dict[str, Any]] = []
     baixados: List[str] = []
     for course in courses:
-        r = service.sincronizar_curso(course.id, completo=state.sync_completo)
+        r = service.sincronizar_curso(course.id, completo=state.force_sync)
         resumos.append(_resumo_para_interface(course, r))
         baixados.extend(r.get("baixados", []))
         if r.get("mudou") or not curso_indexado(course.id):
             try:
                 indexar_curso(course.id)
-            except Exception as e:  # o RAG não derruba a sincronização
+            except Exception as e:
                 print(f" [Interface] Falha ao indexar o curso {course.id}: {e}")
 
     updates = {
@@ -153,12 +131,7 @@ def _resumo_para_interface(course: CanvasCourse, r: Dict[str, Any]) -> Dict[str,
 
 
 def _agente_tutor(state: GlauxState) -> Dict[str, Any]:
-    """Gera cronograma e resumos com o TutorService.
-
-    Chama o serviço diretamente (em vez de tutor_agent_node) para que uma falha
-    do Groq suba como exceção e vire uma mensagem amigável; o nó engole todos os
-    erros e devolve {} silenciosamente.
-    """
+    """Gera cronograma, resumos e/ou plano de estudo cronometrado com o TutorService."""
     from src.agente_tutor.service import TutorService
 
     service = TutorService()
@@ -171,21 +144,40 @@ def _agente_tutor(state: GlauxState) -> Dict[str, Any]:
     for tarefa in schedule:
         tarefas_por_curso[tarefa.course_id].append(tarefa)
 
-    summaries = []
-    for course in courses:
-        resumo = service.generate_summary_for_course(
-            course.id, course.name,
-            tarefas=tarefas_por_curso.get(course.id, []),
-            tema=state.tema,
-        )
-        summaries.append(resumo.model_dump())
+    summaries: List[Dict[str, Any]] = []
+    if state.action not in ("GERAR_CRONOGRAMA", "PLANEJAR_ESTUDO"):
+        for course in courses:
+            resumo = service.generate_summary_for_course(
+                course.id,
+                course.name,
+                tarefas=tarefas_por_curso.get(course.id, []),
+                tema=state.tema,
+            )
+            summaries.append(resumo.model_dump())
 
+    study_plan: Optional[Dict[str, Any]] = None
+    if state.action in ("PLANEJAR_ESTUDO", "FLUXO_COMPLETO"):
+        plan = service.generate_study_plan(
+            courses=courses,
+            available_minutes=getattr(state, "available_minutes", 120) or 120,
+            student_performance=getattr(state, "student_performance", {}) or {},
+        )
+        study_plan = plan.model_dump()
+
+    assignments_dump = [s.model_dump() for s in schedule]
     updates = {
-        "assignments": [s.model_dump() for s in schedule],
+        "assignments": assignments_dump,
         "summaries": summaries,
+        "study_plan": study_plan,
     }
-    return {"updates": updates, "resultado": {"summaries": summaries,
-                                              "assignments": updates["assignments"]}}
+    return {
+        "updates": updates,
+        "resultado": {
+            "summaries": summaries,
+            "assignments": assignments_dump,
+            "study_plan": study_plan,
+        },
+    }
 
 
 def _agente_gerador(state: GlauxState) -> Dict[str, Any]:
@@ -221,27 +213,11 @@ def executar_acao(
     forcar: bool = False,
     *,
     course_name: Optional[str] = None,
+    available_minutes: int = 120,
     raw_dir: str = "data/raw",
     agentes: Optional[Dict[str, Callable[[GlauxState], Dict[str, Any]]]] = None,
 ) -> Dict[str, Any]:
-    """Executa a ação montando o estado e rodando os agentes na ordem do plano.
-
-    Args:
-        action: uma das ACOES (os mesmos valores de state.action do orquestrador).
-        course_id: disciplina alvo. None roda em todos os cursos (FLUXO_COMPLETO).
-        tema: tema do resumo/das questões (Tutor e Gerador).
-        quantidade: número de questões (Gerador).
-        forcar: varredura completa do Canvas (--completo / force_sync).
-        course_name: nome do curso, usado quando o Canvas não roda (dados locais),
-            para o Tutor ter o nome da disciplina sem bater na API.
-        raw_dir: raiz dos dados locais (injetável nos testes).
-        agentes: mapa nome->callable para substituir os agentes reais (testes).
-
-    Returns:
-        Dicionário com: action, agentes (ordem), tempos (por agente),
-        tempo_total, tempo_sincronizacao (tempo só do Canvas, ou None),
-        resultados (por agente) e erro (mensagem amigável ou None).
-    """
+    """Executa a ação montando o estado e rodando os agentes na ordem do plano."""
     if action not in ACOES:
         raise ValueError(f"Ação desconhecida: {action!r}. Use uma de {list(ACOES)}.")
     agentes = agentes or AGENTES_PADRAO
@@ -250,10 +226,12 @@ def executar_acao(
     state = GlauxState(
         user_id="estudante_glaux",
         canvas_api_key=os.getenv("CANVAS_API_KEY"),
+        action=action,  # type: ignore[arg-type]
         tema=tema,
         curso_alvo=course_id,
-        sync_completo=forcar,
+        force_sync=forcar,
         quantidade_questoes=quantidade,
+        available_minutes=available_minutes,
     )
 
     plano = planejar(
@@ -264,11 +242,20 @@ def executar_acao(
         com_questoes=quantidade is not None,
     )
 
-    # Quando o Canvas não roda, o Tutor ainda precisa de state.courses: monta a
-    # disciplina a partir do que já se sabe (id e nome), sem bater na API.
-    if "canvas" not in plano and course_id is not None:
-        state.courses = [CanvasCourse(id=course_id,
-                                      name=course_name or f"Disciplina (ID {course_id})")]
+    # Quando o Canvas não roda, monta state.courses a partir do curso selecionado
+    # ou de todas as disciplinas locais em data/raw (quando course_id is None).
+    if "canvas" not in plano:
+        if course_id is not None:
+            state.courses = [
+                CanvasCourse(id=course_id, name=course_name or f"Disciplina (ID {course_id})")
+            ]
+        else:
+            from src.agente_tutor.node import COURSE_MAP_LOCAL
+
+            state.courses = [
+                CanvasCourse(id=cid, name=COURSE_MAP_LOCAL.get(cid, f"Disciplina (ID {cid})"))
+                for cid in cursos_locais(raw_dir)
+            ]
 
     resultados: Dict[str, Any] = {}
     tempos: Dict[str, float] = {}
@@ -285,12 +272,12 @@ def executar_acao(
             _aplicar_updates(state, saida.get("updates", {}))
             resultados[nome] = saida.get("resultado")
     except CanvasConfigError as e:
-        erro = str(e)  # CanvasConfigError é subclasse de CanvasAuthError: vem antes
+        erro = str(e)
     except CanvasAuthError as e:
-        erro = str(e)  # mensagem já amigável (token ausente/inválido)
+        erro = str(e)
     except CanvasUnavailableError:
         erro = MSG_ERRO_CANVAS_OFF
-    except Exception as e:  # inclui falhas do Groq (groq.GroqError)
+    except Exception as e:
         if _eh_erro_groq(e):
             erro = MSG_ERRO_GROQ
         else:
@@ -315,23 +302,23 @@ def _aplicar_updates(state: GlauxState, updates: Dict[str, Any]) -> None:
 
 
 def _tem_pdfs(course_id: Optional[int], raw_dir: str) -> bool:
-    """True se há ao menos um PDF em data/raw/<course_id>/ (em qualquer subpasta)."""
+    """True se há ao menos um PDF em data/raw/<course_id>/ (ou em qualquer curso local)."""
     if course_id is None:
-        return False
+        return any(_tem_pdfs(cid, raw_dir) for cid in cursos_locais(raw_dir))
     pasta = Path(raw_dir) / str(course_id)
     return pasta.is_dir() and any(pasta.rglob("*.pdf"))
 
 
 def _tem_dados(course_id: Optional[int], raw_dir: str) -> bool:
-    """True se há PDFs ou assignments.json em data/raw/<course_id>/."""
+    """True se há PDFs ou assignments.json em data/raw/<course_id>/ (ou localmente)."""
     if course_id is None:
-        return False
+        return any(_tem_dados(cid, raw_dir) for cid in cursos_locais(raw_dir))
     pasta = Path(raw_dir) / str(course_id)
     return _tem_pdfs(course_id, raw_dir) or (pasta / "assignments.json").exists()
 
 
 def _eh_erro_groq(e: Exception) -> bool:
-    """True se a exceção veio do SDK da Groq (sem importar groq se não precisar)."""
+    """True se a exceção veio do SDK da Groq."""
     try:
         import groq
     except Exception:
@@ -368,11 +355,7 @@ def cursos_locais(raw_dir: str = "data/raw") -> List[int]:
 
 
 def carregar_materiais(course_id: int, raw_dir: str = "data/raw") -> Dict[str, List[Dict[str, Any]]]:
-    """Arquivos do _arquivos.json agrupados por categoria.
-
-    Cada item traz nome, páginas, origem (regra que decidiu) e classificado_por
-    ("regra" ou "LLM"). As categorias saem ordenadas e os arquivos por nome.
-    """
+    """Arquivos do _arquivos.json agrupados por categoria."""
     catalogo = ler_json(Path(raw_dir) / str(course_id) / "_arquivos.json", {})
     grupos: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for entrada in catalogo.values():
@@ -388,13 +371,10 @@ def carregar_materiais(course_id: int, raw_dir: str = "data/raw") -> Dict[str, L
     return dict(sorted(grupos.items()))
 
 
-def carregar_prazos(course_id: int, raw_dir: str = "data/raw",
-                    janela_dias: int = 7) -> List[Dict[str, Any]]:
-    """Tarefas do assignments.json ordenadas por data (sem data no fim).
-
-    Cada item traz nome, due_at, submitted, days_remaining e proximo (True se
-    faltam de 0 a `janela_dias` dias). days_remaining é None quando não há data.
-    """
+def carregar_prazos(
+    course_id: int, raw_dir: str = "data/raw", janela_dias: int = 7
+) -> List[Dict[str, Any]]:
+    """Tarefas do assignments.json ordenadas por data (sem data no fim)."""
     from datetime import datetime, timezone
 
     dados = ler_json(Path(raw_dir) / str(course_id) / "assignments.json", [])
@@ -412,3 +392,14 @@ def carregar_prazos(course_id: int, raw_dir: str = "data/raw",
         })
     prazos.sort(key=lambda p: (p["due_at"] is None, p["due_at"] or ""))
     return prazos
+
+
+def corrigir_simulado(
+    curso_id: int, questoes: list[dict], respostas: dict[str, str]
+) -> dict:
+    """Corrige o simulado respondido no Streamlit e atualiza student_performance.json."""
+    return avaliar_respostas_e_registrar(
+        course_id=curso_id,
+        questoes=questoes,
+        respostas_aluno=respostas,
+    )
