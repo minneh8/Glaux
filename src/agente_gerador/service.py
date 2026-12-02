@@ -232,8 +232,17 @@ def embaralhar_alternativas(questoes: Sequence[Questao], rng: random.Random) -> 
     return resultado
 
 
-def chamar_groq(mensagens: list[dict]) -> RespostaLLM:
+def chamar_groq(
+    mensagens: list[dict],
+    *,
+    modelo: str = MODELO,
+    temperatura: float = TEMPERATURA,
+    esforco_raciocinio: str = ESFORCO_RACIOCINIO,
+) -> RespostaLLM:
     """Chama o modelo no Groq pelo ChatGroq (langchain-groq), como o Tutor.
+
+    Os padrões são os do gerador. A correção (correcao.py) usa a mesma função
+    com outro modelo, outra temperatura e outro esforço de raciocínio.
 
     A chave vem de GROQ_API_KEY, lida do .env na raiz do projeto. O cliente não repete
     chamadas sozinho (max_retries=0): a nova tentativa é decidida em
@@ -252,10 +261,10 @@ def chamar_groq(mensagens: list[dict]) -> RespostaLLM:
             "(a pasta que tem src/ e prompts/) com a linha GROQ_API_KEY=<sua chave>."
         )
     llm = ChatGroq(
-        model=MODELO,
+        model=modelo,
         api_key=chave,
-        temperature=TEMPERATURA,
-        reasoning_effort=ESFORCO_RACIOCINIO,
+        temperature=temperatura,
+        reasoning_effort=esforco_raciocinio,
         timeout=TEMPO_LIMITE_S,
         max_retries=0,
         model_kwargs={

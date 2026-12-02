@@ -44,6 +44,11 @@ def dissertativa(**mudancas):
         "tipo": "dissertativa",
         "enunciado": "Explique por que o overfitting prejudica a generalização.",
         "assunto": "overfitting",
+        "resposta_esperada": "O modelo memoriza o ruído do treino e erra em dados novos.",
+        "criterios": [
+            {"descricao": "Diz que o modelo memoriza o ruído do treino", "peso": 2},
+            {"descricao": "Diz que o modelo erra em dados novos", "peso": 2},
+        ],
         "trecho_referencia": dict(REFERENCIA),
     }
     dados.update(mudancas)
@@ -161,3 +166,45 @@ def test_resultado_ok_com_questoes():
 def test_resultado_incoerente_e_recusado(dados):
     with pytest.raises(ValidationError):
         ResultadoGeracao.model_validate(dados)
+
+
+# --- Rubrica da dissertativa ---
+
+
+def test_dissertativa_guarda_a_rubrica():
+    questao = QuestaoDissertativa.model_validate(dissertativa())
+    assert questao.resposta_esperada.startswith("O modelo memoriza")
+    assert [c.peso for c in questao.criterios] == [2, 2]
+
+
+@pytest.mark.parametrize("campo", ["resposta_esperada", "criterios"])
+def test_dissertativa_sem_rubrica_e_recusada(campo):
+    dados = dissertativa()
+    del dados[campo]
+    with pytest.raises(ValidationError):
+        QuestaoDissertativa.model_validate(dados)
+
+
+@pytest.mark.parametrize("quantidade", [1, 5])
+def test_rubrica_tem_de_2_a_4_criterios(quantidade):
+    criterios = [{"descricao": f"Ideia {i}", "peso": 1} for i in range(quantidade)]
+    with pytest.raises(ValidationError):
+        QuestaoDissertativa.model_validate(dissertativa(criterios=criterios))
+
+
+@pytest.mark.parametrize("peso", [0, 4])
+def test_peso_do_criterio_vai_de_1_a_3(peso):
+    criterios = [{"descricao": "Ideia A", "peso": peso}, {"descricao": "Ideia B", "peso": 1}]
+    with pytest.raises(ValidationError):
+        QuestaoDissertativa.model_validate(dissertativa(criterios=criterios))
+
+
+def test_criterios_repetidos_sao_recusados():
+    criterios = [{"descricao": "Cita o ruído", "peso": 1}, {"descricao": "cita o RUÍDO", "peso": 2}]
+    with pytest.raises(ValidationError, match="mesmo texto"):
+        QuestaoDissertativa.model_validate(dissertativa(criterios=criterios))
+
+
+def test_resposta_esperada_vazia_e_recusada():
+    with pytest.raises(ValidationError):
+        QuestaoDissertativa.model_validate(dissertativa(resposta_esperada="  "))

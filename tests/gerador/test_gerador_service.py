@@ -110,6 +110,27 @@ def test_tipos_pedidos_sao_respeitados(buscar):
     assert '<tipos>["dissertativa"]</tipos>' in llm.chamadas[0][1]["content"]
 
 
+def test_dissertativa_sai_com_a_rubrica(buscar):
+    llm = LLMFalso(resposta(questao_dissertativa(1)))
+    questao = gerar(buscar, llm, quantidade=1, tipos=("dissertativa",)).questoes[0]
+    assert questao.resposta_esperada
+    assert [c.peso for c in questao.criterios] == [2, 1]
+
+
+@pytest.mark.parametrize("chave", ["resposta_esperada", "criterios"])
+def test_dissertativa_sem_rubrica_gera_nova_tentativa(buscar, chave):
+    sem_rubrica = sem_chave(questao_dissertativa(1), chave)
+    llm = LLMFalso(resposta(sem_rubrica), resposta(questao_dissertativa(1)))
+    resultado = gerar(buscar, llm, quantidade=1, tipos=("dissertativa",))
+    assert resultado.status == "ok"
+    assert len(llm.chamadas) == 2
+
+
+def test_prompt_pede_a_rubrica_da_dissertativa():
+    assert '"resposta_esperada"' in PROMPT_SISTEMA_GERADOR
+    assert '"criterios"' in PROMPT_SISTEMA_GERADOR
+
+
 def test_mensagens_tem_regras_no_system_e_dados_no_user(buscar):
     llm = LLMFalso(resposta(questao_multipla(1), questao_dissertativa(2)))
     gerar(buscar, llm)

@@ -61,6 +61,11 @@ FORMATO_RESPOSTA = {
             "tipo": "dissertativa",
             "enunciado": "...",
             "assunto": "...",
+            "resposta_esperada": "...",
+            "criterios": [
+                {"descricao": "...", "peso": 2},
+                {"descricao": "...", "peso": 1},
+            ],
             "trecho_referencia": {"arquivo": "...", "pagina": 5},
         },
     ]
@@ -107,6 +112,19 @@ EXEMPLO_SAIDA = {
                 "substâncias entram e saem do processo."
             ),
             "assunto": "etapas da fotossíntese",
+            "resposta_esperada": (
+                "A energia da luz é captada nos cloroplastos e usada para transformar gás "
+                "carbônico e água em glicose. Entram gás carbônico e água; saem glicose e "
+                "oxigênio."
+            ),
+            "criterios": [
+                {
+                    "descricao": "Diz que a energia da luz é usada para produzir glicose",
+                    "peso": 2,
+                },
+                {"descricao": "Cita gás carbônico e água como o que entra", "peso": 2},
+                {"descricao": "Cita o oxigênio como o que é liberado", "peso": 1},
+            ],
             "trecho_referencia": {"arquivo": "exemplo_ficticio.pdf", "pagina": 4},
         },
     ]
@@ -144,9 +162,13 @@ alternativa correta e distratores plausíveis. Em "correta", grave só a letra d
 as anteriores", "nenhuma das anteriores" nem alternativas que citem outras pela letra (como \
 "alternativa A" ou "A e B estão corretas").
 8. Dissertativa: uma pergunta que exija explicar um conceito, não uma resposta de uma palavra.
-9. Em "assunto", escreva o subtema da questão em poucas palavras.
-10. Escreva em português do Brasil.
-11. Responda somente com o JSON, sem nenhum texto antes ou depois.
+9. Toda dissertativa traz a rubrica de correção, tirada só do trecho em que ela se apoia:
+   - "resposta_esperada": a resposta completa, em 2 a 4 frases;
+   - "criterios": de 2 a 4 itens. Cada item é uma ideia que a resposta precisa conter, verificável lendo a resposta (por exemplo, "Cita o oxigênio como o que é liberado"), e não uma qualidade vaga (como "a resposta é clara"). Itens diferentes entre si, sem repetir ideia;
+   - "peso" de cada item: 3 para a ideia central, 2 para ideia importante e 1 para detalhe ou exemplo.
+10. Em "assunto", escreva o subtema da questão em poucas palavras.
+11. Escreva em português do Brasil.
+12. Responda somente com o JSON, sem nenhum texto antes ou depois.
 
 Formato da resposta (os "..." e os números são só marcadores):
 {_json(FORMATO_RESPOSTA)}
