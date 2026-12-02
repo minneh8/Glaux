@@ -1,5 +1,21 @@
 import type { StudyEvent } from '../types'
-import { MATERIAS, PERFIL, buildEventos, type Materia, type Perfil } from '../data/mock'
+import { calcularDesempenho, type Desempenho, type Periodo } from '../utils/desempenho'
+import { calcularPanorama, type Panorama } from '../utils/panorama'
+import {
+  AVALIACOES,
+  AVISOS_PROFESSOR,
+  HORAS_DIARIAS,
+  HORAS_ESTUDO,
+  PLANO_AVALIACOES,
+  MATERIAS,
+  PERFIL,
+  PONTOS_SEMANAIS,
+  SEMANAS,
+  buildEventos,
+  type AvisoProfessor,
+  type Materia,
+  type Perfil,
+} from '../data/mock'
 
 // Camada de acesso a dados. Por enquanto devolve o mock; depois é só trocar
 // o corpo destas funções por chamadas ao backend.
@@ -17,15 +33,66 @@ export async function getEventos(): Promise<StudyEvent[]> {
   return buildEventos()
 }
 
+// Último resultado de cada leitura de matéria. Permite abrir a tela já com
+// dados (sem skeleton) e é o que deixa a transição compartilhada entre o card
+// da grade e o hero do detalhe acontecer no mesmo quadro.
+let cacheLista: Materia[] | undefined
+const cacheMateria = new Map<string, Materia>()
+
 export async function getMaterias(): Promise<Materia[]> {
   await delay()
-  return MATERIAS.map((m) => ({ ...m }))
+  const lista = MATERIAS.map((m) => ({ ...m }))
+  cacheLista = lista
+  lista.forEach((m) => cacheMateria.set(m.id, m))
+  return lista
 }
 
 export async function getMateria(id: string): Promise<Materia | undefined> {
   await delay()
   const m = MATERIAS.find((x) => x.id === id)
-  return m && { ...m }
+  const copia = m && { ...m }
+  if (copia) cacheMateria.set(id, copia)
+  return copia
+}
+
+/** Leitura síncrona do cache (undefined se ainda não carregou). */
+export const peekMaterias = () => cacheLista
+export const peekMateria = (id: string) => cacheMateria.get(id)
+
+export async function getAvisosProfessor(): Promise<AvisoProfessor[]> {
+  await delay()
+  return AVISOS_PROFESSOR.map((a) => ({ ...a }))
+}
+
+/** Desempenho já agregado (os cálculos ficam em utils/desempenho.ts). */
+export async function getDesempenho(filtro: { materiaId?: string; periodo: Periodo }): Promise<Desempenho> {
+  await delay()
+  const materias = MATERIAS.map((m) => ({ ...m }))
+  // Alimenta o cache: o clique numa matéria do ranking abre o detalhe já preenchido.
+  materias.forEach((m) => cacheMateria.set(m.id, m))
+  return calcularDesempenho(
+    { materias, semanas: SEMANAS, pontos: PONTOS_SEMANAIS, avaliacoes: AVALIACOES, horas: HORAS_ESTUDO },
+    filtro,
+  )
+}
+
+/** Visão panorâmica do semestre ("Todas as matérias"), já agregada (utils/panorama.ts). */
+export async function getPanorama({ periodo }: { periodo: Periodo }): Promise<Panorama> {
+  await delay()
+  const materias = MATERIAS.map((m) => ({ ...m }))
+  materias.forEach((m) => cacheMateria.set(m.id, m))
+  return calcularPanorama(
+    {
+      materias,
+      semanas: SEMANAS,
+      pontos: PONTOS_SEMANAIS,
+      avaliacoes: AVALIACOES,
+      horas: HORAS_ESTUDO,
+      plano: PLANO_AVALIACOES,
+      horasDiarias: HORAS_DIARIAS,
+    },
+    periodo,
+  )
 }
 
 export async function getPerfil(): Promise<Perfil> {

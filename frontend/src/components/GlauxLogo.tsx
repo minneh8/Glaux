@@ -2,7 +2,7 @@
 export function GlauxLogo({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white shadow-sm dark:bg-blue-500 ${className}`}
+      className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-contrast shadow-sm ${className}`}
       aria-hidden="true"
     >
       <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8">

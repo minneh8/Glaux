@@ -15,7 +15,38 @@
     height: 100%;
   }
   body {
-    @apply bg-slate-100 font-sans text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100;
+    /* Fundo com leve tom do tema (styles/temas.css) */
+    background-color: var(--surface-tint);
+    @apply font-sans text-slate-900 antialiased transition-colors duration-200 dark:text-slate-100;
+  }
+}
+
+@layer components {
+  /* Skeleton com brilho suave (1,5 s); parado com redução de movimento. */
+  .skeleton {
+    @apply relative overflow-hidden bg-slate-200/70 dark:bg-white/[0.06];
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+  .dark .skeleton::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  }
+  @keyframes shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      animation: none;
+      display: none;
+    }
   }
 }
 

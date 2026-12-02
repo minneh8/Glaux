@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { BookOpen, CheckCircle2, Clock, PencilLine, Presentation, type LucideIcon } from 'lucide-react'
+import { motion } from 'motion/react'
 import type { CategoriaMaterial, Materia } from '../../data/mock'
 import { MATERIA_CORES } from '../../lib/materiaColors'
+import { materiaLayoutId, useMotionPresets } from '../../lib/motion'
 import {
   CATEGORIAS,
   DIAS_ATENCAO,
@@ -23,6 +25,7 @@ const CONTADORES: { categoria: CategoriaMaterial; icon: LucideIcon }[] = [
 ]
 
 export function MateriaCard({ materia }: { materia: Materia }) {
+  const { sharedLayout } = useMotionPresets()
   const status = calcularStatus(materia)
   const prazo = proximoPrazo(materia)
   const dias = prazo ? diasAte(prazo.data) : null
@@ -31,19 +34,33 @@ export function MateriaCard({ materia }: { materia: Materia }) {
   return (
     <Link
       to={`/materias/${materia.id}`}
-      className="group flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-[box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-slate-800 dark:ring-slate-700 dark:hover:ring-slate-500"
+      // Sem overflow-hidden: a sigla e o nome precisam "voar" para fora do card sem serem cortados.
+      className="group flex w-full flex-col rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-[box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:bg-slate-800 dark:ring-slate-700 dark:hover:ring-slate-500"
     >
-      <div className={`h-1.5 ${MATERIA_CORES[materia.cor].strip}`} aria-hidden="true" />
+      <div className={`h-1.5 rounded-t-2xl ${MATERIA_CORES[materia.cor].strip}`} aria-hidden="true" />
 
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-slate-900 dark:text-slate-100" title={materia.nome}>
-              {materia.nome}
-            </h2>
-            <p className="truncate text-sm text-slate-600 dark:text-slate-400" title={materia.professor}>
-              {materia.professor}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <motion.span
+              layoutId={materiaLayoutId.sigla(materia.id)}
+              transition={sharedLayout}
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-bold tracking-wide ${MATERIA_CORES[materia.cor].solid}`}
+              aria-hidden="true"
+            >
+              {materia.sigla}
+            </motion.span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100" title={materia.nome}>
+                {/* inline-block: a caixa abraça o texto, então ele escala sem distorcer no voo até o hero. */}
+                <motion.span layoutId={materiaLayoutId.nome(materia.id)} transition={sharedLayout} className="inline-block max-w-full truncate align-top">
+                  {materia.nome}
+                </motion.span>
+              </h2>
+              <p className="truncate text-sm text-slate-600 dark:text-slate-400" title={materia.professor}>
+                {materia.professor}
+              </p>
+            </div>
           </div>
           <StatusChip status={status} />
         </div>

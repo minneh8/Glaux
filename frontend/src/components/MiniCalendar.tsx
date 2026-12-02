@@ -51,7 +51,7 @@ export function MiniCalendar({ anchor, events, onSelectDay }: Props) {
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
 
   const navBtn =
-    'grid h-8 w-8 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-700'
+    'grid h-8 w-8 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-300 dark:hover:bg-slate-700'
 
   return (
     <Card
@@ -81,7 +81,7 @@ export function MiniCalendar({ anchor, events, onSelectDay }: Props) {
           return (
             <div
               key={week[0].toISOString()}
-              className={`grid grid-cols-7 rounded-xl ${selectedWeek ? 'bg-blue-50 dark:bg-blue-500/15' : ''}`}
+              className={`grid grid-cols-7 rounded-xl ${selectedWeek ? 'bg-accent-50 dark:bg-accent-500/15' : ''}`}
             >
               {week.map((day) => {
                 const types = typesByDay.get(day.toDateString())
@@ -98,11 +98,11 @@ export function MiniCalendar({ anchor, events, onSelectDay }: Props) {
                     className="group flex flex-col items-center py-1 focus:outline-none"
                   >
                     <span
-                      className={`grid h-8 w-8 place-items-center rounded-full text-sm transition-colors group-focus-visible:ring-2 group-focus-visible:ring-blue-500 ${
+                      className={`grid h-8 w-8 place-items-center rounded-full text-sm transition-colors group-focus-visible:ring-2 group-focus-visible:ring-accent-500 ${
                         today
-                          ? 'bg-blue-600 font-semibold text-white dark:bg-blue-500'
+                          ? 'bg-accent font-semibold text-accent-contrast'
                           : selected
-                            ? 'font-semibold text-blue-700 ring-1 ring-blue-300 dark:text-blue-300 dark:ring-blue-500/50'
+                            ? 'font-semibold text-accent-700 ring-1 ring-accent-300 dark:text-accent-300 dark:ring-accent-500/50'
                             : inMonth
                               ? 'text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-700'
                               : 'text-slate-500 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-slate-700'

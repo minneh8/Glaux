@@ -83,7 +83,7 @@ function PanelContent({
           onClick={onClose}
           aria-label="Fechar detalhes"
           title="Fechar"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
         >
           <X className="h-5 w-5" />
         </button>
@@ -117,14 +117,14 @@ function PanelContent({
       <div className="space-y-2 border-t border-slate-200 p-6 dark:border-slate-700">
         <button
           type="button"
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-slate-800"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-contrast shadow-sm transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
         >
           <BookOpenText className="h-4 w-4" aria-hidden="true" /> Ver resumo
         </button>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
           >
             <PencilLine className="h-4 w-4" aria-hidden="true" /> Praticar questões
           </button>
@@ -132,7 +132,7 @@ function PanelContent({
             type="button"
             onClick={onToggleDone}
             aria-pressed={done}
-            className={`flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            className={`flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
               done
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
                 : 'border-slate-300 text-slate-800 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700'

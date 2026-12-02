@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import type { StudyEvent } from '../types'
-import { getEventos, getMaterias, getPerfil } from '../services/api'
+import { getAvisosProfessor, getEventos, getMaterias, getPerfil } from '../services/api'
 import { useAsync } from '../hooks/useAsync'
 import { useNow } from '../hooks/useNow'
 import { useSincronizacao } from '../hooks/useSincronizacao'
@@ -12,8 +12,6 @@ import { SyncMateriasCard } from '../components/inicio/SyncMateriasCard'
 import { AvisosCard } from '../components/inicio/AvisosCard'
 import { HojeCard } from '../components/inicio/HojeCard'
 
-const skeleton = 'animate-pulse rounded-2xl bg-white ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700'
-
 export function InicioPage() {
   const agora = useNow()
   const [versao, setVersao] = useState(0)
@@ -22,13 +20,15 @@ export function InicioPage() {
   const { data: perfil } = useAsync(getPerfil, [versao])
   const { data: materias } = useAsync(getMaterias, [versao])
   const { data: eventos } = useAsync(getEventos, [])
+  const { data: avisosProfessor } = useAsync(getAvisosProfessor, [])
 
   const sync = useSincronizacao(recarregar)
   const [selecionado, setSelecionado] = useState<StudyEvent | null>(null)
   const fecharPainel = useCallback(() => setSelecionado(null), [])
 
+  const carregando = !perfil || !materias || !eventos || !avisosProfessor
+
   const primeiroNome = perfil?.nome.split(' ')[0]
-  const carregando = !perfil || !materias || !eventos
 
   return (
     <>
@@ -37,17 +37,23 @@ export function InicioPage() {
         subtitle={fmtPt(agora, "EEEE, d 'de' MMMM")}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6">
         {carregando ? (
-          <div className="grid gap-5 lg:grid-cols-12" aria-hidden="true">
-            <div className={`h-[560px] lg:col-span-4 ${skeleton}`} />
-            <div className={`h-[560px] lg:col-span-4 ${skeleton}`} />
-            <div className={`h-[560px] lg:col-span-4 ${skeleton}`} />
+          <div className="grid gap-6 lg:grid-cols-12" role="status" aria-label="Carregando">
+            <div className="skeleton h-[420px] rounded-3xl lg:col-span-4" />
+            <div className="space-y-3 lg:col-span-5">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="skeleton h-20 rounded-2xl" />
+              ))}
+            </div>
+            <div className="skeleton h-[420px] rounded-3xl lg:col-span-3" />
+            <span className="sr-only">Carregando…</span>
           </div>
         ) : (
           // < 1024px: Hoje e Avisos primeiro, Perfil e Matérias depois.
-          <div className="grid gap-5 lg:grid-cols-12">
-            <div className="order-3 flex flex-col gap-5 lg:order-1 lg:col-span-4">
+          // minmax(0,1fr)/min-w-0: nenhuma coluna estica além da tela em celulares.
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-12">
+            <div className="order-3 flex min-w-0 flex-col gap-5 lg:order-1 lg:col-span-4">
               <PerfilCard
                 perfil={perfil}
                 materias={materias}
@@ -65,13 +71,13 @@ export function InicioPage() {
               />
             </div>
 
-            <div className="order-2 lg:col-span-4">
-              <AvisosCard eventos={eventos} materias={materias} agora={agora} />
+            <div className="order-2 min-w-0 lg:col-span-5">
+              <AvisosCard eventos={eventos} materias={materias} avisosProfessor={avisosProfessor} agora={agora} />
             </div>
 
-            {/* No desktop, o card "Hoje" acompanha a altura da coluna da esquerda. */}
-            <div className="relative order-1 h-[560px] lg:order-3 lg:col-span-4 lg:h-auto">
-              <HojeCard eventos={eventos} agora={agora} onSelect={setSelecionado} className="h-full lg:absolute lg:inset-0" />
+            {/* No desktop, o Hoje estica até a altura da linha (fim do card Matérias) e rola por dentro. */}
+            <div className="relative order-1 min-w-0 lg:order-3 lg:col-span-3 lg:self-stretch">
+              <HojeCard eventos={eventos} agora={agora} onSelect={setSelecionado} className="lg:absolute lg:inset-0" />
             </div>
           </div>
         )}

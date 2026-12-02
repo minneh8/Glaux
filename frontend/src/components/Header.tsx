@@ -4,6 +4,7 @@ import { capitalize, fmtPt, pluralAtividades } from '../lib/time'
 import { GlauxLogo } from './GlauxLogo'
 import { HeaderActions, iconBtn } from './HeaderActions'
 import { SegmentedControl } from './SegmentedControl'
+import { GlassPanel } from './ui/GlassPanel'
 
 const VIEWS: { id: ViewId; label: string }[] = [
   { id: 'dia', label: 'Dia' },
@@ -26,12 +27,12 @@ interface Props {
 /** Cabeçalho da página de calendário. */
 export function Header({ anchor, weekCount, view, onViewChange, onToday, onPrev, onNext }: Props) {
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
+    <GlassPanel as="header" className="relative z-30 mb-3 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3">
       <div className="flex min-w-0 items-center gap-3">
         <GlauxLogo />
         <div className="min-w-0">
           <h1 className="text-lg font-semibold leading-tight">Seu calendário</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {pluralAtividades(weekCount)} {weekCount === 1 ? 'agendada' : 'agendadas'} para você
           </p>
         </div>
@@ -41,7 +42,7 @@ export function Header({ anchor, weekCount, view, onViewChange, onToday, onPrev,
         <button
           type="button"
           onClick={onToday}
-          className="h-10 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors duration-200 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+          className="h-10 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors duration-200 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
         >
           Hoje
         </button>
@@ -59,6 +60,6 @@ export function Header({ anchor, weekCount, view, onViewChange, onToday, onPrev,
       <SegmentedControl options={VIEWS} value={view} onChange={onViewChange} ariaLabel="Visualização do calendário" />
 
       <HeaderActions />
-    </header>
+    </GlassPanel>
   )
 }

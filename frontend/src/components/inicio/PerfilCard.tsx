@@ -5,7 +5,7 @@ import { DIAS_SEMANA, acertoGeral, diasAte, prazosPendentes, toneAcerto } from '
 import { TONES } from '../../lib/tones'
 import { tempoRelativo } from '../../lib/time'
 import { Avatar } from '../Avatar'
-import { Card } from '../Card'
+import { GlassPanel } from '../ui/GlassPanel'
 import { useToast } from '../Toast'
 
 const HORAS_DESATUALIZADO = 24
@@ -34,14 +34,14 @@ export function PerfilCard({ perfil, materias, agora, geral, bloqueado, onSincro
   const horasDesdeSync = (agora.getTime() - new Date(perfil.ultimaSincronizacao).getTime()) / 3_600_000
 
   return (
-    <Card>
+    <GlassPanel as="section" aria-label="Seu perfil" className="p-5">
       <div className="flex items-center gap-4">
         <Avatar nome={perfil.nome} url={perfil.avatarUrl || undefined} size="lg" />
         <div className="min-w-0">
           <p className="truncate text-xl font-semibold text-slate-900 dark:text-slate-100" title={perfil.nome}>
             {perfil.nome}
           </p>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             {perfil.curso} · {perfil.semestre}º semestre
           </p>
         </div>
@@ -61,7 +61,7 @@ export function PerfilCard({ perfil, materias, agora, geral, bloqueado, onSincro
             <button
               type="button"
               onClick={() => toast('Em breve: conexão com o Canvas')}
-              className="rounded font-semibold text-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300"
+              className="rounded font-semibold text-accent-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-accent-300"
             >
               Conectar
             </button>
@@ -80,14 +80,14 @@ export function PerfilCard({ perfil, materias, agora, geral, bloqueado, onSincro
       </p>
 
       <BotaoSincronizar geral={geral} bloqueado={bloqueado || !perfil.canvasConectado} onClick={onSincronizar} />
-    </Card>
+    </GlassPanel>
   )
 }
 
 function Info({ valor, rotulo, cor = 'text-slate-900 dark:text-slate-100' }: { valor: string; rotulo: string; cor?: string }) {
   return (
     <div className="flex flex-col-reverse">
-      <dt className="text-sm text-slate-600 dark:text-slate-400">{rotulo}</dt>
+      <dt className="text-sm text-slate-600 dark:text-slate-300">{rotulo}</dt>
       <dd className={`text-xl font-semibold tabular-nums ${cor}`}>{valor}</dd>
     </div>
   )
@@ -98,7 +98,7 @@ const Bolinha = ({ cor }: { cor: string }) => <span className={`h-2 w-2 shrink-0
 function BotaoSincronizar({ geral, bloqueado, onClick }: { geral: EstadoGeral; bloqueado: boolean; onClick: () => void }) {
   const rodando = geral.fase === 'sincronizando'
   const base =
-    'mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold shadow-sm transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 disabled:cursor-not-allowed'
+    'mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold shadow-sm transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 disabled:cursor-not-allowed'
 
   if (geral.fase === 'sucesso') {
     const n = geral.novos
@@ -123,20 +123,20 @@ function BotaoSincronizar({ geral, bloqueado, onClick }: { geral: EstadoGeral; b
         type="button"
         onClick={onClick}
         disabled={rodando || bloqueado}
-        className={`${base} ${geral.fase === 'erro' ? 'mt-2' : ''} bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 disabled:hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-400 dark:disabled:hover:bg-blue-500`}
+        className={`${base} ${geral.fase === 'erro' ? 'mt-2' : ''} bg-accent text-accent-contrast hover:bg-accent-hover disabled:opacity-60 disabled:hover:bg-accent`}
       >
         <RefreshCw className={`h-4 w-4 ${rodando ? 'animate-spin' : ''}`} aria-hidden="true" />
         {rodando ? 'Sincronizando…' : geral.fase === 'erro' ? 'Tentar de novo' : 'Sincronizar Canvas'}
       </button>
       {rodando && (
         <div className="mt-2" aria-live="polite">
-          <div className="h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+          <div className="h-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
             <div
-              className="h-full rounded-full bg-blue-500 transition-all duration-500 dark:bg-blue-400"
+              className="h-full rounded-full bg-accent-500 transition-all duration-500 dark:bg-accent-400"
               style={{ width: progresso ? `${(progresso.indice / progresso.total) * 100}%` : '4%' }}
             />
           </div>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
             {progresso ? `${progresso.materia} (${progresso.indice} de ${progresso.total})` : 'Conectando ao Canvas…'}
           </p>
         </div>

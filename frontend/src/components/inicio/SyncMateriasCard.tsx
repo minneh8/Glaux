@@ -3,9 +3,8 @@ import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react'
 import type { Materia } from '../../data/mock'
 import type { EstadoGeral, EstadoLinha } from '../../hooks/useSincronizacao'
 import { MATERIA_CORES } from '../../lib/materiaColors'
-import { TONES } from '../../lib/tones'
 import { tempoRelativo } from '../../lib/time'
-import { Card } from '../Card'
+import { cardSolido } from '../ui/estilos'
 
 interface Props {
   materias: Materia[]
@@ -21,7 +20,10 @@ export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar
   const materiaDaGeral = geralRodando ? geral.progresso?.materia : undefined
 
   return (
-    <Card title="Matérias">
+    <section aria-labelledby="sync-materias-titulo" className={`${cardSolido} p-5`}>
+      <h2 id="sync-materias-titulo" className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
+        Matérias
+      </h2>
       <ul className="-mx-2 space-y-0.5">
         {materias.map((m) => {
           const linha = linhas[m.id]
@@ -37,7 +39,7 @@ export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar
               <div className="min-w-0 flex-1">
                 <Link
                   to={`/materias/${m.id}`}
-                  className="block truncate rounded text-sm font-medium text-slate-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-100"
+                  className="block truncate rounded text-sm font-medium text-slate-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-100"
                   title={m.nome}
                 >
                   {m.nome}
@@ -47,7 +49,7 @@ export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar
                 </p>
               </div>
               {m.novosMateriais > 0 && (
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${TONES.azul.chip}`}>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold bg-accent-soft text-accent-ink`}>
                   {m.novosMateriais} {m.novosMateriais === 1 ? 'novo' : 'novos'}
                 </span>
               )}
@@ -57,7 +59,7 @@ export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar
                 disabled={bloqueado}
                 aria-label={tooltip}
                 title={tooltip}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/5 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {sucesso ? (
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -71,6 +73,6 @@ export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar
           )
         })}
       </ul>
-    </Card>
+    </section>
   )
 }

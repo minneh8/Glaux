@@ -1,8 +1,11 @@
 import { useEffect, useState, type DependencyList } from 'react'
 
-/** Carrega dados de uma função async (as chamadas de `services/api`). */
-export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList) {
-  const [state, setState] = useState<{ data: T | undefined; loading: boolean }>({ data: undefined, loading: true })
+/**
+ * Carrega dados de uma função async (as chamadas de `services/api`).
+ * `initial` (opcional) mostra dados já conhecidos enquanto a chamada atualiza.
+ */
+export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList, initial?: T) {
+  const [state, setState] = useState<{ data: T | undefined; loading: boolean }>({ data: initial, loading: true })
 
   useEffect(() => {
     let alive = true

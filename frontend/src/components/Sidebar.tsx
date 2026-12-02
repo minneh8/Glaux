@@ -12,7 +12,10 @@ import {
   Settings,
   type LucideIcon,
 } from 'lucide-react'
+import { motion } from 'motion/react'
 import type { PageId } from '../types'
+import { useMotionPresets } from '../lib/motion'
+import { GlassPanel } from './ui/GlassPanel'
 
 interface NavItem {
   id: PageId
@@ -38,6 +41,7 @@ export const PAGE_LABELS: Record<PageId, string> = Object.fromEntries(
 
 export function Sidebar() {
   const [expanded, setExpanded] = useState(false)
+  const { springTab } = useMotionPresets()
 
   const renderItem = (item: NavItem) => {
     const Icon = item.icon
@@ -48,15 +52,28 @@ export function Sidebar() {
           end={item.id === 'inicio'}
           aria-label={item.label}
           className={({ isActive }) =>
-            `flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            `relative flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
               isActive
-                ? 'bg-blue-600 text-white shadow-sm dark:bg-blue-500'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                ? 'text-accent-contrast'
+                : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
             }`
           }
         >
-          <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-          {expanded && <span className="truncate">{item.label}</span>}
+          {({ isActive }) => (
+            <>
+              {/* Pílula do item ativo: uma só, que desliza entre os itens. */}
+              {isActive && (
+                <motion.span
+                  layoutId="sidebar-active"
+                  transition={springTab}
+                  className="absolute inset-0 rounded-xl bg-accent shadow-sm"
+                  aria-hidden="true"
+                />
+              )}
+              <Icon className="relative h-5 w-5 shrink-0" aria-hidden="true" />
+              {expanded && <span className="relative truncate">{item.label}</span>}
+            </>
+          )}
         </NavLink>
         {!expanded && (
           <span
@@ -71,11 +88,10 @@ export function Sidebar() {
   }
 
   return (
-    <nav
+    <GlassPanel
+      as="nav"
       aria-label="Navegação principal"
-      className={`flex shrink-0 flex-col border-r border-slate-200 bg-white px-2.5 py-4 transition-[width,background-color,border-color] duration-200 dark:border-slate-800 dark:bg-slate-900 ${
-        expanded ? 'w-52' : 'w-16'
-      }`}
+      className={`relative z-20 flex shrink-0 flex-col px-2.5 py-4 transition-[width] duration-200 ${expanded ? 'w-52' : 'w-16'}`}
     >
       <button
         type="button"
@@ -83,7 +99,7 @@ export function Sidebar() {
         aria-label={expanded ? 'Recolher menu' : 'Expandir menu'}
         aria-expanded={expanded}
         title={expanded ? 'Recolher menu' : 'Expandir menu'}
-        className="mb-4 flex h-11 w-full items-center gap-3 rounded-xl px-3 text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        className="mb-4 flex h-11 w-full items-center gap-3 rounded-xl px-3 text-slate-600 transition-colors duration-200 hover:bg-slate-900/5 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
       >
         <Menu className="h-5 w-5 shrink-0" aria-hidden="true" />
         {expanded && <span className="text-sm font-semibold">Glaux</span>}
@@ -91,6 +107,6 @@ export function Sidebar() {
 
       <ul className="flex flex-1 flex-col gap-1">{MAIN_ITEMS.map(renderItem)}</ul>
       <ul className="mt-4">{renderItem(HELP_ITEM)}</ul>
-    </nav>
+    </GlassPanel>
   )
 }

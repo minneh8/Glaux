@@ -1,10 +1,11 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import { useTheme, type Theme } from './useTheme'
+import { useTema, type TemaContexto } from './useTema'
 
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void } | null>(null)
+const ThemeContext = createContext<TemaContexto | null>(null)
 
+/** Modo claro/escuro, tema de cores e preferências de conforto. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const value = useTheme()
+  const value = useTema()
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 

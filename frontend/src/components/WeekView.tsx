@@ -61,18 +61,18 @@ export function WeekView({ anchor, events, now, onSelect }: Props) {
                 <div
                   key={day.toISOString()}
                   className={`border-l border-slate-200 py-3 text-center transition-colors duration-200 dark:border-slate-700 ${
-                    today ? 'bg-blue-50 dark:bg-blue-500/15' : ''
+                    today ? 'bg-accent-50 dark:bg-accent-500/15' : ''
                   }`}
                   title={capitalize(fmtPt(day, "EEEE, d 'de' MMMM"))}
                 >
                   <div
                     className={`text-[11px] font-semibold uppercase tracking-wider ${
-                      today ? 'text-blue-700 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
+                      today ? 'text-accent-700 dark:text-accent-300' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {fmtPt(day, 'EEE').replace('.', '')}
                   </div>
-                  <div className={`mt-0.5 text-2xl font-semibold ${today ? 'text-blue-700 dark:text-blue-300' : ''}`}>
+                  <div className={`mt-0.5 text-2xl font-semibold ${today ? 'text-accent-700 dark:text-accent-300' : ''}`}>
                     {day.getDate()}
                   </div>
                 </div>
@@ -156,7 +156,7 @@ export function DayColumn({
   return (
     <div
       className={`hatch relative border-l border-slate-200 transition-colors duration-200 dark:border-slate-700 ${
-        today ? 'bg-blue-50/70 dark:bg-blue-500/[0.08]' : ''
+        today ? 'bg-accent-50/70 dark:bg-accent-500/[0.08]' : ''
       }`}
       style={{ height: GRID_HEIGHT }}
     >
@@ -256,7 +256,7 @@ function ClusterBlock({ id, cluster, now, alignRight, open, setOpenPopover, onSe
             onClick={() => setOpenPopover(open ? null : id)}
             aria-expanded={open}
             aria-haspopup="dialog"
-            className="h-6 whitespace-nowrap rounded-full bg-slate-900 px-2.5 text-[11px] font-semibold text-white shadow-md transition-colors hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+            className="h-6 whitespace-nowrap rounded-full bg-slate-900 px-2.5 text-[11px] font-semibold text-white shadow-md transition-colors hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
           >
             +{pluralAtividades(hiddenCount)}
           </button>
@@ -284,7 +284,7 @@ function ClusterBlock({ id, cluster, now, alignRight, open, setOpenPopover, onSe
                           close()
                           onSelect(event)
                         }}
-                        className="flex w-full items-start gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-slate-700"
+                        className="flex w-full items-start gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:hover:bg-slate-700"
                       >
                         <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg ${cfg.badge}`}>
                           <Icon className="h-3.5 w-3.5" aria-hidden="true" />

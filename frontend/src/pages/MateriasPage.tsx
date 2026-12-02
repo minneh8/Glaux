@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { SearchX, Search, X } from 'lucide-react'
-import { getMaterias } from '../services/api'
+import { motion } from 'motion/react'
+import { getMaterias, peekMaterias } from '../services/api'
 import { useAsync } from '../hooks/useAsync'
 import { calcularStatus, normalizar, temPrazoNaSemana } from '../lib/materias'
 import { PageHeader } from '../components/PageHeader'
@@ -16,7 +17,9 @@ const FILTROS: { id: Filtro; label: string }[] = [
 ]
 
 export function MateriasPage() {
-  const { data: materias, loading } = useAsync(getMaterias, [])
+  // Com cache, a grade já abre preenchida (e a sigla/nome "voltam" do detalhe para o card).
+  const { data: materias, loading: carregando } = useAsync(getMaterias, [], peekMaterias())
+  const loading = carregando && !materias
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todas')
 
@@ -44,7 +47,8 @@ export function MateriasPage() {
         subtitle={loading ? 'Carregando…' : `${total} ${total === 1 ? 'matéria' : 'matérias'} neste semestre`}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+      {/* layoutScroll: a transição compartilhada considera a rolagem desta área. */}
+      <motion.div layoutScroll className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <label className="relative block w-full max-w-sm">
             <span className="sr-only">Buscar matéria pelo nome</span>
@@ -54,7 +58,7 @@ export function MateriasPage() {
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar matéria pelo nome"
-              className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-9 text-sm text-slate-900 shadow-sm transition-colors duration-200 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
+              className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-9 text-sm text-slate-900 shadow-sm transition-colors duration-200 placeholder:text-slate-500 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
             />
             {busca && (
               <button
@@ -86,7 +90,7 @@ export function MateriasPage() {
             <button
               type="button"
               onClick={limpar}
-              className="mt-1 h-10 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              className="mt-1 h-10 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               Limpar filtros
             </button>
@@ -100,7 +104,7 @@ export function MateriasPage() {
             ))}
           </ul>
         )}
-      </div>
+      </motion.div>
     </>
   )
 }

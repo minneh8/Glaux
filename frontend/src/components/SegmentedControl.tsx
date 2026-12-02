@@ -17,9 +17,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange, a
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.id)}
-            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
               active
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white'
+                ? 'bg-white text-accent-700 shadow-sm ring-1 ring-accent-500/30 dark:bg-slate-900 dark:text-accent-300'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >

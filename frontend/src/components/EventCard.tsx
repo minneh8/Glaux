@@ -27,7 +27,7 @@ export function EventCard({ event, style, height, onSelect, past = false }: Prop
       title={tooltip}
       aria-label={`${cfg.label}: ${event.title}, ${event.subjectName}, ${range}${past ? ' (já passou)' : ''}`}
       style={style}
-      className={`absolute flex flex-col overflow-hidden rounded-xl border border-l-4 px-2 py-1.5 text-left shadow-sm transition-[box-shadow,transform,background-color,border-color,color,opacity] duration-200 hover:z-10 hover:-translate-y-px hover:shadow-md focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-blue-500 ${cfg.card} ${
+      className={`absolute flex flex-col overflow-hidden rounded-xl border border-l-4 px-2 py-1.5 text-left shadow-sm transition-[box-shadow,transform,background-color,border-color,color,opacity] duration-200 hover:z-10 hover:-translate-y-px hover:shadow-md focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-accent-500 ${cfg.card} ${
         past ? 'opacity-50 hover:opacity-100 focus-visible:opacity-100' : ''
       }`}
     >

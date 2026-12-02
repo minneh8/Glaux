@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { addDays, isSameDay, isToday } from 'date-fns'
-import { ArrowRight, CalendarPlus, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
+import { addDays, differenceInMinutes, isSameDay, isToday } from 'date-fns'
+import { motion } from 'motion/react'
+import { ArrowRight, CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { StudyEvent } from '../../types'
 import { EVENT_TYPES } from '../../lib/eventTypes'
-import { TONES } from '../../lib/tones'
-import { HOUR_HEIGHT, capitalize, fmtPt, tempoAte, timeToPx } from '../../lib/time'
+import { useMotionPresets } from '../../lib/motion'
+import { HOUR_HEIGHT, capitalize, fmtPt, fmtTime, tempoAte, timeToPx } from '../../lib/time'
 import { DayColumn, HourLabels } from '../WeekView'
+import { GlassPanel } from '../ui/GlassPanel'
+import { botaoIcone, botaoSecundario, cardSolido, linkDiscreto } from '../ui/estilos'
 import { useToast } from '../Toast'
+
+/** A barra do próximo evento começa a encher quando faltam 2 h. */
+const JANELA_MIN = 120
 
 interface Props {
   eventos: StudyEvent[]
@@ -23,10 +29,10 @@ const tituloDia = (offset: number, dia: Date) => {
   return capitalize(fmtPt(dia, 'EEEE').replace('-feira', ''))
 }
 
-/** "Aula de Banco de Dados"; provas e entregas usam o próprio título. */
+/** "Aula de Banco de Dados"; provas usam o próprio título. */
 const nomeEvento = (e: StudyEvent) => (e.type === 'prova' ? e.title : `${EVENT_TYPES[e.type].label} de ${e.subjectName}`)
 
-// Tamanhos de texto do card: text-sm (cabeçalho e destaque); os cards de evento são os do calendário.
+/** Agenda compacta do dia: próximo evento em destaque e uma linha por evento. */
 export function HojeCard({ eventos, agora, onSelect, className = '' }: Props) {
   const toast = useToast()
   const [offset, setOffset] = useState(0)
@@ -34,69 +40,49 @@ export function HojeCard({ eventos, agora, onSelect, className = '' }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const dia = useMemo(() => addDays(agora, offset), [agora, offset])
-  const doDia = useMemo(() => eventos.filter((e) => isSameDay(e.start, dia)), [eventos, dia])
-  const proximo = useMemo(
-    () =>
-      isToday(dia)
-        ? doDia.filter((e) => e.start > agora).sort((a, b) => a.start.getTime() - b.start.getTime())[0]
-        : undefined,
-    [doDia, dia, agora],
+  const doDia = useMemo(
+    () => eventos.filter((e) => isSameDay(e.start, dia)).sort((a, b) => a.start.getTime() - b.start.getTime()),
+    [eventos, dia],
   )
+  const ehHoje = isToday(dia)
+  const proximo = ehHoje ? doDia.find((e) => e.start > agora) : undefined
 
-  // Abre posicionado na hora atual (ou no primeiro evento, em outros dias).
+  // Abre posicionado perto da hora atual (ou do primeiro evento, em outros dias).
   const diaKey = dia.toDateString()
   useEffect(() => {
     const el = scrollRef.current
     if (!el) return
-    const primeiro = [...doDia].sort((a, b) => a.start.getTime() - b.start.getTime())[0]
-    const alvo = isToday(dia) ? timeToPx(agora) : primeiro ? timeToPx(primeiro.start) : 0
+    const alvo = ehHoje ? timeToPx(agora) : doDia[0] ? timeToPx(doDia[0].start) : 0
     el.scrollTop = Math.max(0, alvo - HOUR_HEIGHT)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diaKey])
 
-  const navBtn =
-    'grid h-8 w-8 place-items-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-700'
-
   return (
-    <section
-      className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-colors duration-200 dark:bg-slate-800 dark:ring-slate-700 ${className}`}
-    >
-      <div className="flex items-center gap-2 px-5 pb-3 pt-5">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          {tituloDia(offset, dia)}{' '}
-          <span className="font-normal text-slate-600 dark:text-slate-400">{fmtPt(dia, 'd MMM').replace('.', '')}</span>
+    // No desktop, `h-full` acompanha a altura da linha do grid (até o fim do card Matérias).
+    <section aria-labelledby="hoje-titulo" className={`flex flex-col gap-3 ${className}`}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <h2 id="hoje-titulo" className="mr-auto text-base font-semibold text-slate-900 dark:text-white">
+          {tituloDia(offset, dia)}
+          <span className="font-normal text-slate-600 dark:text-slate-300"> · {fmtPt(dia, 'd MMM').replace('.', '')}</span>
         </h2>
-        <div className="ml-auto flex items-center gap-1">
-          <button type="button" className={navBtn} onClick={() => setOffset((o) => o - 1)} aria-label="Dia anterior" title="Dia anterior">
+        <div className="flex items-center">
+          <button type="button" className={botaoIcone} onClick={() => setOffset((o) => o - 1)} aria-label="Dia anterior" title="Dia anterior">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button type="button" className={navBtn} onClick={() => setOffset((o) => o + 1)} aria-label="Próximo dia" title="Próximo dia">
+          <button type="button" className={botaoIcone} onClick={() => setOffset((o) => o + 1)} aria-label="Próximo dia" title="Próximo dia">
             <ChevronRight className="h-4 w-4" />
           </button>
-          <Link
-            to="/calendario"
-            className="ml-1 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300 dark:hover:bg-blue-500/15"
-          >
-            Ver semana <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
         </div>
+        <Link to="/calendario" className={`${linkDiscreto} w-full`}>
+          Ver semana <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </div>
 
-      {proximo && (
-        <button
-          type="button"
-          onClick={() => onSelect(proximo)}
-          className={`mx-5 mb-3 flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-[filter] hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:brightness-125 ${TONES.azul.box}`}
-        >
-          <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 truncate" title={`${nomeEvento(proximo)} · ${tempoAte(proximo.start, agora)}`}>
-            <span className="font-semibold">Próximo:</span> {nomeEvento(proximo)} · {tempoAte(proximo.start, agora)}
-          </span>
-        </button>
-      )}
+      {proximo && <ProximoEvento evento={proximo} agora={agora} onSelect={onSelect} />}
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto border-t border-slate-200 dark:border-slate-700">
-        <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] pr-3">
+      {/* Linha do tempo do dia (7h–23h): ocupa o resto da coluna e rola aqui dentro. */}
+      <div ref={scrollRef} className={`${cardSolido} h-[32rem] overflow-y-auto py-3 pr-3 lg:h-auto lg:min-h-0 lg:flex-1`}>
+        <div className="grid grid-cols-[3rem_minmax(0,1fr)]">
           <HourLabels />
           <DayColumn
             day={dia}
@@ -108,13 +94,9 @@ export function HojeCard({ eventos, agora, onSelect, className = '' }: Props) {
             onSelect={onSelect}
             dimPast
             emptyContent={
-              <div className="absolute inset-x-3 top-6 flex flex-col items-center gap-3 rounded-xl bg-white/95 px-4 py-6 text-center shadow-sm ring-1 ring-slate-200 dark:bg-slate-800/95 dark:ring-slate-700">
+              <div className="absolute inset-x-3 top-6 flex flex-col items-center gap-3 rounded-2xl bg-white/95 px-4 py-6 text-center shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900/95 dark:ring-white/10">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Dia livre</p>
-                <button
-                  type="button"
-                  onClick={() => toast('Em breve: integração com o Agente Tutor')}
-                  className="flex h-9 items-center gap-2 rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700"
-                >
+                <button type="button" onClick={() => toast('Em breve: Agente Tutor')} className={botaoSecundario}>
                   <CalendarPlus className="h-4 w-4" aria-hidden="true" /> Planejar estudo
                 </button>
               </div>
@@ -125,3 +107,40 @@ export function HojeCard({ eventos, agora, onSelect, className = '' }: Props) {
     </section>
   )
 }
+
+function ProximoEvento({ evento, agora, onSelect }: { evento: StudyEvent; agora: Date; onSelect: (e: StudyEvent) => void }) {
+  const { growBar } = useMotionPresets()
+  const faltam = differenceInMinutes(evento.start, agora)
+  const pct = Math.round(Math.max(0, Math.min(1, 1 - faltam / JANELA_MIN)) * 100)
+
+  return (
+    <GlassPanel
+      as="button"
+      type="button"
+      onClick={() => onSelect(evento)}
+      className="block w-full rounded-2xl p-4 text-left transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:hover:bg-slate-900/60"
+    >
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-accent-700 dark:text-accent-300">Próximo</span>
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">{tempoAte(evento.start, agora)}</span>
+      </span>
+      <span className="mt-1.5 block truncate text-sm font-semibold text-slate-900 dark:text-white" title={nomeEvento(evento)}>
+        {nomeEvento(evento)}
+      </span>
+      <span className="block truncate text-xs text-slate-600 dark:text-slate-300">
+        {evento.subjectName} · {fmtTime(evento.start)}
+      </span>
+      <span
+        className="mt-3 block h-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10"
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`Começa ${tempoAte(evento.start, agora)}`}
+      >
+        <motion.span className="block h-full rounded-full bg-accent-600 dark:bg-accent-400" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={growBar(0)} />
+      </span>
+    </GlassPanel>
+  )
+}
+
