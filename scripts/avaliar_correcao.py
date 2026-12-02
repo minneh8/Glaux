@@ -4,7 +4,8 @@ Uso (a partir da raiz do projeto, a pasta que tem src/ e prompts/):
     python scripts/avaliar_correcao.py [--modelo openai/gpt-oss-120b] [--rodadas 2]
         [--limite N] [--saida avaliacao/correcao_resultados.md]
 
-Lê avaliacao/correcao_dataset.json (8 questões, 40 respostas corrigidas à mão),
+Lê um conjunto de respostas corrigidas à mão (padrão: avaliacao/correcao_dataset.json,
+o conjunto de teste; --dataset troca pelo de desenvolvimento),
 corrige cada resposta com corrigir_dissertativa() e o Groq de verdade, e compara
 com o rótulo humano:
 - classificação (correta, parcial, incorreta): acurácia, kappa de Cohen e matriz;
@@ -71,25 +72,59 @@ def com_espera_no_limite(chamar):
     return chamar_com_espera
 
 
-def carregar(limite: int | None) -> list[tuple[QuestaoDissertativa, dict]]:
-    dados = json.loads(DATASET.read_text(encoding="utf-8"))
+def carregar(
+    dataset: Path, limite: int | None = None, ids: set[str] | None = None
+) -> list[tuple[QuestaoDissertativa, dict]]:
+    """Questões e respostas do conjunto; ids filtra respostas pelo id."""
+    dados = json.loads(dataset.read_text(encoding="utf-8"))
     itens = []
     for q in dados["questoes"]:
         campos = {k: v for k, v in q.items() if k not in ("fonte", "respostas")}
         questao = QuestaoDissertativa.model_validate(campos)
-        itens.extend((questao, r) for r in q["respostas"])
+        itens.extend((questao, r) for r in q["respostas"] if not ids or r["id"] in ids)
     return itens[:limite] if limite else itens
 
 
-def avaliar(modelo: str, rodadas: int, limite: int | None) -> dict:
+def detalhe(resposta: dict, resultado) -> dict:
+    """O que o juiz decidiu em cada rodada, para diagnóstico. Inclui o texto da resposta."""
+    return {
+        "id": resposta["id"],
+        "categoria": resposta["categoria"],
+        "texto": resposta["texto"],
+        "rotulo": resposta["rotulo"],
+        "classificacao": resultado.classificacao,
+        "motivos": resultado.motivos,
+        "rodadas": [
+            [
+                {
+                    "veredito": a.veredito,
+                    "evidencia": a.evidencia,
+                    "evidencia_recusada": a.evidencia_recusada,
+                    "justificativa": a.justificativa,
+                }
+                for a in rodada
+            ]
+            for rodada in resultado.rodadas
+        ],
+    }
+
+
+def avaliar(
+    modelo: str,
+    rodadas: int,
+    dataset: Path = DATASET,
+    limite: int | None = None,
+    ids: set[str] | None = None,
+) -> dict:
     chamar = com_espera_no_limite(correcao.juiz_com_modelo(modelo))
-    linhas = []
-    for numero, (questao, resposta) in enumerate(carregar(limite), start=1):
+    linhas, detalhes = [], []
+    for numero, (questao, resposta) in enumerate(carregar(dataset, limite, ids), start=1):
         inicio = time.perf_counter()
         resultado = correcao.corrigir_dissertativa(
             questao, resposta["texto"], chamar_llm=chamar, rodadas=rodadas
         )
         segundos = time.perf_counter() - inicio
+        detalhes.append(detalhe(resposta, resultado))
         humano = resposta["rotulo"]
         juiz_crit = [a.veredito for a in resultado.criterios] if resultado.status == "ok" else []
         linhas.append(
@@ -111,10 +146,15 @@ def avaliar(modelo: str, rodadas: int, limite: int | None) -> dict:
             f"juiz={linhas[-1]['juiz']:<9} baixa={resultado.baixa_confianca}",
             flush=True,
         )
-    return {"linhas": linhas, "contagem": dict(chamar.contagem)}
+    return {"linhas": linhas, "contagem": dict(chamar.contagem), "detalhes": detalhes}
 
 
-def relatorio(modelo: str, rodadas: int, resultado: dict) -> str:
+def _relativo(caminho: Path) -> str:
+    caminho = caminho.resolve()
+    return str(caminho.relative_to(RAIZ)) if caminho.is_relative_to(RAIZ) else str(caminho)
+
+
+def relatorio(modelo: str, rodadas: int, resultado: dict, dataset: Path = DATASET) -> str:
     linhas = resultado["linhas"]
     ok = [x for x in linhas if x["juiz"] != "erro"]
     pares = [(x["humano"], x["juiz"]) for x in ok]
@@ -137,7 +177,7 @@ def relatorio(modelo: str, rodadas: int, resultado: dict) -> str:
         "",
         f"Gerado por `scripts/avaliar_correcao.py` em {date.today().isoformat()}. "
         f"Juiz `{modelo}`, {rodadas} rodada(s), temperatura {correcao.TEMPERATURA_JUIZ}, "
-        f"esforço `{correcao.ESFORCO_JUIZ}`. Conjunto: `avaliacao/correcao_dataset.json` "
+        f"esforço `{correcao.ESFORCO_JUIZ}`. Conjunto: `{_relativo(dataset)}` "
         f"({len(linhas)} respostas corrigidas à mão).",
         "Só ids, categorias e números: nenhum texto das respostas.",
         "",
@@ -203,12 +243,22 @@ def main():
     parser.add_argument("--rodadas", type=int, default=correcao.RODADAS, choices=(1, 2))
     parser.add_argument("--limite", type=int, default=None, help="só as N primeiras respostas")
     parser.add_argument("--saida", default="avaliacao/correcao_resultados.md")
+    parser.add_argument("--dataset", type=Path, default=DATASET, help="conjunto de respostas")
+    parser.add_argument("--ids", nargs="+", default=None, help="só estas respostas")
+    parser.add_argument(
+        "--detalhes", type=Path, default=None, help="JSON com os vereditos de cada rodada"
+    )
     args = parser.parse_args()
 
-    resultado = avaliar(args.modelo, args.rodadas, args.limite)
-    texto = relatorio(args.modelo, args.rodadas, resultado)
+    ids = set(args.ids) if args.ids else None
+    resultado = avaliar(args.modelo, args.rodadas, args.dataset, args.limite, ids)
+    texto = relatorio(args.modelo, args.rodadas, resultado, args.dataset)
     Path(args.saida).write_text(texto, encoding="utf-8")
     print(f"\nRelatório gravado em {args.saida}")
+    if args.detalhes:
+        conteudo = json.dumps(resultado["detalhes"], ensure_ascii=False, indent=2)
+        args.detalhes.write_text(conteudo, encoding="utf-8")
+        print(f"Detalhes gravados em {args.detalhes}")
 
 
 if __name__ == "__main__":

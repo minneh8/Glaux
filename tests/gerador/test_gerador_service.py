@@ -525,10 +525,18 @@ def test_chamar_groq_chega_ao_sdk_groq_com_o_pedido_combinado(monkeypatch):
     assert capturado["sdk"] == (60, 0)
     pedido = capturado["pedido"]
     assert pedido["messages"] == mensagens
-    assert {chave: pedido[chave] for chave in (
-        "model", "temperature", "top_p", "max_completion_tokens",
-        "reasoning_effort", "response_format", "include_reasoning",
-    )} == {
+    assert {
+        chave: pedido[chave]
+        for chave in (
+            "model",
+            "temperature",
+            "top_p",
+            "max_completion_tokens",
+            "reasoning_effort",
+            "response_format",
+            "include_reasoning",
+        )
+    } == {
         "model": "openai/gpt-oss-20b",
         "temperature": 0.6,
         "top_p": 0.95,
@@ -551,3 +559,60 @@ def test_chamar_groq_sem_chave_avisa_onde_preencher(monkeypatch):
     raiz = service.CAMINHO_ENV.parent  # a raiz do projeto: a pasta que tem src/ e prompts/
     assert (raiz / "src" / "agente_gerador").is_dir()
     assert (raiz / "prompts").is_dir()
+
+
+# --- chamar_groq: espera curta no limite do Groq (429) --------------------------------------
+
+
+def erro_429(retry_after: str | None) -> groq.RateLimitError:
+    cabecalhos = {"retry-after": retry_after} if retry_after is not None else {}
+    pedido = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    resposta_http = httpx.Response(429, headers=cabecalhos, request=pedido)
+    return groq.RateLimitError("limite", response=resposta_http, body=None)
+
+
+def _groq_que_falha(monkeypatch, *falhas):
+    """ChatGroq falso que lança as falhas dadas, em ordem, e depois responde."""
+    fila = list(falhas)
+    chamadas = []
+
+    class ChatGroqFalso:
+        def __init__(self, **opcoes):
+            pass
+
+        def invoke(self, mensagens):
+            chamadas.append(mensagens)
+            if fila:
+                raise fila.pop(0)
+            return SimpleNamespace(content="{}", response_metadata={"finish_reason": "stop"})
+
+    monkeypatch.setattr(service, "load_dotenv", lambda caminho: False)
+    monkeypatch.setenv("GROQ_API_KEY", "chave-falsa-de-teste")
+    monkeypatch.setattr(service, "ChatGroq", ChatGroqFalso)
+    esperas = []
+    monkeypatch.setattr(service, "dormir", esperas.append)
+    return chamadas, esperas
+
+
+def test_429_com_espera_curta_espera_e_tenta_de_novo(monkeypatch):
+    chamadas, esperas = _groq_que_falha(monkeypatch, erro_429("3.5"))
+    assert service.chamar_groq([]) == RespostaLLM("{}", "stop")
+    assert esperas == [3.5]
+    assert len(chamadas) == 2
+
+
+@pytest.mark.parametrize("retry_after", ["30", None, "depois"])
+def test_429_com_espera_longa_ou_sem_prazo_falha_na_hora(monkeypatch, retry_after):
+    chamadas, esperas = _groq_que_falha(monkeypatch, erro_429(retry_after))
+    with pytest.raises(groq.RateLimitError):
+        service.chamar_groq([])
+    assert esperas == []
+    assert len(chamadas) == 1
+
+
+def test_429_duas_vezes_seguidas_falha_depois_de_uma_espera(monkeypatch):
+    chamadas, esperas = _groq_que_falha(monkeypatch, erro_429("2"), erro_429("2"))
+    with pytest.raises(groq.RateLimitError):
+        service.chamar_groq([])
+    assert esperas == [2.0]
+    assert len(chamadas) == 2

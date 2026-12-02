@@ -59,8 +59,16 @@ class QuestaoMultiplaEscolha(BaseModel):
         return {letra: alternativas[letra] for letra in LETRAS}
 
 
+MAX_CRITERIOS = 5
+
+
 class Criterio(BaseModel):
-    """Um item da rubrica: uma ideia que a resposta do aluno precisa conter.
+    """Um item da rubrica: UMA ideia que a resposta do aluno precisa conter.
+
+    descricao traz só a exigência mínima. Detalhes, formas aceitas e casos
+    particulares vão em exemplos: o juiz os recebe como "aceite também", nunca
+    como exigência. Juntar duas exigências numa descrição ("X e Y", "X (com Y)")
+    fazia o juiz tirar ponto de resposta certa (ver docs/correcao-dissertativas.md).
 
     O peso (1 a 3) diz quanto o item vale na nota. A nota é calculada no código
     (ver correcao.py), nunca pedida ao LLM.
@@ -68,6 +76,7 @@ class Criterio(BaseModel):
 
     descricao: TextoNaoVazio
     peso: int = Field(ge=1, le=3)
+    exemplos: list[TextoNaoVazio] = Field(default_factory=list, max_length=4)
 
 
 class QuestaoDissertativa(BaseModel):
@@ -83,7 +92,7 @@ class QuestaoDissertativa(BaseModel):
     enunciado: TextoNaoVazio
     assunto: TextoNaoVazio
     resposta_esperada: TextoNaoVazio
-    criterios: list[Criterio] = Field(min_length=2, max_length=4)
+    criterios: list[Criterio] = Field(min_length=2, max_length=MAX_CRITERIOS)
     trecho_referencia: TrechoReferencia
 
     @field_validator("criterios")
@@ -142,6 +151,7 @@ class AvaliacaoCriterio(BaseModel):
     justificativa: str = ""
     divergente: bool = False
     evidencia_invalida: bool = False
+    evidencia_recusada: str = ""  # o trecho que o juiz citou e não está na resposta
 
 
 class ResultadoCorrecao(BaseModel):
@@ -162,6 +172,9 @@ class ResultadoCorrecao(BaseModel):
     criterios: list[AvaliacaoCriterio] = Field(default_factory=list)
     baixa_confianca: bool = False
     motivos: list[str] = Field(default_factory=list)
+    # Vereditos de cada rodada do juiz, antes de combinar. Para diagnóstico e
+    # revisão do professor; o aluno vê só criterios e feedback.
+    rodadas: list[list[AvaliacaoCriterio]] = Field(default_factory=list)
     feedback: TextoNaoVazio
     revisar: TextoNaoVazio
 

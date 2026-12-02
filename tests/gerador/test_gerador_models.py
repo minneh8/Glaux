@@ -185,8 +185,8 @@ def test_dissertativa_sem_rubrica_e_recusada(campo):
         QuestaoDissertativa.model_validate(dados)
 
 
-@pytest.mark.parametrize("quantidade", [1, 5])
-def test_rubrica_tem_de_2_a_4_criterios(quantidade):
+@pytest.mark.parametrize("quantidade", [1, 6])
+def test_rubrica_tem_de_2_a_5_criterios(quantidade):
     criterios = [{"descricao": f"Ideia {i}", "peso": 1} for i in range(quantidade)]
     with pytest.raises(ValidationError):
         QuestaoDissertativa.model_validate(dissertativa(criterios=criterios))
@@ -208,3 +208,23 @@ def test_criterios_repetidos_sao_recusados():
 def test_resposta_esperada_vazia_e_recusada():
     with pytest.raises(ValidationError):
         QuestaoDissertativa.model_validate(dissertativa(resposta_esperada="  "))
+
+
+def test_criterio_aceita_exemplos_opcionais():
+    criterios = [
+        {"descricao": "Ideia A", "peso": 2, "exemplos": ["forma 1", "forma 2"]},
+        {"descricao": "Ideia B", "peso": 1},
+    ]
+    questao = QuestaoDissertativa.model_validate(dissertativa(criterios=criterios))
+    assert questao.criterios[0].exemplos == ["forma 1", "forma 2"]
+    assert questao.criterios[1].exemplos == []
+
+
+@pytest.mark.parametrize("exemplos", [["  "], ["a", "b", "c", "d", "e"]])
+def test_exemplos_vazios_ou_demais_sao_recusados(exemplos):
+    criterios = [
+        {"descricao": "Ideia A", "peso": 2, "exemplos": exemplos},
+        {"descricao": "B", "peso": 1},
+    ]
+    with pytest.raises(ValidationError):
+        QuestaoDissertativa.model_validate(dissertativa(criterios=criterios))

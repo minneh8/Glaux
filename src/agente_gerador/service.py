@@ -19,6 +19,7 @@ import logging
 import os
 import random
 import re
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,6 +56,11 @@ LIMITE_TOKENS = 8000
 ESFORCO_RACIOCINIO = "low"
 TEMPO_LIMITE_S = 60
 CAMINHO_ENV = Path(__file__).resolve().parents[2] / ".env"  # .env na raiz do projeto
+# Limite de tokens por minuto do Groq (429): espera uma vez, se o Groq pedir no
+# máximo isto. Esperas maiores falham na hora, e quem chama decide o que fazer
+# (o gerador tenta de novo; a correção cai na autoavaliação).
+ESPERA_MAXIMA_429_S = 10.0
+dormir = time.sleep  # trocado nos testes
 
 # Três motivos de "sem_material", cada um com o que o aluno pode fazer em seguida.
 MENSAGEM_RAG_VAZIO = (
@@ -274,7 +280,15 @@ def chamar_groq(
             "include_reasoning": False,
         },
     )
-    resposta = llm.invoke(mensagens)
+    try:
+        resposta = llm.invoke(mensagens)
+    except groq.RateLimitError as erro:
+        espera = _espera_pedida(erro)
+        if espera is None or espera > ESPERA_MAXIMA_429_S:
+            raise
+        logger.info("Groq pediu %.1f s de espera (429); tentando de novo", espera)
+        dormir(espera)
+        resposta = llm.invoke(mensagens)
     conteudo = resposta.content if isinstance(resposta.content, str) else None
     return RespostaLLM(
         conteudo=conteudo, finish_reason=resposta.response_metadata.get("finish_reason")
@@ -363,6 +377,14 @@ def _validar_entrada(
     if desconhecidos:
         raise ValueError(f"Tipos desconhecidos: {desconhecidos}. Use {list(TIPOS_VALIDOS)}.")
     return tipos
+
+
+def _espera_pedida(erro: groq.RateLimitError) -> float | None:
+    """Segundos do cabeçalho retry-after do 429, ou None se não vier um número."""
+    try:
+        return float(erro.response.headers.get("retry-after", ""))
+    except (AttributeError, ValueError):
+        return None
 
 
 def _trecho_citado(referencia: object, originais: dict[tuple[str, int], dict]) -> dict | None:

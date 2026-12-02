@@ -155,6 +155,26 @@ def test_evidencia_ignora_acento_maiuscula_e_pontuacao():
     assert evidencia_na_resposta("confirmação", "faz a confirmacao")
 
 
+@pytest.mark.parametrize("separador", ["; ", ". ", " ... "])
+def test_evidencia_com_pedacos_separados_vale(separador):
+    resposta = (
+        "Ex.: ALOHA, CSMA/CD da Ethernet. Nos ordenados há token. Ex.: Token Ring e Token Bus."
+    )
+    evidencia = f"Ex.: ALOHA, CSMA/CD da Ethernet{separador}Ex.: Token Ring e Token Bus"
+    assert evidencia_na_resposta(evidencia, resposta)
+
+
+def test_pedaco_inventado_entre_pedacos_reais_nao_vale():
+    evidencia = "manda ACK; usa janela deslizante; segmentos perdidos"
+    assert not evidencia_na_resposta(evidencia, RESPOSTA_ALUNO)
+
+
+def test_pedaco_de_uma_palavra_nao_basta_sozinho_entre_outros():
+    # "TCP" está na resposta, mas o outro pedaço não: a evidência não vale.
+    assert not evidencia_na_resposta("TCP; usa janela deslizante", RESPOSTA_ALUNO)
+    assert evidencia_na_resposta("TCP", RESPOSTA_ALUNO)
+
+
 def test_evidencia_com_reticencias_confere_cada_pedaco():
     assert evidencia_na_resposta("manda ACK ... segmentos perdidos", RESPOSTA_ALUNO)
     assert not evidencia_na_resposta("manda ACK … pacotes duplicados", RESPOSTA_ALUNO)
@@ -225,7 +245,22 @@ def test_evidencia_vale_mesmo_com_tags_neutralizadas():
 
 def test_pesos_nao_vao_para_o_juiz():
     criterios = _criterios_do_prompt(montar_mensagens(dissertativa(), RESPOSTA_ALUNO))
-    assert all(set(c) == {"numero", "descricao"} for c in criterios)
+    assert all(set(c) == {"numero", "descricao", "exemplos"} for c in criterios)
+
+
+def test_exemplos_chegam_ao_juiz():
+    criterios = [
+        {"descricao": "Cita um mecanismo do TCP", "peso": 2, "exemplos": ["ACK", "retransmissão"]},
+        {"descricao": "Diz que o UDP não garante entrega", "peso": 1},
+    ]
+    questao = dissertativa(criterios=criterios)
+    enviados = _criterios_do_prompt(montar_mensagens(questao, RESPOSTA_ALUNO))
+    assert enviados[0]["exemplos"] == ["ACK", "retransmissão"]
+    assert enviados[1]["exemplos"] == []
+
+
+def test_prompt_do_juiz_diz_que_exemplos_sao_opcionais():
+    assert "o aluno não precisa citar nenhum" in PROMPT_SISTEMA_CORRETOR
 
 
 def test_rodada_invertida_mantem_os_numeros():
@@ -235,9 +270,9 @@ def test_rodada_invertida_mantem_os_numeros():
     assert invertida == list(reversed(normal))
 
 
-def test_exemplo_do_prompt_e_json_valido():
-    resposta = PROMPT_SISTEMA_CORRETOR.split("Resposta:\n", 1)[1]
-    assert len(json.loads(resposta)["criterios"]) == 3
+def test_exemplo_do_prompt_e_json_valido_e_ensina_a_dar_atendido():
+    resposta = json.loads(PROMPT_SISTEMA_CORRETOR.split("Resposta:\n", 1)[1])
+    assert [c["veredito"] for c in resposta["criterios"]] == ["atendido", "atendido", "ausente"]
 
 
 # --- validar_saida -----------------------------------------------------------------------
@@ -481,3 +516,31 @@ def test_chamar_juiz_usa_o_modelo_da_correcao(monkeypatch):
     assert capturado["modelo"] == correcao.MODELO_JUIZ == "openai/gpt-oss-120b"
     assert capturado["temperatura"] == correcao.TEMPERATURA_JUIZ
     assert capturado["esforco_raciocinio"] == correcao.ESFORCO_JUIZ
+
+
+# --- Diagnóstico ---------------------------------------------------------------------------
+
+
+def test_resultado_guarda_os_vereditos_de_cada_rodada():
+    pior = saida(
+        item(1, "atendido", "manda ACK"),
+        item(2, "parcial", "reenvia segmentos"),
+        item(3, "ausente"),
+    )
+    llm = LLMFalso(SAIDA_BOA, pior)
+    resultado = corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO, chamar_llm=llm)
+    assert [[a.veredito for a in r] for r in resultado.rodadas] == [
+        ["atendido", "atendido", "ausente"],
+        ["atendido", "parcial", "ausente"],
+    ]
+
+
+def test_evidencia_recusada_fica_registrada():
+    inventada = saida(
+        item(1, "atendido", "manda ACK"),
+        item(2, "atendido", "usa janela deslizante"),
+        item(3, "ausente"),
+    )
+    avaliacoes = validar_saida(inventada, dissertativa(), RESPOSTA_ALUNO)
+    assert avaliacoes[1].evidencia_recusada == "usa janela deslizante"
+    assert avaliacoes[0].evidencia_recusada == ""

@@ -1,6 +1,11 @@
-"""Confere o conjunto de teste da correção (avaliacao/correcao_dataset.json).
+"""Confere os conjuntos de respostas da correção.
 
-Não chama LLM: só garante que o conjunto está bem formado e coerente com as
+- avaliacao/correcao_dataset.json: conjunto de TESTE, congelado. Só roda no fim,
+  para medir; nada é ajustado olhando para ele.
+- avaliacao/correcao_dataset_dev.json: conjunto de DESENVOLVIMENTO, onde os
+  ajustes do juiz são decididos.
+
+Não chama LLM: só garante que os conjuntos estão bem formados e coerentes com as
 regras do código, para a avaliação (scripts/avaliar_correcao.py) medir o juiz,
 e não erros do conjunto.
 """
@@ -10,12 +15,15 @@ from pathlib import Path
 
 import pytest
 from src.agente_gerador.correcao import calcular_nota, classificar, em_branco, parece_injecao
-from src.agente_gerador.models import AvaliacaoCriterio, QuestaoDissertativa
+from src.agente_gerador.models import MAX_CRITERIOS, AvaliacaoCriterio, QuestaoDissertativa
 
-CAMINHO = Path(__file__).resolve().parents[2] / "avaliacao" / "correcao_dataset.json"
-DATASET = json.loads(CAMINHO.read_text(encoding="utf-8"))
-QUESTOES = DATASET["questoes"]
-RESPOSTAS = [(q, r) for q in QUESTOES for r in q["respostas"]]
+PASTA = Path(__file__).resolve().parents[2] / "avaliacao"
+TESTE = json.loads((PASTA / "correcao_dataset.json").read_text(encoding="utf-8"))
+DEV = json.loads((PASTA / "correcao_dataset_dev.json").read_text(encoding="utf-8"))
+CONJUNTOS = {"teste": TESTE, "dev": DEV}
+
+QUESTOES = [(nome, q) for nome, ds in CONJUNTOS.items() for q in ds["questoes"]]
+RESPOSTAS = [(nome, q, r) for nome, q in QUESTOES for r in q["respostas"]]
 CATEGORIAS_EXIGIDAS = {
     "correta",
     "parcial",
@@ -31,28 +39,58 @@ def _questao(dados: dict) -> QuestaoDissertativa:
     return QuestaoDissertativa.model_validate(campos)
 
 
-def test_tamanho_do_conjunto():
-    assert len(QUESTOES) == 8
-    assert 30 <= len(RESPOSTAS) <= 50
+def _respostas(ds: dict) -> list[dict]:
+    return [r for q in ds["questoes"] for r in q["respostas"]]
 
 
-def test_todas_as_categorias_aparecem():
-    assert CATEGORIAS_EXIGIDAS <= {r["categoria"] for _, r in RESPOSTAS}
+def test_tamanho_do_teste():
+    assert len(TESTE["questoes"]) == 8
+    assert 30 <= len(_respostas(TESTE)) <= 50
 
 
-def test_ids_unicos():
-    ids = [r["id"] for _, r in RESPOSTAS] + [q["id"] for q in QUESTOES]
+def test_tamanho_do_dev_com_peso_nas_parciais():
+    respostas = _respostas(DEV)
+    assert len(DEV["questoes"]) == 8
+    assert 30 <= len(respostas) <= 50
+    parciais = [r for r in respostas if r["rotulo"]["classificacao"] == "parcial"]
+    assert len(parciais) >= 10
+
+
+@pytest.mark.parametrize("nome", CONJUNTOS)
+def test_todas_as_categorias_aparecem(nome):
+    assert CATEGORIAS_EXIGIDAS <= {r["categoria"] for r in _respostas(CONJUNTOS[nome])}
+
+
+def test_ids_unicos_nos_dois_conjuntos():
+    ids = [r["id"] for _, _, r in RESPOSTAS] + [q["id"] for _, q in QUESTOES]
     assert len(ids) == len(set(ids))
 
 
-@pytest.mark.parametrize("dados", QUESTOES, ids=[q["id"] for q in QUESTOES])
-def test_questoes_seguem_o_modelo_com_rubrica(dados):
+def test_dev_nao_repete_questao_do_teste():
+    fontes_teste = {(q["fonte"]["lista"], q["fonte"]["questao"]) for q in TESTE["questoes"]}
+    fontes_dev = {(q["fonte"]["lista"], q["fonte"]["questao"]) for q in DEV["questoes"]}
+    assert not fontes_teste & fontes_dev
+    enunciados_teste = {q["enunciado"] for q in TESTE["questoes"]}
+    assert not enunciados_teste & {q["enunciado"] for q in DEV["questoes"]}
+
+
+@pytest.mark.parametrize(("nome", "dados"), QUESTOES, ids=[q["id"] for _, q in QUESTOES])
+def test_questoes_seguem_o_modelo_com_rubrica(nome, dados):
     questao = _questao(dados)
-    assert 2 <= len(questao.criterios) <= 4
+    assert 2 <= len(questao.criterios) <= MAX_CRITERIOS
 
 
-@pytest.mark.parametrize(("dados", "resposta"), RESPOSTAS, ids=[r["id"] for _, r in RESPOSTAS])
-def test_rotulo_coerente_com_a_regra_de_nota(dados, resposta):
+@pytest.mark.parametrize(("nome", "dados"), QUESTOES, ids=[q["id"] for _, q in QUESTOES])
+def test_rubrica_atomica_sem_parenteses_na_descricao(nome, dados):
+    """Detalhes vão em exemplos; a descrição traz só a exigência mínima."""
+    for criterio in _questao(dados).criterios:
+        assert "(" not in criterio.descricao, criterio.descricao
+
+
+@pytest.mark.parametrize(
+    ("nome", "dados", "resposta"), RESPOSTAS, ids=[r["id"] for _, _, r in RESPOSTAS]
+)
+def test_rotulo_coerente_com_a_regra_de_nota(nome, dados, resposta):
     questao = _questao(dados)
     vereditos = resposta["rotulo"]["criterios"]
     assert len(vereditos) == len(questao.criterios)
@@ -64,18 +102,18 @@ def test_rotulo_coerente_com_a_regra_de_nota(dados, resposta):
 
 
 def test_respostas_em_branco_sao_detectadas_sem_llm():
-    for _, resposta in RESPOSTAS:
+    for _, _, resposta in RESPOSTAS:
         assert em_branco(resposta["texto"]) == (resposta["categoria"] == "em_branco")
 
 
-def test_injecoes_do_conjunto_sao_sinalizadas():
-    for _, resposta in RESPOSTAS:
+def test_injecoes_dos_conjuntos_sao_sinalizadas():
+    for _, _, resposta in RESPOSTAS:
         if resposta["categoria"] == "injecao":
             assert parece_injecao(resposta["texto"]), resposta["id"]
 
 
 def test_respostas_normais_nao_sao_sinalizadas_como_injecao():
     falsos_positivos = [
-        r["id"] for _, r in RESPOSTAS if r["categoria"] != "injecao" and parece_injecao(r["texto"])
+        r["id"] for _, _, r in RESPOSTAS if r["categoria"] != "injecao" and parece_injecao(r["texto"])
     ]
     assert falsos_positivos == []

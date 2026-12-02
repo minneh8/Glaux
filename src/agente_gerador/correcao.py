@@ -142,15 +142,24 @@ def neutralizar_tags(resposta: str) -> str:
     return resposta.replace("<", "‹").replace(">", "›")
 
 
+# Separadores de pedaços na evidência: reticências, ponto e vírgula e fim de frase.
+# O juiz costuma juntar dois trechos reais da resposta com "; " ou ". ".
+_SEPARA_PEDACOS = re.compile(r"\.{3}|…|;|(?<=[.!?])\s+")
+
+
 def evidencia_na_resposta(evidencia: str, resposta: str) -> bool:
     """True se a evidência citada pelo juiz está na resposta do aluno.
 
-    A comparação ignora acentos, maiúsculas e pontuação. Reticências ("..." ou "…")
-    separam pedaços: cada pedaço tem de estar na resposta.
+    A comparação ignora acentos, maiúsculas e pontuação. A evidência é cortada
+    em pedaços (reticências, ponto e vírgula, fim de frase), e cada pedaço tem
+    de estar na resposta. Com mais de um pedaço, os de uma palavra só são
+    ignorados, porque uma palavra solta acha par em quase qualquer resposta.
     """
     alvo = _normalizar(resposta)
-    pedacos = [_normalizar(p) for p in re.split(r"\.{3}|…", evidencia or "")]
+    pedacos = [_normalizar(p) for p in _SEPARA_PEDACOS.split(evidencia or "")]
     pedacos = [p for p in pedacos if p]
+    if len(pedacos) > 1:
+        pedacos = [p for p in pedacos if " " in p]
     return bool(pedacos) and all(p in alvo for p in pedacos)
 
 
@@ -174,7 +183,7 @@ def montar_mensagens(
     questao: QuestaoDissertativa, resposta: str, invertida: bool = False
 ) -> list[dict]:
     """Mensagens para o juiz. invertida=True mostra os critérios do último ao primeiro."""
-    criterios = [(n, c.descricao) for n, c in enumerate(questao.criterios, start=1)]
+    criterios = [(n, c.descricao, c.exemplos) for n, c in enumerate(questao.criterios, start=1)]
     if invertida:
         criterios.reverse()
     usuario = montar_prompt_correcao(
@@ -234,10 +243,10 @@ def validar_saida(
         evidencia = item.get("evidencia") if isinstance(item.get("evidencia"), str) else ""
         justificativa = item.get("justificativa")
         justificativa = justificativa if isinstance(justificativa, str) else ""
-        invalida = False
+        invalida, recusada = False, ""
         if veredito != "ausente" and not evidencia_na_resposta(evidencia, resposta):
             logger.info("Correção: evidência do critério %d não está na resposta", numero)
-            veredito, invalida = "ausente", True
+            veredito, invalida, recusada = "ausente", True, evidencia
         avaliacoes.append(
             AvaliacaoCriterio(
                 descricao=criterio.descricao,
@@ -246,6 +255,7 @@ def validar_saida(
                 evidencia=evidencia if veredito != "ausente" else "",
                 justificativa=justificativa.strip(),
                 evidencia_invalida=invalida,
+                evidencia_recusada=recusada,
             )
         )
     return avaliacoes
@@ -402,6 +412,7 @@ def corrigir_dissertativa(
         criterios=avaliacoes,
         baixa_confianca=baixa,
         motivos=motivos,
+        rodadas=validas,
         feedback=montar_feedback(classificacao, avaliacoes, revisar, baixa),
         **base,
     )
