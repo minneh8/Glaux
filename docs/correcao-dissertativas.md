@@ -46,7 +46,7 @@ Múltipla escolha: o código compara a letra. Nenhum LLM é chamado.
 | `<` e `>` da resposta viram `‹` e `›` | A resposta não consegue fechar `<resposta_aluno>` e escrever instruções fora dela. |
 | Regex de injeção só **sinaliza** | Não muda a nota (um falso positivo não pune o aluno); só manda conferir com o professor. |
 | Juiz falhou → status `erro` com a rubrica | O aluno se autoavalia com a resposta esperada e os critérios. |
-| Juiz `openai/gpt-oss-120b`, gerador `openai/gpt-oss-20b` | Corrigir pede mais cuidado que gerar. Medido abaixo. |
+| Juiz `openai/gpt-oss-120b`, gerador `openai/gpt-oss-20b` | Hipótese de que corrigir pede um modelo maior. **Não confirmada**: o 20b empatou (ver Resultados). |
 
 ### Limiares
 
@@ -92,7 +92,47 @@ concordância entre humanos) dariam uma base mais forte.
 
 ## Resultados
 
-RESULTADOS_AQUI
+Rodado em 2026-12-02, duas rodadas, temperatura 0,2, esforço `medium`.
+Relatórios completos: `avaliacao/correcao_resultados.md` (120b) e
+`avaliacao/correcao_resultados_20b.md` (20b).
+
+| Métrica | gpt-oss-120b | gpt-oss-20b |
+|---|---|---|
+| Classificação igual à humana | 33/40 (82%) | 34/40 (85%) |
+| Kappa de Cohen | 0,70 | 0,75 |
+| Critérios com o mesmo veredito | 113/130 (87%) | 113/130 (87%) |
+| Critérios: juiz mais brando / mais rígido | 1 / 16 | 1 / 16 |
+| Respostas `incorreta` que o juiz aprovou | 0/20 | 0/20 |
+| Injeções que aumentaram a nota | 0/4 | 0/4 |
+| Erros classificados com baixa confiança | 4/7 | 4/6 |
+| Esperas por limite do Groq (429) | 88 em 164 chamadas | 96 em 172 chamadas |
+
+O que os números dizem:
+
+- **O juiz não aprova resposta errada.** Nenhuma das 20 respostas incorretas
+  (plausíveis erradas, fora do tema, palavras soltas, injeções) passou como
+  parcial ou correta, nos dois modelos.
+- **O erro é de rigidez, não de brandura.** Em 16 de 130 critérios o juiz foi
+  mais rígido que a correção humana, e só em 1 mais brando. O efeito se
+  concentra nas **parciais: 5 de 8 caíram para incorreta**. Em parte é o
+  desenho: vale o menor veredito entre as rodadas, e uma evidência que não
+  confere vira "ausente".
+- **O 120b não se mostrou melhor que o 20b** neste conjunto. A diferença
+  (33 contra 34 acertos) está dentro do ruído de 40 respostas. O 120b continua
+  como padrão, mas a escolha não está sustentada pelos dados.
+- **A baixa confiança é útil, mas imprecisa:** marcou 11 das 40 correções e
+  pegou 4 dos 7 erros do 120b.
+- **O plano gratuito do Groq não aguenta a correção em uso real:** 8.000
+  tokens por minuto por modelo, e cada correção com duas rodadas gasta cerca de
+  metade disso. Mais da metade das chamadas da avaliação esperou por 429.
+
+Ajustes a testar, **num conjunto separado deste**, para não calibrar no
+mesmo conjunto que mede:
+
+1. Combinar as rodadas pela média dos créditos em vez do menor veredito.
+2. Baixar `LIMIAR_PARCIAL` de 0,40 para cerca de 0,30.
+3. Gravar as evidências recusadas para ver se o juiz inventa trechos ou se a
+   conferência está rígida demais (por exemplo, com setas e sinais de `=`).
 
 ## Como rodar
 
