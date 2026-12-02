@@ -134,6 +134,62 @@ mesmo conjunto que mede:
 3. Gravar as evidências recusadas para ver se o juiz inventa trechos ou se a
    conferência está rígida demais (por exemplo, com setas e sinais de `=`).
 
+## Ciclo de correção do juiz (02/12)
+
+Plano: reduzir a rigidez do juiz **sem** passar a aprovar respostas erradas.
+Regra: ajustar só no conjunto de **desenvolvimento**
+(`avaliacao/correcao_dataset_dev.json`, 8 questões novas, 32 respostas) e deixar
+o de **teste** (`avaliacao/correcao_dataset.json`) congelado para a medida final.
+
+**Diagnóstico** (vereditos de cada rodada nos 9 casos em que o juiz errou ou
+duvidou, via `--detalhes`):
+
+- 6 dos 9 vieram de critérios que juntavam várias ideias ("converte digital em
+  analógico **e o inverso na recepção**"). As justificativas do juiz dizem o que
+  faltou: "não fala da conversão inversa", "não menciona que é compartilhada".
+- 2 vieram da conferência de evidência, literal demais: o juiz juntou dois
+  trechos reais com `;` e o código tratou como invenção.
+
+**Mudanças feitas**
+
+| Mudança | Onde |
+|---|---|
+| Critério atômico: `descricao` só com a exigência mínima e `exemplos` opcionais; até 5 critérios | `models.py`, prompt do gerador |
+| O juiz recebe os exemplos como "aceite também"; exemplo do prompt agora mostra resposta curta e certa recebendo "atendido" | prompt do juiz |
+| Evidência aceita em pedaços (`;`, `.`, `...`), sem aceitar pedaço inventado | `correcao.py` |
+| Rodadas e evidência recusada ficam registradas | `ResultadoCorrecao.rodadas`, `--detalhes` |
+| Espera de uma vez em 429 se o Groq pedir até 10 s | `service.py` |
+| Rodada de avaliação grava a cada resposta e retoma (`--checkpoint`) | `scripts/avaliar_correcao.py` |
+
+**Resultado parcial no desenvolvimento** (23 das 32 respostas; as rodadas foram
+interrompidas pela cota do Groq):
+
+| | antigo, 120b | novo, 20b |
+|---|---|---|
+| Classificação igual à humana | 19/23 | 21/23 |
+| Parciais classificadas como parcial | 5/9 | 7/9 |
+| Incorretas aprovadas | 0 | 0 |
+
+**Isto não prova que as mudanças funcionam.** O antigo e o novo usaram modelos
+diferentes, então a comparação mistura o modelo com a mudança de rubrica e de
+prompt. Os mesmos dois erros sobraram nos dois (`falhas_desempenho_3` e
+`criptografia_chave_3`). O que o parcial permite dizer: a direção é a esperada e
+nenhuma resposta incorreta foi aprovada.
+
+**Cota do Groq.** Uma rodada completa de 32 a 40 respostas, com duas rodadas do
+juiz, gasta cerca de 190 mil tokens, quase todo o limite diário de 200 mil do
+`gpt-oss-120b` (plano gratuito). Na prática, o 120b não dá mais que umas 30
+correções por dia para o projeto inteiro. O 20b empatou em acurácia na avaliação
+de 02/12 e é o candidato a padrão.
+
+**Pendente** (depende da cota, que volta aos poucos a partir de 03/12, ~17h30):
+
+1. Terminar o desenvolvimento com `--checkpoint`, no 20b antigo e no 20b novo
+   (mesmo modelo nos dois, para isolar o efeito das mudanças).
+2. Comparar offline média × menor veredito × segunda rodada condicional e os
+   limiares de 0,30 a 0,40 com os detalhes das rodadas.
+3. Rodar o conjunto de teste uma única vez com a configuração escolhida.
+
 ## Como rodar
 
 ```bash
@@ -147,6 +203,12 @@ python scripts/avaliar_correcao.py --saida avaliacao/correcao_resultados.md
 ```bash
 python scripts/avaliar_correcao.py --modelo openai/gpt-oss-20b --saida avaliacao/correcao_resultados_20b.md
 ```
+
+```bash
+python scripts/avaliar_correcao.py --modelo openai/gpt-oss-20b --dataset avaliacao/correcao_dataset_dev.json --checkpoint avaliacao/dev_20b.json --detalhes avaliacao/correcao_detalhes_dev.json --saida avaliacao/correcao_resultados_dev.md
+```
+
+Com `--checkpoint`, rodar de novo o mesmo comando retoma de onde parou.
 
 Precisa de `GROQ_API_KEY` no `.env`. O script espera e repete quando o Groq
 devolve 429; o código de produção não espera.

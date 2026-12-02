@@ -109,16 +109,48 @@ def detalhe(resposta: dict, resultado) -> dict:
     }
 
 
+def carregar_checkpoint(caminho: Path | None) -> dict:
+    """Estado salvo de uma rodada interrompida, ou um estado vazio."""
+    vazio = {"linhas": [], "detalhes": [], "contagem": {}}
+    if caminho is None or not caminho.exists():
+        return vazio
+    return {**vazio, **json.loads(caminho.read_text(encoding="utf-8"))}
+
+
+def gravar_checkpoint(caminho: Path | None, estado: dict) -> None:
+    """Grava o estado inteiro de forma atômica: uma interrupção não deixa meio arquivo."""
+    if caminho is None:
+        return
+    temporario = caminho.with_suffix(caminho.suffix + ".tmp")
+    temporario.write_text(json.dumps(estado, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporario.replace(caminho)
+
+
 def avaliar(
     modelo: str,
     rodadas: int,
     dataset: Path = DATASET,
     limite: int | None = None,
     ids: set[str] | None = None,
+    checkpoint: Path | None = None,
+    chamar=None,
 ) -> dict:
-    chamar = com_espera_no_limite(correcao.juiz_com_modelo(modelo))
-    linhas, detalhes = [], []
+    """Corrige as respostas do conjunto e devolve linhas, detalhes e contagem de chamadas.
+
+    Com checkpoint, grava o estado a cada resposta e, ao recomeçar, pula as que
+    já estão salvas. A cota diária do Groq pode interromper a rodada: nada se perde.
+    chamar: chamada ao juiz (os testes passam uma falsa); None usa o Groq com espera em 429.
+    """
+    chamar = chamar or com_espera_no_limite(correcao.juiz_com_modelo(modelo))
+    estado = carregar_checkpoint(checkpoint)
+    linhas, detalhes = estado["linhas"], estado["detalhes"]
+    feitas = {x["id"] for x in linhas}
+    anterior = Counter(estado["contagem"])
+    if feitas:
+        print(f"Retomando: {len(feitas)} respostas já corrigidas em {checkpoint}", flush=True)
     for numero, (questao, resposta) in enumerate(carregar(dataset, limite, ids), start=1):
+        if resposta["id"] in feitas:
+            continue
         inicio = time.perf_counter()
         resultado = correcao.corrigir_dissertativa(
             questao, resposta["texto"], chamar_llm=chamar, rodadas=rodadas
@@ -146,7 +178,12 @@ def avaliar(
             f"juiz={linhas[-1]['juiz']:<9} baixa={resultado.baixa_confianca}",
             flush=True,
         )
-    return {"linhas": linhas, "contagem": dict(chamar.contagem), "detalhes": detalhes}
+        contagem = anterior + getattr(chamar, "contagem", Counter())
+        gravar_checkpoint(
+            checkpoint, {"linhas": linhas, "detalhes": detalhes, "contagem": dict(contagem)}
+        )
+    contagem = anterior + getattr(chamar, "contagem", Counter())
+    return {"linhas": linhas, "contagem": dict(contagem), "detalhes": detalhes}
 
 
 def _relativo(caminho: Path) -> str:
@@ -248,10 +285,16 @@ def main():
     parser.add_argument(
         "--detalhes", type=Path, default=None, help="JSON com os vereditos de cada rodada"
     )
+    parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        default=None,
+        help="JSON gravado a cada resposta; ao rodar de novo com o mesmo arquivo, retoma",
+    )
     args = parser.parse_args()
 
     ids = set(args.ids) if args.ids else None
-    resultado = avaliar(args.modelo, args.rodadas, args.dataset, args.limite, ids)
+    resultado = avaliar(args.modelo, args.rodadas, args.dataset, args.limite, ids, args.checkpoint)
     texto = relatorio(args.modelo, args.rodadas, resultado, args.dataset)
     Path(args.saida).write_text(texto, encoding="utf-8")
     print(f"\nRelatório gravado em {args.saida}")
