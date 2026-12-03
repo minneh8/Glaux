@@ -8,7 +8,9 @@ Lê um conjunto de respostas corrigidas à mão (padrão: avaliacao/correcao_dat
 o conjunto de teste; --dataset troca pelo de desenvolvimento),
 corrige cada resposta com corrigir_dissertativa() e o Groq de verdade, e compara
 com o rótulo humano:
-- classificação (correta, parcial, incorreta): acurácia, kappa de Cohen e matriz;
+- classificação (4 classes): acurácia e kappa contra a classe que a regra de nota dá
+  aos vereditos humanos (mede o juiz) e contra o rótulo holístico (mede juiz + regra);
+  matriz contra a regra;
 - critérios: concordância exata e se o juiz foi mais brando ou mais rígido;
 - por categoria de resposta (correta, plausível errada, injeção, ...);
 - baixa confiança: quantas vezes ligou e se pegou os erros do juiz.
@@ -35,7 +37,7 @@ from src.agente_gerador.models import QuestaoDissertativa  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 DATASET = RAIZ / "avaliacao" / "correcao_dataset.json"
-CLASSES = ("correta", "parcial", "incorreta")
+CLASSES = ("correta", "parcialmente_correta", "parcialmente_incorreta", "incorreta")
 CREDITO = correcao.CREDITO
 ESPERA_LIMITE_S = 20
 REPETICOES_LIMITE = 6
@@ -164,6 +166,7 @@ def avaliar(
                 "id": resposta["id"],
                 "categoria": resposta["categoria"],
                 "humano": humano["classificacao"],
+                "holistico": humano.get("holistico"),
                 "juiz": resultado.classificacao or "erro",
                 "nota": resultado.nota,
                 "crit_humano": humano["criterios"],
@@ -174,8 +177,8 @@ def avaliar(
             }
         )
         print(
-            f"[{numero:2d}] {resposta['id']:<32} humano={humano['classificacao']:<9} "
-            f"juiz={linhas[-1]['juiz']:<9} baixa={resultado.baixa_confianca}",
+            f"[{numero:2d}] {resposta['id']:<32} humano={humano['classificacao']:<22} "
+            f"juiz={linhas[-1]['juiz']:<22} baixa={resultado.baixa_confianca}",
             flush=True,
         )
         contagem = anterior + getattr(chamar, "contagem", Counter())
@@ -196,6 +199,8 @@ def relatorio(modelo: str, rodadas: int, resultado: dict, dataset: Path = DATASE
     ok = [x for x in linhas if x["juiz"] != "erro"]
     pares = [(x["humano"], x["juiz"]) for x in ok]
     acertos = sum(h == j for h, j in pares)
+    pares_hol = [(x["holistico"], x["juiz"]) for x in ok if x.get("holistico")]
+    acertos_hol = sum(h == j for h, j in pares_hol)
 
     crit = [(h, j) for x in ok for h, j in zip(x["crit_humano"], x["crit_juiz"], strict=True)]
     crit_iguais = sum(h == j for h, j in crit)
@@ -221,7 +226,11 @@ def relatorio(modelo: str, rodadas: int, resultado: dict, dataset: Path = DATASE
         "## Resumo",
         "",
         f"- Classificação igual à humana: {pct(acertos, len(ok))}; "
-        f"kappa de Cohen {kappa(pares, CLASSES):.2f}",
+        f"kappa de Cohen {kappa(pares, CLASSES):.2f} (humano = regra de nota nos vereditos humanos)",
+        (
+            f"- Classificação igual à holística: {pct(acertos_hol, len(pares_hol))}; "
+            f"kappa de Cohen {kappa(pares_hol, CLASSES):.2f}"
+        ),
         f"- Critérios com o mesmo veredito: {pct(crit_iguais, len(crit))}; "
         f"juiz mais brando em {brando}, mais rígido em {rigido}",
         f"- Correções com erro (sem nota): {len(linhas) - len(ok)}",

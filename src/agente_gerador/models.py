@@ -133,7 +133,8 @@ class ResultadoGeracao(BaseModel):
 # --- Correção (ver correcao.py) ---
 
 Veredito = Literal["atendido", "parcial", "ausente"]
-Classificacao = Literal["correta", "parcial", "incorreta"]
+# Múltipla escolha só usa "correta" e "incorreta".
+Classificacao = Literal["correta", "parcialmente_correta", "parcialmente_incorreta", "incorreta"]
 
 
 class AvaliacaoCriterio(BaseModel):

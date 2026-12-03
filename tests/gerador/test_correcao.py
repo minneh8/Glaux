@@ -13,7 +13,8 @@ from prompts.agente_corretor_prompts import PROMPT_SISTEMA_CORRETOR
 from src.agente_gerador import correcao
 from src.agente_gerador.correcao import (
     LIMIAR_CORRETA,
-    LIMIAR_PARCIAL,
+    LIMIAR_PARCIALMENTE_CORRETA,
+    LIMIAR_PARCIALMENTE_INCORRETA,
     MOTIVO_DIVERGENCIA,
     MOTIVO_EM_BRANCO,
     MOTIVO_EVIDENCIA,
@@ -27,6 +28,7 @@ from src.agente_gerador.correcao import (
     corrigir_multipla_escolha,
     em_branco,
     evidencia_na_resposta,
+    montar_feedback,
     montar_mensagens,
     parece_injecao,
     validar_saida,
@@ -199,14 +201,30 @@ def test_nota_e_ponderada_pelos_pesos():
     [
         (1.0, "correta"),
         (LIMIAR_CORRETA, "correta"),
-        (LIMIAR_CORRETA - 0.01, "parcial"),
-        (LIMIAR_PARCIAL, "parcial"),
-        (LIMIAR_PARCIAL - 0.01, "incorreta"),
+        (LIMIAR_CORRETA - 0.01, "parcialmente_correta"),
+        (LIMIAR_PARCIALMENTE_CORRETA, "parcialmente_correta"),
+        (LIMIAR_PARCIALMENTE_CORRETA - 0.01, "parcialmente_incorreta"),
+        (LIMIAR_PARCIALMENTE_INCORRETA, "parcialmente_incorreta"),
+        (LIMIAR_PARCIALMENTE_INCORRETA - 0.01, "incorreta"),
         (0.0, "incorreta"),
     ],
 )
 def test_classificar_pelos_limiares(nota, esperada):
     assert classificar(nota) == esperada
+
+
+def test_limiares_em_ordem():
+    assert 0 < LIMIAR_PARCIALMENTE_INCORRETA < LIMIAR_PARCIALMENTE_CORRETA < LIMIAR_CORRETA <= 1
+
+
+def test_feedback_das_classes_parciais():
+    avaliacoes = [avaliacao("atendido", 1), avaliacao("ausente", 2)]
+    assert "parcialmente incorreta" in montar_feedback(
+        "parcialmente_incorreta", avaliacoes, "aula 1", False
+    )
+    assert "parcialmente correta" in montar_feedback(
+        "parcialmente_correta", avaliacoes, "aula 1", False
+    )
 
 
 def test_faltar_so_o_detalhe_ainda_e_correta():
@@ -363,7 +381,7 @@ def test_rodadas_que_divergem_ficam_com_o_menor_e_baixa_confianca():
     assert resultado.criterios[1].divergente
     assert not resultado.criterios[0].divergente
     assert resultado.nota == 0.6
-    assert resultado.classificacao == "parcial"
+    assert resultado.classificacao == "parcialmente_correta"
     assert resultado.baixa_confianca
     assert resultado.motivos == [MOTIVO_DIVERGENCIA]
     assert "confira com o professor" in resultado.feedback

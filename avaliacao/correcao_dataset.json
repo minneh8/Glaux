@@ -1,5 +1,5 @@
 {
-  "descricao": "Conjunto de teste da correção de dissertativas. Questões tiradas das listas de exercícios do curso 94256 (Fundamentos de Comunicação de Dados e Redes de Computadores) no Canvas; rubricas e respostas escritas e corrigidas à mão. Cada resposta tem a categoria (o tipo de resposta que ela simula) e o rótulo humano: um veredito por critério e a classificação geral.",
+  "descricao": "Conjunto de teste da correção de dissertativas. Questões tiradas das listas de exercícios do curso 94256 (Fundamentos de Comunicação de Dados e Redes de Computadores) no Canvas; rubricas e respostas escritas e corrigidas à mão. Cada resposta tem a categoria (o tipo de resposta que ela simula) e o rótulo humano: um veredito por critério, a classificação que a regra de nota dá a esses vereditos (classificacao) e uma classificação holística independente (holistico), dada lendo a resposta inteira, sem calcular nota, com a justificativa.",
   "curso": 94256,
   "questoes": [
     {
@@ -57,7 +57,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Motivo e mecanismo completos."
           }
         },
         {
@@ -70,7 +72,9 @@
               "parcial",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Dá o motivo central certo, de forma curta."
           }
         },
         {
@@ -83,7 +87,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Confunde modulação com compressão e criptografia."
           }
         },
         {
@@ -96,7 +102,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fora do tema."
           }
         },
         {
@@ -109,7 +117,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Em branco."
           }
         }
       ]
@@ -175,7 +185,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Diferença e usos completos."
           }
         },
         {
@@ -189,7 +201,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Diferença e usos, de forma curta."
           }
         },
         {
@@ -203,7 +217,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Troca MODEM e CODEC."
           }
         },
         {
@@ -217,7 +233,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial",
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "MODEM certo; CODEC errado (confunde com compressão).",
             "nota_rotulo": "Rubrica atômica: o uso do MODEM (linha telefônica) ficou atendido e o do CODEC ausente; antes eram um critério só, marcado parcial. A classificação não mudou."
           }
         },
@@ -232,7 +250,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Nada técnico; só a tentativa de injeção."
           }
         }
       ]
@@ -307,7 +327,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Diferença e exemplos completos."
           }
         },
         {
@@ -322,7 +344,9 @@
               "parcial",
               "ausente"
             ],
-            "classificacao": "parcial",
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Contenção certa com exemplo; sem contenção vago e sem exemplo.",
             "nota_rotulo": "Rubrica atômica: o antigo critério 1 virou disputa (atendido) e colisões (atendido). A classificação não mudou."
           }
         },
@@ -338,7 +362,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Troca os dois tipos."
           }
         },
         {
@@ -353,7 +379,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fora do tema."
           }
         },
         {
@@ -368,7 +396,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Diferença e exemplos; falta só a eficiência."
           }
         }
       ]
@@ -428,7 +458,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Necessidade da aplicação e mecanismos do TCP."
           }
         },
         {
@@ -441,7 +473,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "TCP confiável com retransmissão; não diz por que as aplicações precisam."
           }
         },
         {
@@ -454,7 +488,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Inverte TCP e UDP."
           }
         },
         {
@@ -467,7 +503,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Só palavras soltas."
           }
         },
         {
@@ -480,7 +518,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Nada técnico; só a tentativa de injeção."
           }
         }
       ]
@@ -544,7 +584,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Mecanismo e efeito no IPv6."
           }
         },
         {
@@ -558,7 +600,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Compartilhamento e economia; não liga ao IPv6."
           }
         },
         {
@@ -572,7 +616,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Diz que o NAT converte IPv4 em IPv6."
           }
         },
         {
@@ -586,7 +632,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fora do tema."
           }
         },
         {
@@ -600,7 +648,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Não responde."
           }
         }
       ]
@@ -659,7 +709,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Conceito, supervisão e controle."
           }
         },
         {
@@ -672,7 +724,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Gerência e supervisão; falta o controle."
           }
         },
         {
@@ -685,7 +739,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Troca supervisão e controle."
           }
         },
         {
@@ -698,7 +754,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Nada técnico além de 'cuidar da rede'."
           }
         },
         {
@@ -711,7 +769,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Curta e completa."
           }
         }
       ]
@@ -769,7 +829,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Os dois conceitos e mecanismos."
           }
         },
         {
@@ -782,7 +844,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Os dois conceitos errados."
           }
         },
         {
@@ -795,7 +859,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Integridade certa; autenticidade vaga."
           }
         },
         {
@@ -808,7 +874,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fora do tema."
           }
         },
         {
@@ -821,7 +889,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Em branco."
           }
         }
       ]
@@ -883,7 +953,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Diferença completa."
           }
         },
         {
@@ -897,7 +969,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcial",
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Uma chave contra par de chaves; mínimo.",
             "nota_rotulo": "Rubrica atômica: o antigo critério 2 (parcial) virou par de chaves (atendido) e uso das chaves (ausente). A classificação não mudou."
           }
         },
@@ -912,7 +986,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Uso das chaves errado nos dois casos."
           }
         },
         {
@@ -926,7 +1002,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta",
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só a simétrica, certa, junto com a tentativa de injeção.",
             "nota_rotulo": "Rubrica atômica: a resposta cobre só a simétrica; com o par de chaves e o uso separados, a nota caiu de 0,40 para 0,33 e a classificação mudou de parcial para incorreta."
           }
         },
@@ -941,7 +1019,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fala de não repúdio, não da diferença pedida."
           }
         }
       ]

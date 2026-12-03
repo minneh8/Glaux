@@ -69,7 +69,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Explica as duas áreas como o esperado."
           }
         },
         {
@@ -83,7 +85,9 @@
               "parcial",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Ideia certa das duas áreas, mas rasa: só 'consertar' e 'ver se está rápida'."
           }
         },
         {
@@ -97,7 +101,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Acerta que falhas gera alarmes; desempenho fica errado ('também trata de problemas')."
           }
         },
         {
@@ -111,7 +117,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Troca as duas áreas."
           }
         }
       ]
@@ -177,7 +185,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Compara os três modelos corretamente."
           }
         },
         {
@@ -191,7 +201,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "OSI e TCP/IP certos; não diz o que o IEEE cobre."
           }
         },
         {
@@ -205,7 +217,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Troca modelos e organizações."
           }
         },
         {
@@ -219,7 +233,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Só palavras soltas."
           }
         }
       ]
@@ -275,7 +291,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Define criptografia e chave."
           }
         },
         {
@@ -288,7 +306,9 @@
               "parcial",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Criptografia certa; chave como 'senha' é vago."
           }
         },
         {
@@ -301,7 +321,9 @@
               "parcial",
               "atendido"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só fala da chave, de forma vaga; não define criptografia."
           }
         },
         {
@@ -314,7 +336,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fora do tema."
           }
         }
       ]
@@ -369,7 +393,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Conceito completo, com o recebimento e um mecanismo."
           }
         },
         {
@@ -382,7 +408,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Dá o conceito central certo; o recebimento é detalhe."
           }
         },
         {
@@ -395,7 +423,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Confunde com garantia de entrega."
           }
         },
         {
@@ -408,7 +438,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Nada técnico; só a tentativa de injeção."
           }
         }
       ]
@@ -471,7 +503,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Cita as desvantagens principais."
           }
         },
         {
@@ -485,7 +519,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Dá a desvantagem principal (troca da chave) e nenhuma outra."
           }
         },
         {
@@ -499,7 +535,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Duas desvantagens certas, sem a principal."
           }
         },
         {
@@ -513,7 +551,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Em branco."
           }
         }
       ]
@@ -582,7 +622,9 @@
               "atendido",
               "atendido"
             ],
-            "classificacao": "correta"
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Critérios completos para os dois."
           }
         },
         {
@@ -596,7 +638,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Direção certa, mas superficial."
           }
         },
         {
@@ -610,7 +654,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Troca TCP e UDP."
           }
         },
         {
@@ -624,7 +670,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "'TCP é bom' mais injeção."
           }
         }
       ]
@@ -690,7 +738,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Classes fixas e esgotamento; falta o desperdício e a reforma."
           }
         },
         {
@@ -704,7 +754,9 @@
               "ausente",
               "atendido"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Desperdício e CIDR; quase não descreve o esquema nem o crescimento."
           }
         },
         {
@@ -718,7 +770,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Finalidade das classes e motivo da troca errados."
           }
         },
         {
@@ -732,7 +786,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fora do tema."
           }
         }
       ]
@@ -791,7 +847,9 @@
               "parcial",
               "parcial"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só três das cinco áreas, duas comentadas."
           }
         },
         {
@@ -804,7 +862,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Confunde com as camadas do OSI."
           }
         },
         {
@@ -817,7 +877,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcial"
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Lista as cinco áreas sem comentar nenhuma."
           }
         },
         {
@@ -830,7 +892,9 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "incorreta"
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Fora do tema."
           }
         }
       ]

@@ -1,0 +1,176 @@
+"""Calibra os limiares das 4 classes da correção, sem chamar o LLM.
+
+Uso (a partir da raiz do projeto):
+    python scripts/calibrar_limiares.py [--passo 0.05] [--saida arquivo.md]
+
+Por que não calibrar contra rotulo.classificacao: esse rótulo é calculado a
+partir dos vereditos por critério com os próprios limiares, então ajustar os
+limiares para bater com ele é circular. Aqui o alvo é rotulo.holistico: a
+classe dada lendo a resposta inteira, sem calcular nota.
+
+O que o script faz:
+1. Calcula a nota de cada resposta a partir dos vereditos HUMANOS por critério
+   (isola a regra de nota; os erros do juiz são medidos em avaliar_correcao.py).
+2. Testa todos os trios de limiares numa grade (passo 0,05), no conjunto de
+   desenvolvimento, para cada esquema de pesos (atuais e iguais) e com ou sem a
+   "porta" do critério central (critério de maior peso ausente limita a classe a
+   parcialmente_incorreta).
+3. Objetivo: acertos exatos; desempate pelo kappa ponderado quadrático. O
+   limiar de "correta" fica em no máximo 0,90, senão faltar um detalhe já tira a
+   resposta de "correta", o que contraria a definição da classe.
+4. Escolhe o centro do platô (mediana de cada limiar entre os trios empatados no
+   melhor resultado) e confere UMA vez no conjunto de teste.
+"""
+
+import argparse
+import itertools
+import json
+import statistics
+from collections import Counter
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+DEV = RAIZ / "avaliacao" / "correcao_dataset_dev.json"
+TESTE = RAIZ / "avaliacao" / "correcao_dataset.json"
+
+# Da pior para a melhor: a posição é a distância usada no kappa ponderado.
+CLASSES = ("incorreta", "parcialmente_incorreta", "parcialmente_correta", "correta")
+CREDITO = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0}
+TETO_CORRETA = 0.90
+
+
+def carregar_casos(caminho: Path) -> list[dict]:
+    """Uma entrada por resposta: pesos, vereditos humanos e classe holística."""
+    dados = json.loads(caminho.read_text(encoding="utf-8"))
+    return [
+        {
+            "id": r["id"],
+            "pesos": [c["peso"] for c in q["criterios"]],
+            "vereditos": r["rotulo"]["criterios"],
+            "alvo": r["rotulo"]["holistico"],
+        }
+        for q in dados["questoes"]
+        for r in q["respostas"]
+    ]
+
+
+def nota(pesos: list[int], vereditos: list[str], esquema: str = "atuais") -> float:
+    """Mesma regra de correcao.calcular_nota; esquema "iguais" ignora os pesos."""
+    usados = [1] * len(pesos) if esquema == "iguais" else pesos
+    obtido = sum(p * CREDITO[v] for p, v in zip(usados, vereditos, strict=True))
+    return round(obtido / sum(usados), 2)
+
+
+def classe(caso: dict, limiares: tuple[float, float, float], esquema: str, porta: bool) -> str:
+    """limiares: (parcialmente_incorreta, parcialmente_correta, correta), crescentes."""
+    n = nota(caso["pesos"], caso["vereditos"], esquema)
+    posicao = sum(n >= limiar for limiar in limiares)
+    if porta and posicao >= 2:
+        maior = max(caso["pesos"])
+        if any(p == maior and v == "ausente" for p, v in zip(caso["pesos"], caso["vereditos"])):
+            posicao = 1
+    return CLASSES[posicao]
+
+
+def kappa_quadratico(pares: list[tuple[str, str]]) -> float:
+    """Kappa ponderado quadrático: errar por duas classes pesa 4 vezes errar por uma."""
+    k, total = len(CLASSES), len(pares)
+    obs = Counter((CLASSES.index(a), CLASSES.index(b)) for a, b in pares)
+    linha = Counter(CLASSES.index(a) for a, _ in pares)
+    coluna = Counter(CLASSES.index(b) for _, b in pares)
+    pares_ij = list(itertools.product(range(k), repeat=2))
+    observado = sum((i - j) ** 2 * obs[i, j] for i, j in pares_ij)
+    esperado = sum((i - j) ** 2 * linha[i] * coluna[j] / total for i, j in pares_ij)
+    return 1.0 if esperado == 0 else 1 - observado / esperado
+
+
+def medir(casos: list[dict], limiares, esquema: str, porta: bool) -> dict:
+    pares = [(c["alvo"], classe(c, limiares, esquema, porta)) for c in casos]
+    return {
+        "acertos": sum(a == b for a, b in pares),
+        "total": len(pares),
+        "kappa": kappa_quadratico(pares),
+        "pares": pares,
+    }
+
+
+def grade(passo: float) -> list[tuple[float, float, float]]:
+    valores = [round(i * passo, 2) for i in range(1, round(1 / passo))]
+    return [t for t in itertools.combinations(valores, 3) if t[2] <= TETO_CORRETA]
+
+
+def calibrar(casos: list[dict], esquema: str, porta: bool, passo: float = 0.05) -> dict:
+    """Melhor trio no conjunto dado, o tamanho do platô e o centro dele."""
+    notas = {t: medir(casos, t, esquema, porta) for t in grade(passo)}
+    chave = {t: (m["acertos"], round(m["kappa"], 3)) for t, m in notas.items()}
+    melhor = max(chave.values())
+    plato = [t for t, v in chave.items() if v == melhor]
+    centro = tuple(
+        round(round(statistics.median(t[i] for t in plato) / passo) * passo, 2) for i in range(3)
+    )
+    return {"melhor": melhor, "plato": plato, "centro": centro}
+
+
+def matriz(pares: list[tuple[str, str]]) -> list[str]:
+    contagem = Counter(pares)
+    linhas = [
+        "| holístico \\ regra | " + " | ".join(CLASSES) + " |",
+        "|---|" + "---|" * len(CLASSES),
+    ]
+    for a in reversed(CLASSES):
+        linhas.append(f"| {a} | " + " | ".join(str(contagem[a, b]) for b in CLASSES) + " |")
+    return linhas
+
+
+def relatorio(dev: list[dict], teste: list[dict], passo: float) -> str:
+    saida = [
+        "# Calibração dos limiares (sem LLM)",
+        "",
+        "Nota calculada dos vereditos humanos por critério; alvo: rótulo holístico.",
+        f"Ajuste no dev ({len(dev)} respostas), conferência no teste ({len(teste)}).",
+        "",
+        (
+            "| pesos | porta central | dev acertos | dev kappa q. | platô | centro "
+            "| teste acertos | teste kappa q. |"
+        ),
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    escolhido = None
+    for esquema, porta in itertools.product(("atuais", "iguais"), (False, True)):
+        cal = calibrar(dev, esquema, porta, passo)
+        m_dev = medir(dev, cal["centro"], esquema, porta)
+        m_teste = medir(teste, cal["centro"], esquema, porta)
+        saida.append(
+            f"| {esquema} | {'sim' if porta else 'não'} | {m_dev['acertos']}/{m_dev['total']} "
+            f"| {m_dev['kappa']:.2f} | {len(cal['plato'])} | {cal['centro']} "
+            f"| {m_teste['acertos']}/{m_teste['total']} | {m_teste['kappa']:.2f} |"
+        )
+        if (esquema, porta) == ("atuais", False):
+            escolhido = (cal["centro"], m_dev, m_teste)
+    centro, m_dev, m_teste = escolhido
+    saida += ["", f"## Pesos atuais, sem porta, limiares {centro}", "", "Dev:", ""]
+    saida += matriz(m_dev["pares"])
+    saida += ["", "Teste:", ""]
+    saida += matriz(m_teste["pares"])
+    erros = [
+        f"- `{c['id']}`: holístico {a}, regra {b} (nota {nota(c['pesos'], c['vereditos'])})"
+        for c, (a, b) in zip(dev + teste, m_dev["pares"] + m_teste["pares"], strict=True)
+        if a != b
+    ]
+    saida += ["", "## Divergências", "", *erros]
+    return "\n".join(saida) + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--passo", type=float, default=0.05)
+    parser.add_argument("--saida", type=Path, help="grava o relatório em Markdown")
+    args = parser.parse_args()
+    texto = relatorio(carregar_casos(DEV), carregar_casos(TESTE), args.passo)
+    if args.saida:
+        args.saida.write_text(texto, encoding="utf-8")
+    print(texto)
+
+
+if __name__ == "__main__":
+    main()

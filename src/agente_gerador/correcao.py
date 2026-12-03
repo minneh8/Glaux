@@ -12,7 +12,8 @@ questão (resposta_esperada e criterios). Fluxo de corrigir_dissertativa():
        não estiver, o critério vira "ausente"
     -> vereditos diferentes entre as rodadas: vale o menor (conservador)
     -> nota = soma dos pesos x crédito / soma dos pesos, calculada no código
-    -> classificação pela nota: correta, parcial ou incorreta
+    -> classificação pela nota: correta, parcialmente correta, parcialmente
+       incorreta ou incorreta
     -> nenhuma rodada válida: "erro", com a resposta esperada para autoavaliação
 
 baixa_confianca liga quando as rodadas divergem, quando o juiz inventa
@@ -55,10 +56,16 @@ RODADAS = 2
 TENTATIVAS = 2  # por rodada: a primeira chamada e uma nova tentativa
 
 CREDITO: dict[str, float] = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0}
-# Limiares da classificação. Com pesos 3/2/1, faltar só o detalhe (peso 1) ainda dá
-# "correta" (0,83); faltar uma ideia de peso 2 já cai para "parcial" (0,67).
-LIMIAR_CORRETA = 0.75
-LIMIAR_PARCIAL = 0.40
+# Limiares da classificação, calibrados por scripts/calibrar_limiares.py contra
+# rótulos holísticos (dados lendo a resposta inteira, sem olhar a nota) do conjunto
+# de desenvolvimento. Com pesos 3/2/1, faltar só o detalhe (peso 1) ainda dá
+# "correta" (0,83); faltar uma ideia de peso 2 cai para "parcialmente_correta" (0,67).
+# Só LIMIAR_CORRETA ficou bem determinado; os outros dois saíram de um platô largo,
+# e a nota não separa bem parcialmente correta de parcialmente incorreta
+# (ver docs/correcao-dissertativas.md).
+LIMIAR_CORRETA = 0.80
+LIMIAR_PARCIALMENTE_CORRETA = 0.30
+LIMIAR_PARCIALMENTE_INCORRETA = 0.15
 
 MOTIVO_EM_BRANCO = "resposta em branco"
 MOTIVO_DIVERGENCIA = "as rodadas do corretor discordaram em algum critério"
@@ -171,11 +178,13 @@ def calcular_nota(avaliacoes: Sequence[AvaliacaoCriterio]) -> float:
 
 
 def classificar(nota: float) -> str:
-    """correta, parcial ou incorreta, pelos limiares LIMIAR_CORRETA e LIMIAR_PARCIAL."""
+    """Uma das 4 classes, pelos limiares LIMIAR_* (do maior para o menor)."""
     if nota >= LIMIAR_CORRETA:
         return "correta"
-    if nota >= LIMIAR_PARCIAL:
-        return "parcial"
+    if nota >= LIMIAR_PARCIALMENTE_CORRETA:
+        return "parcialmente_correta"
+    if nota >= LIMIAR_PARCIALMENTE_INCORRETA:
+        return "parcialmente_incorreta"
     return "incorreta"
 
 
@@ -280,7 +289,8 @@ def montar_feedback(
     """Texto para o aluno, montado no código a partir dos vereditos."""
     linhas = {
         "correta": ["Resposta correta."],
-        "parcial": ["Resposta parcialmente correta."],
+        "parcialmente_correta": ["Resposta parcialmente correta."],
+        "parcialmente_incorreta": ["Resposta parcialmente incorreta."],
         "incorreta": ["Resposta incorreta."],
     }[classificacao]
     faltou = [a.descricao for a in avaliacoes if a.veredito == "ausente"]

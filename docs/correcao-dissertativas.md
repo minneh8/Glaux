@@ -19,7 +19,7 @@ geração (service.py)                    correção (correcao.py)
 ────────────────────                    ──────────────────────
 RAG → LLM gerador → questão             resposta em branco? → incorreta, sem LLM
        + resposta_esperada                     │
-       + criterios (2 a 4, peso 1 a 3)         ▼
+       + criterios (2 a 5, peso 1 a 3)         ▼
                                         rodada 1: juiz vê os critérios em ordem
                                         rodada 2: juiz vê os critérios invertidos
                                                │  (um veredito por critério +
@@ -29,7 +29,7 @@ RAG → LLM gerador → questão             resposta em branco? → incorreta, 
                                         → não está? critério vira "ausente"
                                         rodadas divergem? → vale o menor
                                         nota = Σ peso × crédito / Σ peso
-                                        classificação pelos limiares
+                                        classificação pelos limiares (4 classes)
                                         feedback montado no código + "Revise: arquivo, p. X"
 ```
 
@@ -48,12 +48,14 @@ Múltipla escolha: o código compara a letra. Nenhum LLM é chamado.
 | Juiz falhou → status `erro` com a rubrica | O aluno se autoavalia com a resposta esperada e os critérios. |
 | Juiz `openai/gpt-oss-120b`, gerador `openai/gpt-oss-20b` | Hipótese de que corrigir pede um modelo maior. **Não confirmada**: o 20b empatou (ver Resultados). |
 
-### Limiares
+### Classes e limiares
 
-`LIMIAR_CORRETA = 0.75` e `LIMIAR_PARCIAL = 0.40`. Com pesos 3/2/1, faltar só
-o detalhe (peso 1) ainda dá **correta** (0,83); faltar uma ideia de peso 2 cai
-para **parcial** (0,67). As 40 classificações humanas do conjunto de teste
-batem com esses limiares (`tests/gerador/test_correcao_dataset.py`).
+Quatro classes, pela nota: **correta** (≥ 0,80), **parcialmente correta**
+(≥ 0,30), **parcialmente incorreta** (≥ 0,15) e **incorreta**. Múltipla escolha
+só usa correta e incorreta. Com pesos 3/2/1, faltar só o detalhe (peso 1) ainda
+dá correta (0,83); faltar uma ideia de peso 2 cai para parcialmente correta
+(0,67). Os limiares foram calibrados sem LLM (ver "Quatro classes e calibração
+dos limiares (03/12)").
 
 ## Conjunto de teste
 
@@ -190,6 +192,68 @@ de 02/12 e é o candidato a padrão.
    limiares de 0,30 a 0,40 com os detalhes das rodadas.
 3. Rodar o conjunto de teste uma única vez com a configuração escolhida.
 
+## Quatro classes e calibração dos limiares (03/12)
+
+### O problema da circularidade
+
+O rótulo `classificacao` dos conjuntos é calculado a partir dos vereditos
+humanos por critério **com os próprios limiares** (o teste
+`test_rotulo_coerente_com_a_regra_de_nota` exige isso). Calibrar os limiares
+contra ele sempre "acerta", então não mede nada. Por isso cada resposta ganhou
+um rótulo **holístico** (`rotulo.holistico` + `justificativa_holistico`), dado
+lendo a resposta inteira, sem calcular nota, com estas definições:
+
+| Classe | Definição |
+|---|---|
+| correta | Responde o que foi pedido; pode faltar um detalhe secundário. |
+| parcialmente correta | A ideia central está certa, mas falta uma parte importante. |
+| parcialmente incorreta | Tem algo certo, mas a ideia central falta ou está errada. |
+| incorreta | Nada do que foi pedido está certo (em branco, fora do tema, conceitos trocados). |
+
+Limitação: os 72 rótulos holísticos são de um único rotulador (Claude), que já
+conhecia os vereditos por critério. A independência é parcial.
+
+### Método
+
+`scripts/calibrar_limiares.py`, sem LLM: nota calculada dos vereditos
+**humanos** (isola a regra; o erro do juiz é medido à parte), grade de 0,05 nos
+três limiares, objetivo = acertos exatos com desempate pelo kappa ponderado
+quadrático, limiar de correta ≤ 0,90, escolha do centro do platô. Ajuste no
+dev (32), conferência única no teste (40). Relatório:
+`avaliacao/calibracao_limiares.md`.
+
+### Resultado
+
+| Pesos | Porta do critério central | Dev | Teste |
+|---|---|---|---|
+| atuais (1 a 3) | não | 28/32 | 37/40 |
+| atuais | sim | 24/32 | 35/40 |
+| iguais | não | 28/32 | 36/40 |
+| iguais | sim | 24/32 | 34/40 |
+
+- **Limiares escolhidos: 0,80 / 0,30 / 0,15** (pesos atuais, sem porta).
+- **A nota não reconhece "parcialmente incorreta": 0 de 5.** As notas dessas
+  respostas (0,33 a 0,58) ficam dentro da faixa das parcialmente corretas
+  (0,40 a 0,67). Nenhum trio de limiares separa as duas. O que as distingue é
+  *qual* parte foi acertada, ou uma afirmação errada, e a nota não carrega isso.
+- Só o limiar de correta (0,80) ficou bem determinado. Os outros dois saíram de
+  um platô de 140 trios empatados.
+- **Pesos:** atuais, iguais e quadráticos empatam no dev. Os pesos 1 a 3 não
+  pioram nem melhoram; ficam como estão. A "porta" (critério de maior peso
+  ausente limita a classe) piora 4 acertos, porque "ausente" mistura "não citou"
+  com "errou", e foi descartada.
+- Erros restantes: 2 respostas curtas e certas que o rótulo holístico chama de
+  correta e a nota deixa em 0,50 e 0,67 (`nao_repudio_2`, `modulacao_2`), mais
+  as 5 parcialmente incorretas.
+
+### O que daria sentido à classe "parcialmente incorreta"
+
+[Provável] Um quarto veredito no juiz, **"errado"** (a resposta afirma algo
+incorreto sobre o critério), separado de "ausente" (não citou). A classe sairia
+de uma regra: tem crédito > 0 **e** algum critério "errado". Nos dados atuais
+isso pegaria 2 das 5 (`modem_codec_4`, `falhas_desempenho_3`). Exige rótulos
+novos por critério e uma rodada do juiz para medir.
+
 ## Como rodar
 
 ```bash
@@ -206,6 +270,10 @@ python scripts/avaliar_correcao.py --modelo openai/gpt-oss-20b --saida avaliacao
 
 ```bash
 python scripts/avaliar_correcao.py --modelo openai/gpt-oss-20b --dataset avaliacao/correcao_dataset_dev.json --checkpoint avaliacao/dev_20b.json --detalhes avaliacao/correcao_detalhes_dev.json --saida avaliacao/correcao_resultados_dev.md
+```
+
+```bash
+python scripts/calibrar_limiares.py --saida avaliacao/calibracao_limiares.md
 ```
 
 Com `--checkpoint`, rodar de novo o mesmo comando retoma de onde parou.
