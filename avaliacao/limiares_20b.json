@@ -437,6 +437,83 @@
       "baixa": false,
       "motivos": [],
       "segundos": 31.74752696099995
+    },
+    {
+      "id": "aloha_token_bus_5",
+      "categoria": "parcial",
+      "humano": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.14,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 19.528122080999765
+    },
+    {
+      "id": "aloha_token_bus_6",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 38.483352079999804
+    },
+    {
+      "id": "aloha_token_bus_7",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.36,
+      "crit_humano": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente",
+        "parcial"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente",
+        "parcial"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 30.600922781999998
     }
   ],
   "detalhes": [
@@ -1880,10 +1957,267 @@
           }
         ]
       ]
+    },
+    {
+      "id": "aloha_token_bus_5",
+      "categoria": "parcial",
+      "texto": "Os dois servem para várias estações dividirem o mesmo meio. O ALOHA é mais simples.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "A semelhança certa; nenhuma diferença relevante."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Os dois servem para várias estações dividirem o mesmo meio.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ambos controlam acesso a meio compartilhado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona contenção ou colisões."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona token ou bastão."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre eficiência com tráfego alto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona colisões."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Os dois servem para várias estações dividirem o mesmo meio.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ambos permitem múltiplas estações compartilharem o meio."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona contenção ou colisões."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona token ou bastão."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre eficiência com tráfego alto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona colisões."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "aloha_token_bus_6",
+      "categoria": "plausivel_errada",
+      "texto": "O ALOHA usa um token para evitar colisões, enquanto o Token Bus é baseado em contenção, como a Ethernet.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Troca os dois protocolos."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona controle de acesso a meio compartilhado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma erroneamente que ALOHA usa token."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que Token Bus usa contenção, não token."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre eficiência com tráfego alto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que Token Bus tem contenção, implicando colisões."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que ambos controlam acesso a meio compartilhado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ALOHA usa token, não contenção."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona bastão ou token no Token Bus."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre eficiência com tráfego alto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que Token Bus não tem colisões."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "aloha_token_bus_7",
+      "categoria": "parcial",
+      "texto": "No ALOHA as estações disputam o canal e podem colidir; no Token Bus isso quase não acontece.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "atendido",
+          "ausente",
+          "ausente",
+          "parcial"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só o ALOHA bem explicado; do Token Bus não diz como funciona."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona controle de acesso a meio compartilhado."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No ALOHA as estações disputam o canal e podem colidir",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma disputa de canal e colisões, indicando contenção."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona bastão ou controle por token."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre eficiência com tráfego alto."
+          },
+          {
+            "veredito": "parcial",
+            "evidencia": "no Token Bus isso quase não acontece",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma quase ausência de colisões, mas não afirma explicitamente ausência total."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "No ALOHA as estações disputam o canal",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que ambos protocolos lidam com acesso a um canal compartilhado."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No ALOHA as estações disputam o canal",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona competição e colisões, indicando contenção."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que só a estação com o bastão transmite."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eficiência com tráfego alto."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no Token Bus isso quase não acontece.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que colisões quase não ocorrem no Token Bus."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 64,
-    "esperas_429": 28
+    "chamadas": 73,
+    "esperas_429": 31
   }
 }
