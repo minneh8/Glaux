@@ -1,0 +1,74 @@
+[
+  {
+    "id": "cidr_1",
+    "categoria": "correta",
+    "texto": "O CIDR é o endereçamento sem classes: em vez das classes A, B e C, a parte de rede tem o tamanho que for preciso, indicado depois da barra, como em 200.23.16.0/23. Com isso cada organização recebe um bloco do tamanho certo, sem desperdiçar endereços, e os roteadores podem juntar várias redes numa rota só, deixando as tabelas menores.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "classificacao": "correta",
+      "holistico": "correta",
+      "justificativa_holistico": "Define, dá a notação e os dois ganhos."
+    },
+    "classificacao": "correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O CIDR é o endereçamento sem classes",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que CIDR elimina classes A, B e C."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "indicado depois da barra, como em 200.23.16.0/23",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona prefixo variável após barra."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "sem desperdiçar endereços",
+          "evidencia_recusada": "",
+          "justificativa": "Indica redução de desperdício."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "juntar várias redes numa rota só, deixando as tabelas menores",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona agregação de rotas."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O CIDR é o endereçamento sem classes",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que elimina as classes fixas de endereço."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "a parte de rede tem o tamanho que for preciso, indicado depois da barra",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a parte de rede é indicada por prefixo de tamanho variável."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "sem desperdiçar endereços",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que reduz desperdício de endereços."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "juntar várias redes numa rota só",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que permite agregar rotas."
+        }
+      ]
+    ]
+  }
+]

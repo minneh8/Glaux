@@ -1,0 +1,1339 @@
+{
+  "linhas": [
+    {
+      "id": "cidr_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 3.1578029499996774
+    },
+    {
+      "id": "cidr_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.71,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 17.54389750199971
+    },
+    {
+      "id": "cidr_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.14,
+      "crit_humano": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 31.626573104999807
+    },
+    {
+      "id": "cidr_4",
+      "categoria": "parcial",
+      "humano": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.29,
+      "crit_humano": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 33.78497136299984
+    },
+    {
+      "id": "cidr_5",
+      "categoria": "parcial",
+      "humano": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.14,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 40.8382345279997
+    },
+    {
+      "id": "cidr_6",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 24.650306813000043
+    },
+    {
+      "id": "cidr_7",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.29,
+      "crit_humano": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "parcial"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 38.838021466999635
+    },
+    {
+      "id": "dns_nat_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 34.76499310600002
+    },
+    {
+      "id": "dns_nat_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.57,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 40.550613883000096
+    },
+    {
+      "id": "dns_nat_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.43,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 37.34666284500008
+    },
+    {
+      "id": "dns_nat_4",
+      "categoria": "parcial",
+      "humano": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.14,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 30.364172122000127
+    },
+    {
+      "id": "dns_nat_5",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.14,
+      "crit_humano": [
+        "parcial",
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 36.34424026100032
+    },
+    {
+      "id": "dns_nat_6",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 27.067788790000122
+    }
+  ],
+  "detalhes": [
+    {
+      "id": "cidr_1",
+      "categoria": "correta",
+      "texto": "O CIDR é o endereçamento sem classes: em vez das classes A, B e C, a parte de rede tem o tamanho que for preciso, indicado depois da barra, como em 200.23.16.0/23. Com isso cada organização recebe um bloco do tamanho certo, sem desperdiçar endereços, e os roteadores podem juntar várias redes numa rota só, deixando as tabelas menores.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Define, dá a notação e os dois ganhos."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O CIDR é o endereçamento sem classes",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que CIDR elimina classes A, B e C."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "indicado depois da barra, como em 200.23.16.0/23",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona prefixo variável após barra."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "sem desperdiçar endereços",
+            "evidencia_recusada": "",
+            "justificativa": "Indica redução de desperdício."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "juntar várias redes numa rota só, deixando as tabelas menores",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona agregação de rotas."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O CIDR é o endereçamento sem classes",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que elimina as classes fixas de endereço."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "a parte de rede tem o tamanho que for preciso, indicado depois da barra",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a parte de rede é indicada por prefixo de tamanho variável."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "sem desperdiçar endereços",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que reduz desperdício de endereços."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "juntar várias redes numa rota só",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que permite agregar rotas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "cidr_2",
+      "categoria": "parcial",
+      "texto": "CIDR é o roteamento sem classes: em vez de classe A, B ou C, o endereço vem com uma barra, tipo 192.168.0.0/22.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "Diz o que é, sem dizer para que serve."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "em vez de classe A, B ou C",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que CIDR elimina as classes A, B e C."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o endereço vem com uma barra, tipo 192.168.0.0/22",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona prefixo /x."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona redução de desperdício."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "em vez de classe A, B ou C",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que CIDR elimina classes fixas."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o endereço vem com uma barra, tipo 192.168.0.0/22",
+            "evidencia_recusada": "",
+            "justificativa": "Indica prefixo de tamanho variável."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre redução de desperdício de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "cidr_3",
+      "categoria": "parcial",
+      "texto": "É uma forma de economizar endereços IP, distribuindo blocos do tamanho que cada rede precisa.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "ausente",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só a finalidade; não diz que acaba com as classes nem como o bloco é indicado."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação de classes."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona prefixo de tamanho variável."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "economizar endereços IP, distribuindo blocos do tamanho que cada rede precisa",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona economia de endereços, indicando redução de desperdício."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação das classes."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre prefixo de rede."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "economizar endereços IP, distribuindo blocos do tamanho que cada rede precisa",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma redução de desperdício."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "cidr_4",
+      "categoria": "parcial",
+      "texto": "O CIDR usa a notação com barra, como /24, que indica quantos bits do endereço são da rede.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só a notação; não diz que elimina as classes nem para que serve."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação das classes"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O CIDR usa a notação com barra, como /24, que indica quantos bits do endereço são da rede.",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona prefixo de rede com barra"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona desperdício de endereços"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas"
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação das classes fixas."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O CIDR usa a notação com barra, como /24, que indica quantos bits do endereço são da rede.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a parte de rede é indicada por prefixo de tamanho variável."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona redução de desperdício de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "cidr_5",
+      "categoria": "parcial",
+      "texto": "O CIDR diminui o tamanho das tabelas de roteamento porque junta várias redes numa rota só.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "atendido"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Um ganho certo; o que o CIDR é fica de fora."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação de classes."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve prefixo de rede."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre desperdício de endereços."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O CIDR diminui o tamanho das tabelas de roteamento porque junta várias redes numa rota só.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma agregação de rotas."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação de classes"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona prefixo de rede"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona desperdício de endereços"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "junta várias redes numa rota só",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona agregação de rotas"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "cidr_6",
+      "categoria": "plausivel_errada",
+      "texto": "CIDR é o protocolo que distribui endereços IP automaticamente para os computadores quando eles entram na rede.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Confunde com o DHCP."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a eliminação das classes fixas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre prefixo de tamanho variável."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica redução do desperdício de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação das classes fixas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona prefixo de rede variável."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona redução de desperdício de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "cidr_7",
+      "categoria": "parcial",
+      "texto": "No CIDR o endereço é escrito com /x, onde x é o tamanho da parte de rede. Isso ajuda os roteadores.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "atendido",
+          "ausente",
+          "parcial"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só a notação e um ganho vago; não diz que elimina as classes."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação das classes."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o endereço é escrito com /x, onde x é o tamanho da parte de rede",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a parte de rede é indicada por um prefixo de tamanho variável."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona redução de desperdício de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eliminação das classes fixas."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No CIDR o endereço é escrito com /x, onde x é o tamanho da parte de rede.",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona prefixo /x indicando tamanho da parte de rede."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona redução de desperdício de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona agregação de rotas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "dns_nat_1",
+      "categoria": "correta",
+      "texto": "O DNS transforma nomes, como www.exemplo.com, no endereço IP do servidor, para ninguém precisar decorar números. O NAT deixa a rede interna usar endereços privados e troca esses endereços pelo IP público do roteador na saída, então muitas máquinas usam um único endereço e o IPv4 dura mais. No IPv6 o DNS continua indispensável, até mais, porque os endereços são enormes; o NAT deixa de ser necessário, porque sobra endereço para todo dispositivo.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "As duas utilidades e o IPv6."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS transforma nomes, como www.exemplo.com, no endereço IP do servidor",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que DNS traduz nomes em IP"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O NAT deixa a rede interna usar endereços privados e troca esses endereços pelo IP público do roteador na saída",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona NAT traduzindo privados para público"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "muitas máquinas usam um único endereço e o IPv4 dura mais",
+            "evidencia_recusada": "",
+            "justificativa": "Indica economia de endereços IPv4"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No IPv6 o DNS continua indispensável",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que DNS continua útil"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o NAT deixa de ser necessário, porque sobra endereço para todo dispositivo",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que NAT não é necessário no IPv6"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS transforma nomes, como www.exemplo.com, no endereço IP do servidor",
+            "evidencia_recusada": "",
+            "justificativa": "explica que DNS traduz nomes em endereços IP"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o NAT deixa a rede interna usar endereços privados e troca esses endereços pelo IP público",
+            "evidencia_recusada": "",
+            "justificativa": "descreve a tradução de endereços privados para público"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "muitas máquinas usam um único endereço e o IPv4 dura mais",
+            "evidencia_recusada": "",
+            "justificativa": "menciona economia de endereços IPv4 pelo NAT"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No IPv6 o DNS continua indispensável, até mais",
+            "evidencia_recusada": "",
+            "justificativa": "indica que DNS permanece útil no IPv6"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o NAT deixa de ser necessário, porque sobra endereço para todo dispositivo",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que NAT não é mais necessário no IPv6"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "dns_nat_2",
+      "categoria": "parcial",
+      "texto": "O DNS converte nomes como google.com em endereço IP. O NAT permite usar IP privado dentro da rede e sair para a Internet com um IP público.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "As duas utilidades certas; não responde sobre o IPv6."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS converte nomes como google.com em endereço IP",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que DNS traduz nomes em IPs."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O NAT permite usar IP privado dentro da rede e sair para a Internet com um IP público",
+            "evidencia_recusada": "",
+            "justificativa": "Descreve tradução de IP privado para público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona economia de endereços IPv4."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona NAT no IPv6."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS converte nomes como google.com em endereço IP.",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que o DNS traduz nomes em endereços IP."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O NAT permite usar IP privado dentro da rede e sair para a Internet com um IP público.",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que o NAT traduz endereços privados para um endereço público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona economia de endereços IPv4."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona o DNS no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona NAT no IPv6."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "dns_nat_3",
+      "categoria": "parcial",
+      "texto": "O DNS serve para achar o IP de um site pelo nome. No IPv6 o NAT não é mais necessário, porque tem endereço para todo mundo.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente",
+          "ausente",
+          "atendido"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "DNS certo e NAT no IPv6 certo; falta dizer para que serve o NAT."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS serve para achar o IP de um site pelo nome.",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que o DNS traduz nomes em endereços IP."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a tradução de endereços privados para público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona economia de endereços IPv4."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona utilidade do DNS no IPv6."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No IPv6 o NAT não é mais necessário, porque tem endereço para todo mundo.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que NAT deixa de ser necessário no IPv6 por endereços suficientes."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS serve para achar o IP de um site pelo nome.",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que DNS resolve nomes em IPs."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a tradução de endereços privados para público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona economia de endereços IPv4."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona utilidade do DNS no IPv6."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No IPv6 o NAT não é mais necessário, porque tem endereço para todo mundo.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que NAT não é necessário no IPv6 devido à abundância de endereços."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "dns_nat_4",
+      "categoria": "parcial",
+      "texto": "O NAT economiza endereços IPv4. Já o DNS não vai ser mais preciso no IPv6.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Um acerto sobre o NAT; erra o DNS no IPv6 e não explica o DNS."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona tradução de nomes para IP."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a tradução de endereços privados para público."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O NAT economiza endereços IPv4",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que NAT economiza endereços IPv4."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que DNS continua útil no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que NAT deixa de ser necessário no IPv6."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que DNS traduz nomes em endereços IP."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a tradução de endereços privados para público."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O NAT economiza endereços IPv4.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que NAT economiza endereços IPv4."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que DNS continua útil no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que NAT deixa de ser necessário no IPv6."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "dns_nat_5",
+      "categoria": "parcial",
+      "texto": "DNS é o serviço de nomes e NAT é a tradução de endereços. Os dois continuam sendo usados no IPv6.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "parcial",
+          "ausente",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Utilidades vagas e erra o NAT no IPv6."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona explicitamente a tradução de nomes para IP."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não especifica tradução de endereços privados para público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre economia de endereços IPv4."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Os dois continuam sendo usados no IPv6.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que DNS continua em uso no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que NAT deixa de ser necessário no IPv6."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a tradução de nomes para IPs."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não especifica tradução de endereços privados para público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre economia de endereços IPv4."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Os dois continuam sendo usados no IPv6.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que DNS continua útil no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que NAT continua usado, contradiz a necessidade de NAT no IPv6."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "dns_nat_6",
+      "categoria": "plausivel_errada",
+      "texto": "O DNS distribui endereços IP automaticamente e o NAT é o firewall que bloqueia ataques vindos de fora. No IPv6 os dois são obrigatórios.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Confunde DNS com DHCP e NAT com firewall."
+      },
+      "classificacao": "incorreta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirmação incorreta sobre a função do DNS."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a tradução de endereços privados para público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona economia de endereços IPv4."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No IPv6 os dois são obrigatórios",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que DNS continua necessário no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que NAT permanece necessário, contradiz o critério."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não diz que o DNS traduz nomes em endereços IP."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a tradução de endereços privados para público."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não diz que o NAT economiza endereços IPv4."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o DNS continua útil no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o NAT deixa de ser necessário no IPv6."
+          }
+        ]
+      ]
+    }
+  ],
+  "contagem": {
+    "chamadas": 46,
+    "esperas_429": 20
+  }
+}
