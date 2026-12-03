@@ -1,0 +1,495 @@
+{
+  "linhas": [
+    {
+      "id": "falhas_desempenho_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 4.070080006999888
+    },
+    {
+      "id": "falhas_desempenho_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.33,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "parcial",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "parcial",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério",
+        "a nota ficou perto do limite entre duas classes"
+      ],
+      "segundos": 5.500160814999617
+    },
+    {
+      "id": "falhas_desempenho_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.5,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 33.2740383549999
+    },
+    {
+      "id": "falhas_desempenho_4",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 21.184772939999675
+    },
+    {
+      "id": "osi_ieee_tcpip_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": true,
+      "motivos": [
+        "a resposta é uma lista de termos, sem frases"
+      ],
+      "segundos": 17.82766873899982
+    }
+  ],
+  "detalhes": [
+    {
+      "id": "falhas_desempenho_1",
+      "categoria": "correta",
+      "texto": "A gerência de falhas cuida de quando algo para de funcionar ou funciona de forma anormal: ela detecta a falha, isola a causa e corrige. A gerência de desempenho acompanha estatísticas de utilização e tráfego da rede, analisa tendências e ajusta limites para a rede continuar eficiente, ajudando no planejamento.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Explica as duas áreas como o esperado."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "cuida de quando algo para de funcionar ou funciona de forma anormal",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a gerência de falhas lida com condições anormais."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "ela detecta a falha, isola a causa e corrige",
+            "evidencia_recusada": "",
+            "justificativa": "Cita etapas da gerência de falhas."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "acompanha estatísticas de utilização e tráfego da rede, analisa tendências",
+            "evidencia_recusada": "",
+            "justificativa": "Descreve coleta e análise de dados de uso."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "ajusta limites para a rede continuar eficiente, ajudando no planejamento",
+            "evidencia_recusada": "",
+            "justificativa": "Indica atuação para manter a eficiência da rede."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "cuida de quando algo para de funcionar ou funciona de forma anormal",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que trata condições anormais de funcionamento."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "ela detecta a falha, isola a causa e corrige",
+            "evidencia_recusada": "",
+            "justificativa": "Cita etapas da gerência de falhas."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "acompanha estatísticas de utilização e tráfego da rede, analisa tendências",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona coleta e análise de dados de uso da rede."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "ajusta limites para a rede continuar eficiente",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a gerência de desempenho mantém a eficiência da rede."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "falhas_desempenho_2",
+      "categoria": "parcial",
+      "texto": "Falhas é quando um equipamento quebra e o gerente precisa consertar. Desempenho é ver se a rede está rápida.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "parcial",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "Ideia certa das duas áreas, mas rasa: só 'consertar' e 'ver se está rápida'."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério",
+        "a nota ficou perto do limite entre duas classes"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "parcial",
+            "evidencia": "Falhas é quando um equipamento quebra",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona a condição anormal, mas não explicitamente a gerência de falhas."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "gerente precisa consertar",
+            "evidencia_recusada": "",
+            "justificativa": "Cita a correção, etapa da gerência de falhas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona coleta ou análise de dados de uso da rede."
+          },
+          {
+            "veredito": "parcial",
+            "evidencia": "Desempenho é ver se a rede está rápida",
+            "evidencia_recusada": "",
+            "justificativa": "Indica verificação de desempenho, mas não afirma ação para manter a eficiência."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Falhas é quando um equipamento quebra",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que falhas tratam condições anormais de funcionamento."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o gerente precisa consertar",
+            "evidencia_recusada": "",
+            "justificativa": "Cita a correção, etapa da gerência de falhas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita coleta e análise de dados de uso da rede."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona ação para manter a eficiência da rede."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "falhas_desempenho_3",
+      "categoria": "parcial",
+      "texto": "Na gerência de falhas o sistema gera alarmes quando ocorre um problema. Já a de desempenho também trata de problemas na rede.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Acerta que falhas gera alarmes; desempenho fica errado ('também trata de problemas')."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "o sistema gera alarmes quando ocorre um problema",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a gerência de falhas lida com condições anormais."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "gera alarmes quando ocorre um problema",
+            "evidencia_recusada": "",
+            "justificativa": "Cita a detecção da falha via alarmes."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona coleta ou análise de dados de uso da rede."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica atuação para manter a eficiência da rede."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "o sistema gera alarmes quando ocorre um problema",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que a gerência de falhas lida com problemas (condições anormais)."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o sistema gera alarmes quando ocorre um problema",
+            "evidencia_recusada": "",
+            "justificativa": "Cita a detecção da falha via alarmes."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona coleta ou análise de dados de uso da rede."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona manutenção da eficiência da rede."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "falhas_desempenho_4",
+      "categoria": "plausivel_errada",
+      "texto": "A gerência de falhas mede o tráfego e a utilização dos links para planejar a capacidade, enquanto a de desempenho detecta, isola e corrige os equipamentos com defeito.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Troca as duas áreas."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a gerência de falhas trata condições anormais."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita nenhuma etapa da gerência de falhas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que a gerência de desempenho coleta e analisa dados de uso."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que a gerência de desempenho visa manter a eficiência da rede."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a gerência de falhas trata condições anormais de funcionamento."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita etapa da gerência de falhas; as etapas são atribuídas à gerência de desempenho."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que a gerência de desempenho coleta e analisa dados de uso."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que a gerência de desempenho mantém a eficiência da rede."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "osi_ieee_tcpip_1",
+      "categoria": "correta",
+      "texto": "OSI (ISO): 7 camadas, referência teórica. IEEE 802: só física e enlace, com o enlace dividido em MAC e LLC (Ethernet, Wi-Fi). TCP/IP: 4 camadas, é o que a Internet usa de verdade.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Compara os três modelos corretamente."
+      },
+      "classificacao": "correta",
+      "motivos": [
+        "a resposta é uma lista de termos, sem frases"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "OSI (ISO): 7 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona as 7 camadas do modelo OSI."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "IEEE 802: só física e enlace",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o IEEE 802 cobre apenas física e enlace."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "TCP/IP: 4 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o TCP/IP possui 4 camadas, menos que o OSI."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "é o que a Internet usa de verdade",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o TCP/IP é o modelo usado na Internet."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "OSI (ISO): 7 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o modelo OSI da ISO possui sete camadas."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "IEEE 802: só física e enlace",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "TCP/IP: 4 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o TCP/IP tem menos camadas que o OSI."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "é o que a Internet usa de verdade",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o TCP/IP é usado na prática na Internet."
+          }
+        ]
+      ]
+    }
+  ],
+  "contagem": {
+    "chamadas": 13,
+    "esperas_429": 3
+  }
+}
