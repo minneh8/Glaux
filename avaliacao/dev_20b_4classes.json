@@ -70,6 +70,29 @@
         "as rodadas do corretor discordaram em algum critério"
       ],
       "segundos": 5.225087058000099
+    },
+    {
+      "id": "falhas_desempenho_4",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 553.985638354
     }
   ],
   "detalhes": [
@@ -290,9 +313,82 @@
           }
         ]
       ]
+    },
+    {
+      "id": "falhas_desempenho_4",
+      "categoria": "plausivel_errada",
+      "texto": "A gerência de falhas mede o tráfego e a utilização dos links para planejar a capacidade, enquanto a de desempenho detecta, isola e corrige os equipamentos com defeito.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Troca as duas áreas."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona condições anormais de funcionamento."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita etapa de detecção, isolamento ou correção de falhas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve coleta e análise de dados de uso da rede."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica atuação para manter eficiência da rede."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve tratamento de condições anormais de funcionamento."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita etapa da gerência de falhas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve coleta e análise de dados de uso da rede."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona atuação da gerência de desempenho para manter eficiência."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 6
+    "chamadas": 10,
+    "esperas_429": 2
   }
 }
