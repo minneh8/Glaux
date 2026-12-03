@@ -122,6 +122,39 @@ def calibrar(casos: list[dict], esquema: str, porta: bool, passo: float = 0.05) 
     return {"melhor": melhor, "plato": plato, "centro": centro}
 
 
+# Outras divisões testadas ao lado da calibrada (todas com os pesos atuais, sem porta).
+CANDIDATOS = {
+    "faixas iguais": (0.25, 0.50, 0.75),
+    "terços": (0.33, 0.50, 0.85),
+    "3 classes antigas + 0,20": (0.20, 0.40, 0.75),
+    "0,20 / 0,35 / 0,80": (0.20, 0.35, 0.80),
+    "0,20 / 0,40 / 0,80": (0.20, 0.40, 0.80),
+    "0,30 / 0,45 / 0,80": (0.30, 0.45, 0.80),
+    "0,10 / 0,35 / 0,85": (0.10, 0.35, 0.85),
+}
+
+
+def questao_de(caso: dict) -> str:
+    return caso["id"].rsplit("_", 1)[0]
+
+
+def validacao_cruzada(casos: list[dict], passo: float = 0.05) -> dict:
+    """Deixa uma questão de fora por vez: calibra nas outras e mede na que ficou fora.
+
+    Estima quanto a calibração acerta em questões que ela não viu, e mostra se o
+    trio escolhido muda conforme a questão retirada (instabilidade).
+    """
+    acertos, total, centros = 0, 0, Counter()
+    for questao in sorted({questao_de(c) for c in casos}):
+        treino = [c for c in casos if questao_de(c) != questao]
+        fora = [c for c in casos if questao_de(c) == questao]
+        centro = calibrar(treino, "atuais", False, passo)["centro"]
+        centros[centro] += 1
+        acertos += medir(fora, centro, "atuais", False)["acertos"]
+        total += len(fora)
+    return {"acertos": acertos, "total": total, "centros": centros}
+
+
 def matriz(pares: list[tuple[str, str]]) -> list[str]:
     contagem = Counter(pares)
     linhas = [
@@ -168,6 +201,27 @@ def relatorio(
         f"| {m_teste['acertos']}/{m_teste['total']} | {m_teste['kappa']:.2f} |"
     )
     saida += ["", f"Melhor calibrado (pesos atuais, sem porta): {escolhido}."]
+    saida += [
+        "",
+        "## Outras divisões (pesos atuais, sem porta)",
+        "",
+        "| divisão | limiares | dev | teste |",
+        "|---|---|---|---|",
+    ]
+    for nome, limiares in {"calibrada": escolhido, **CANDIDATOS}.items():
+        d, t = medir(dev, limiares, "atuais", False), medir(teste, limiares, "atuais", False)
+        saida.append(
+            f"| {nome} | {limiares} | {d['acertos']}/{d['total']} | {t['acertos']}/{t['total']} |"
+        )
+    cv = validacao_cruzada(dev + teste, passo)
+    mais_comuns = ", ".join(f"{t} ({n}x)" for t, n in cv["centros"].most_common(3))
+    saida += [
+        "",
+        f"Validação cruzada deixando uma questão de fora (dev + teste): "
+        f"{cv['acertos']}/{cv['total']}. Trios escolhidos: {mais_comuns}.",
+        "Aviso: escolher o limiar pelo resultado do teste contamina o teste; a escolha "
+        "vale pelo dev.",
+    ]
     saida += ["", f"## Limiares em uso {em_uso}, pesos atuais", "", "Dev:", ""]
     saida += matriz(m_dev["pares"])
     saida += ["", "Teste:", ""]

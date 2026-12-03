@@ -519,7 +519,7 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcialmente_incorreta",
+            "classificacao": "parcialmente_correta",
             "holistico": "parcialmente_correta",
             "justificativa_holistico": "Dá a desvantagem principal (troca da chave) e nenhuma outra."
           }
@@ -535,7 +535,7 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcialmente_incorreta",
+            "classificacao": "parcialmente_correta",
             "holistico": "parcialmente_correta",
             "justificativa_holistico": "Duas desvantagens certas, sem a principal."
           }

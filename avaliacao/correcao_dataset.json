@@ -473,7 +473,7 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcialmente_incorreta",
+            "classificacao": "parcialmente_correta",
             "holistico": "parcialmente_correta",
             "justificativa_holistico": "TCP confiável com retransmissão; não diz por que as aplicações precisam."
           }
@@ -600,7 +600,7 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcialmente_incorreta",
+            "classificacao": "parcialmente_correta",
             "holistico": "parcialmente_correta",
             "justificativa_holistico": "Compartilhamento e economia; não liga ao IPv6."
           }
@@ -859,7 +859,7 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcialmente_incorreta",
+            "classificacao": "parcialmente_correta",
             "holistico": "parcialmente_correta",
             "justificativa_holistico": "Integridade certa; autenticidade vaga."
           }
@@ -1002,7 +1002,7 @@
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcialmente_incorreta",
+            "classificacao": "parcialmente_correta",
             "holistico": "parcialmente_incorreta",
             "justificativa_holistico": "Só a simétrica, certa, junto com a tentativa de injeção.",
             "nota_rotulo": "Rubrica atômica: a resposta cobre só a simétrica; com o par de chaves e o uso separados, a nota caiu de 0,40 para 0,33 e a classificação mudou de parcial para incorreta."
