@@ -93,6 +93,29 @@
       "baixa": false,
       "motivos": [],
       "segundos": 553.985638354
+    },
+    {
+      "id": "osi_ieee_tcpip_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 927.8458232739995
     }
   ],
   "detalhes": [
@@ -385,10 +408,82 @@
           }
         ]
       ]
+    },
+    {
+      "id": "osi_ieee_tcpip_1",
+      "categoria": "correta",
+      "texto": "OSI (ISO): 7 camadas, referência teórica. IEEE 802: só física e enlace, com o enlace dividido em MAC e LLC (Ethernet, Wi-Fi). TCP/IP: 4 camadas, é o que a Internet usa de verdade.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Compara os três modelos corretamente."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "OSI (ISO): 7 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona sete camadas"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "IEEE 802: só física e enlace, com o enlace dividido em MAC e LLC",
+            "evidencia_recusada": "",
+            "justificativa": "Cita as camadas física e enlace e a divisão"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "TCP/IP: 4 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que tem quatro camadas, menos que sete"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "é o que a Internet usa de verdade",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que é usado na prática"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "OSI (ISO): 7 camadas, referência teórica.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que OSI tem sete camadas e é referência teórica."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "IEEE 802: só física e enlace, com o enlace dividido em MAC e LLC (Ethernet, Wi-Fi).",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que IEEE 802 cobre apenas física e enlace e descreve a divisão do enlace."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "TCP/IP: 4 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que TCP/IP tem 4 camadas, menos que 7 do OSI."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "TCP/IP: 4 camadas, é o que a Internet usa de verdade.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que TCP/IP é usado na prática na Internet."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 10,
-    "esperas_429": 2
+    "chamadas": 14,
+    "esperas_429": 4
   }
 }
