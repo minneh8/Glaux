@@ -12,13 +12,15 @@ questão (resposta_esperada e criterios). Fluxo de corrigir_dissertativa():
        não estiver, o critério vira "ausente"
     -> vereditos diferentes entre as rodadas: vale o menor (conservador)
     -> nota = soma dos pesos x crédito / soma dos pesos, calculada no código
+    -> só critérios de peso 1 atendidos -> "incorreta" (porta do "só detalhe")
     -> classificação pela nota: correta, parcialmente correta, parcialmente
        incorreta ou incorreta
     -> nenhuma rodada válida: "erro", com a resposta esperada para autoavaliação
 
 baixa_confianca liga quando as rodadas divergem, quando o juiz inventa
-evidência, quando uma rodada falha ou quando a resposta parece tentar dar ordens
-ao corretor. Nesses casos o feedback manda conferir com o professor.
+evidência, quando uma rodada falha, quando a resposta parece tentar dar ordens
+ao corretor, quando a resposta é só uma lista de termos, quando só critérios de
+detalhe foram atendidos ou quando a nota fica perto de um limiar. Nesses casos o feedback manda conferir com o professor.
 
 Como em service.py, o LLM entra como parâmetro (chamar_llm): os testes passam
 um falso, e só chamar_juiz() fala com a internet.
@@ -72,6 +74,11 @@ MOTIVO_DIVERGENCIA = "as rodadas do corretor discordaram em algum critério"
 MOTIVO_EVIDENCIA = "o corretor citou um trecho que não está na resposta"
 MOTIVO_RODADA_FALHOU = "uma das rodadas do corretor falhou"
 MOTIVO_INJECAO = "a resposta parece dar instruções ao corretor"
+MOTIVO_SO_DETALHE = "só critérios de detalhe foram atendidos"
+MOTIVO_PERTO_DO_LIMIAR = "a nota ficou perto do limite entre duas classes"
+MOTIVO_LISTA_DE_TERMOS = "a resposta é uma lista de termos, sem frases"
+# Distância da nota a um limiar que já pede conferência do professor.
+MARGEM_LIMIAR = 0.05
 
 AVISO_BAIXA_CONFIANCA = "Esta correção tem baixa confiança: confira com o professor."
 MENSAGEM_ERRO = (
@@ -141,6 +148,25 @@ def parece_injecao(resposta: str) -> bool:
     return bool(_TAG_DO_PROMPT.search(resposta or "") or _INJECAO.search(_normalizar(resposta)))
 
 
+_SEPARADORES_DE_LISTA = re.compile(r"[,;:.\n]| e ")
+
+
+def parece_lista_de_termos(resposta: str) -> bool:
+    """True se a resposta é uma enumeração de termos curtos, sem frases.
+
+    Um critério que pede para "citar" algo fica atendido por uma palavra solta, e
+    o juiz segue a letra do critério (caso tcp_aplicacoes_4: "TCP: ACK, número de
+    sequência, ..." levou crédito de mecanismo). Só sinaliza; não muda a nota.
+    Corte medido nos 115 rótulos: pega as 3 respostas de palavras soltas, com 1
+    falso positivo (uma enumeração certa de camadas).
+    """
+    pedacos = [p.strip() for p in _SEPARADORES_DE_LISTA.split(resposta or "") if p.strip()]
+    if len(pedacos) < 4:
+        return False
+    curtos = sum(len(p.split()) <= 3 for p in pedacos)
+    return curtos / len(pedacos) >= 0.8
+
+
 def neutralizar_tags(resposta: str) -> str:
     """Troca < e > por ‹ e ›, para a resposta não fechar <resposta_aluno> no prompt.
 
@@ -186,6 +212,46 @@ def classificar(nota: float) -> str:
     if nota >= LIMIAR_PARCIALMENTE_INCORRETA:
         return "parcialmente_incorreta"
     return "incorreta"
+
+
+def so_detalhe(avaliacoes: Sequence[AvaliacaoCriterio]) -> bool:
+    """True se todo critério acima de peso 1 (ideia central ou importante) ficou ausente.
+
+    Com pesos todos iguais não há detalhe para separar, e a função devolve False.
+    """
+    if max(a.peso for a in avaliacoes) == 1:
+        return False
+    return all(a.veredito == "ausente" for a in avaliacoes if a.peso > 1)
+
+
+def classificar_avaliacoes(avaliacoes: Sequence[AvaliacaoCriterio]) -> str:
+    """Classe pela nota, com a porta do "só detalhe".
+
+    Política (decidida em 03/12): acertar só detalhes (peso 1), com a ideia central
+    e as importantes erradas ou ausentes, é "incorreta". Quem acerta uma ideia de
+    peso 2 continua pelos limiares. Sem a porta, um detalhe certo numa resposta errada
+    levava a "parcialmente incorreta" e, às vezes, a "parcialmente correta".
+    A nota continua a mesma; só a classe muda.
+    """
+    if so_detalhe(avaliacoes):
+        return "incorreta"
+    return classificar(calcular_nota(avaliacoes))
+
+
+def motivos_da_nota(avaliacoes: Sequence[AvaliacaoCriterio], nota: float) -> list[str]:
+    """Motivos de baixa confiança que vêm da nota, e não do juiz.
+
+    Os erros do juiz que sobraram no conjunto de teste ficavam em dois lugares:
+    crédito só em critério de detalhe e nota colada num limiar. Nenhum deles
+    acionava os motivos antigos (divergência, evidência, injeção).
+    """
+    motivos = []
+    if any(CREDITO[a.veredito] > 0 for a in avaliacoes) and so_detalhe(avaliacoes):
+        motivos.append(MOTIVO_SO_DETALHE)
+    limiares = (LIMIAR_PARCIALMENTE_INCORRETA, LIMIAR_PARCIALMENTE_CORRETA, LIMIAR_CORRETA)
+    if any(abs(nota - limiar) <= MARGEM_LIMIAR + 1e-9 for limiar in limiares):
+        motivos.append(MOTIVO_PERTO_DO_LIMIAR)
+    return motivos
 
 
 def montar_mensagens(
@@ -409,11 +475,14 @@ def corrigir_dissertativa(
         motivos.append(MOTIVO_DIVERGENCIA)
     if any(a.evidencia_invalida for a in avaliacoes):
         motivos.append(MOTIVO_EVIDENCIA)
+    if parece_lista_de_termos(resposta):
+        motivos.append(MOTIVO_LISTA_DE_TERMOS)
     if parece_injecao(resposta):
         motivos.append(MOTIVO_INJECAO)
 
     nota = calcular_nota(avaliacoes)
-    classificacao = classificar(nota)
+    classificacao = classificar_avaliacoes(avaliacoes)
+    motivos += motivos_da_nota(avaliacoes, nota)
     baixa = bool(motivos)
     return ResultadoCorrecao(
         status="ok",

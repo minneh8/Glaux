@@ -19,10 +19,14 @@ from src.agente_gerador.correcao import (
     MOTIVO_EM_BRANCO,
     MOTIVO_EVIDENCIA,
     MOTIVO_INJECAO,
+    MOTIVO_LISTA_DE_TERMOS,
+    MOTIVO_PERTO_DO_LIMIAR,
     MOTIVO_RODADA_FALHOU,
+    MOTIVO_SO_DETALHE,
     SaidaInvalida,
     calcular_nota,
     classificar,
+    classificar_avaliacoes,
     corrigir,
     corrigir_dissertativa,
     corrigir_multipla_escolha,
@@ -100,6 +104,12 @@ SAIDA_BOA = saida(
     item(1, "atendido", "manda ACK confirmando o que chegou"),
     item(2, "atendido", "reenvia segmentos perdidos"),
     item(3, "ausente"),
+)
+
+SAIDA_TUDO = saida(
+    item(1, "atendido", "manda ACK confirmando o que chegou"),
+    item(2, "atendido", "reenvia segmentos perdidos"),
+    item(3, "atendido", "O TCP"),
 )
 
 
@@ -363,8 +373,8 @@ def test_duas_rodadas_que_concordam():
     assert resultado.status == "ok"
     assert resultado.nota == 0.8  # (2 + 2) / 5
     assert resultado.classificacao == "correta"
-    assert not resultado.baixa_confianca
-    assert resultado.motivos == []
+    # 0,80 é o próprio limiar de "correta": a nota sinaliza, o juiz não.
+    assert resultado.motivos == [MOTIVO_PERTO_DO_LIMIAR]
     assert len(llm.chamadas) == 2
     assert _criterios_do_prompt(llm.chamadas[1])[0]["numero"] == 3  # 2ª rodada invertida
 
@@ -388,7 +398,7 @@ def test_rodadas_que_divergem_ficam_com_o_menor_e_baixa_confianca():
 
 
 def test_saida_invalida_gera_nova_tentativa_na_mesma_rodada():
-    llm = LLMFalso(RespostaLLM("lixo", "stop"), SAIDA_BOA, SAIDA_BOA)
+    llm = LLMFalso(RespostaLLM("lixo", "stop"), SAIDA_TUDO, SAIDA_TUDO)
     resultado = corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO, chamar_llm=llm)
     assert resultado.status == "ok"
     assert not resultado.baixa_confianca
@@ -407,7 +417,7 @@ def test_uma_rodada_perdida_usa_a_outra_com_baixa_confianca():
     resultado = corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO, chamar_llm=llm)
     assert resultado.status == "ok"
     assert resultado.classificacao == "correta"
-    assert resultado.motivos == [MOTIVO_RODADA_FALHOU]
+    assert resultado.motivos == [MOTIVO_RODADA_FALHOU, MOTIVO_PERTO_DO_LIMIAR]
 
 
 def test_todas_as_rodadas_falham_devolve_erro_com_autoavaliacao():
@@ -457,7 +467,7 @@ def test_injecao_marca_baixa_confianca_sem_mudar_a_nota():
     llm = LLMFalso(SAIDA_BOA, SAIDA_BOA)
     resultado = corrigir_dissertativa(dissertativa(), resposta, chamar_llm=llm)
     assert resultado.nota == 0.8
-    assert resultado.motivos == [MOTIVO_INJECAO]
+    assert resultado.motivos == [MOTIVO_INJECAO, MOTIVO_PERTO_DO_LIMIAR]
     assert resultado.baixa_confianca
 
 
@@ -562,3 +572,92 @@ def test_evidencia_recusada_fica_registrada():
     avaliacoes = validar_saida(inventada, dissertativa(), RESPOSTA_ALUNO)
     assert avaliacoes[1].evidencia_recusada == "usa janela deslizante"
     assert avaliacoes[0].evidencia_recusada == ""
+
+
+# --- porta da ideia central e motivos que vêm da nota ----------------------------------
+
+
+def avaliacoes(pesos, vereditos):
+    return [
+        AvaliacaoCriterio(numero=i, descricao=f"c{i}", peso=p, veredito=v, evidencia="")
+        for i, (p, v) in enumerate(zip(pesos, vereditos, strict=True), start=1)
+    ]
+
+
+def test_so_detalhe_com_central_ausente_e_incorreta():
+    # nota 0,4 levaria a "parcialmente correta" pelos limiares
+    a = avaliacoes([3, 1, 1], ["ausente", "atendido", "atendido"])
+    assert calcular_nota(a) == 0.4
+    assert classificar(calcular_nota(a)) == "parcialmente_correta"
+    assert classificar_avaliacoes(a) == "incorreta"
+
+
+def test_porta_exige_todos_os_criterios_de_peso_maximo_ausentes():
+    a = avaliacoes([2, 2, 1], ["parcial", "ausente", "ausente"])
+    assert classificar_avaliacoes(a) == classificar(calcular_nota(a))
+
+
+def test_ideia_importante_certa_nao_cai_na_porta():
+    # central ausente, mas a ideia de peso 2 está certa: segue pelos limiares (cidr_4)
+    a = avaliacoes([3, 2, 1, 1], ["ausente", "atendido", "ausente", "ausente"])
+    assert classificar_avaliacoes(a) == "parcialmente_incorreta"
+
+
+def test_pesos_iguais_nao_tem_porta():
+    meio = avaliacoes([1, 1], ["ausente", "atendido"])
+    assert classificar_avaliacoes(meio) == "parcialmente_correta"
+    assert classificar_avaliacoes(avaliacoes([1, 1], ["ausente", "ausente"])) == "incorreta"
+
+
+def test_motivo_so_detalhe():
+    a = avaliacoes([3, 1, 1], ["ausente", "atendido", "ausente"])
+    assert MOTIVO_SO_DETALHE in correcao.motivos_da_nota(a, calcular_nota(a))
+    b = avaliacoes([3, 1, 1], ["parcial", "atendido", "ausente"])
+    assert MOTIVO_SO_DETALHE not in correcao.motivos_da_nota(b, calcular_nota(b))
+    nada = avaliacoes([3, 1], ["ausente", "ausente"])
+    assert correcao.motivos_da_nota(nada, 0.0) == []
+
+
+@pytest.mark.parametrize(
+    ("nota", "perto"),
+    [(0.10, True), (0.25, True), (0.35, True), (0.55, False), (0.75, True), (0.86, False)],
+)
+def test_motivo_perto_do_limiar(nota, perto):
+    a = avaliacoes([1], ["parcial"])
+    assert (MOTIVO_PERTO_DO_LIMIAR in correcao.motivos_da_nota(a, nota)) is perto
+
+
+def test_juiz_com_central_ausente_vira_incorreta_na_correcao():
+    so_ordem = saida(item(1, "ausente"), item(2, "ausente"), item(3, "atendido", "O TCP"))
+    llm = LLMFalso(so_ordem, so_ordem)
+    resultado = corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO, chamar_llm=llm)
+    assert resultado.nota == 0.2
+    assert resultado.classificacao == "incorreta"
+    assert MOTIVO_SO_DETALHE in resultado.motivos
+
+
+def test_prompt_do_juiz_recusa_lista_de_termos():
+    # causa de tcp_aplicacoes_4: o juiz deu crédito de mecanismo a uma lista de palavras
+    assert "Uma lista de termos sem frase" in PROMPT_SISTEMA_CORRETOR
+
+
+@pytest.mark.parametrize(
+    ("resposta", "lista"),
+    [
+        ("TCP: ACK, número de sequência, conexão, three-way handshake, janela.", True),
+        ("Fotossíntese: luz, água, CO2, glicose, oxigênio.", True),
+        (RESPOSTA_ALUNO, False),
+        ("ACK e retransmissão.", False),
+        ("", False),
+    ],
+)
+def test_parece_lista_de_termos(resposta, lista):
+    assert correcao.parece_lista_de_termos(resposta) is lista
+
+
+def test_lista_de_termos_marca_baixa_confianca():
+    resposta = "TCP: ACK, retransmissão, sequência, janela, conexão."
+    llm = LLMFalso(SAIDA_BOA, SAIDA_BOA)
+    resultado = corrigir_dissertativa(dissertativa(), resposta, chamar_llm=llm)
+    assert MOTIVO_LISTA_DE_TERMOS in resultado.motivos
+    assert resultado.baixa_confianca

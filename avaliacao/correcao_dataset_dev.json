@@ -535,9 +535,9 @@
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcialmente_correta",
-            "holistico": "parcialmente_correta",
-            "justificativa_holistico": "Duas desvantagens certas, sem a principal."
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_correta. Duas desvantagens certas, sem a principal."
           }
         },
         {

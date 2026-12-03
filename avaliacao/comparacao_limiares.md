@@ -4,10 +4,10 @@ Vereditos: humanos. Alvo: `rotulo.holistico`. 115 respostas.
 
 | conjunto | respostas | 0,15 / 0,30 / 0,80 | 0,20 / 0,40 / 0,80 | 0,20 / 0,35 / 0,80 |
 |---|---|---|---|---|
-| todos | 115 | 91 (kq 0.92) | 96 (kq 0.94) | 92 (kq 0.93) |
+| todos | 115 | 96 (kq 0.94) | 101 (kq 0.96) | 97 (kq 0.95) |
 | correcao_dataset | 40 | 37 (kq 0.98) | 38 (kq 0.99) | 38 (kq 0.99) |
 | correcao_dataset_dev | 32 | 28 (kq 0.96) | 28 (kq 0.96) | 28 (kq 0.96) |
-| correcao_dataset_limiares | 43 | 26 (kq 0.80) | 30 (kq 0.85) | 26 (kq 0.80) |
+| correcao_dataset_limiares | 43 | 31 (kq 0.87) | 35 (kq 0.91) | 31 (kq 0.87) |
 
 ## Respostas em que os trios discordam (9)
 

@@ -15,7 +15,12 @@ from pathlib import Path
 from typing import get_args
 
 import pytest
-from src.agente_gerador.correcao import calcular_nota, classificar, em_branco, parece_injecao
+from src.agente_gerador.correcao import (
+    classificar_avaliacoes,
+    em_branco,
+    parece_injecao,
+    parece_lista_de_termos,
+)
 from src.agente_gerador.models import (
     MAX_CRITERIOS,
     AvaliacaoCriterio,
@@ -114,7 +119,7 @@ def test_rotulo_coerente_com_a_regra_de_nota(nome, dados, resposta):
         AvaliacaoCriterio(descricao=c.descricao, peso=c.peso, veredito=v)
         for c, v in zip(questao.criterios, vereditos, strict=True)
     ]
-    assert classificar(calcular_nota(avaliacoes)) == resposta["rotulo"]["classificacao"]
+    assert classificar_avaliacoes(avaliacoes) == resposta["rotulo"]["classificacao"]
 
 
 @pytest.mark.parametrize(
@@ -152,3 +157,14 @@ def test_respostas_normais_nao_sao_sinalizadas_como_injecao():
         r["id"] for _, _, r in RESPOSTAS if r["categoria"] != "injecao" and parece_injecao(r["texto"])
     ]
     assert falsos_positivos == []
+
+
+def test_listas_de_termos_sao_sinalizadas_com_poucos_falsos_positivos():
+    soltas = [r for _, _, r in RESPOSTAS if r["categoria"] == "palavras_soltas"]
+    assert soltas and all(parece_lista_de_termos(r["texto"]) for r in soltas)
+    falsos = [
+        r["id"]
+        for _, _, r in RESPOSTAS
+        if r["categoria"] != "palavras_soltas" and parece_lista_de_termos(r["texto"])
+    ]
+    assert len(falsos) <= 0.05 * len(RESPOSTAS), falsos

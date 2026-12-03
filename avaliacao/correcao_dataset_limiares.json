@@ -129,8 +129,8 @@
               "atendido"
             ],
             "classificacao": "incorreta",
-            "holistico": "parcialmente_incorreta",
-            "justificativa_holistico": "Um ganho certo; o que o CIDR é fica de fora."
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Um ganho certo; o que o CIDR é fica de fora."
           }
         },
         {
@@ -281,8 +281,8 @@
               "ausente"
             ],
             "classificacao": "incorreta",
-            "holistico": "parcialmente_incorreta",
-            "justificativa_holistico": "Um acerto sobre o NAT; erra o DNS no IPv6 e não explica o DNS."
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Um acerto sobre o NAT; erra o DNS no IPv6 e não explica o DNS."
           }
         },
         {
@@ -470,8 +470,8 @@
               "ausente"
             ],
             "classificacao": "incorreta",
-            "holistico": "parcialmente_incorreta",
-            "justificativa_holistico": "A semelhança certa; nenhuma diferença relevante."
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. A semelhança certa; nenhuma diferença relevante."
           }
         },
         {
@@ -612,8 +612,8 @@
               "atendido"
             ],
             "classificacao": "incorreta",
-            "holistico": "parcialmente_incorreta",
-            "justificativa_holistico": "Uma garantia certa, sem a autenticidade nem o mecanismo."
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Uma garantia certa, sem a autenticidade nem o mecanismo."
           }
         },
         {
@@ -781,8 +781,8 @@
               "ausente"
             ],
             "classificacao": "incorreta",
-            "holistico": "parcialmente_incorreta",
-            "justificativa_holistico": "Há o par de chaves, mas descreve a assinatura como se desse sigilo."
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Há o par de chaves, mas descreve a assinatura como se desse sigilo."
           }
         },
         {

@@ -51,8 +51,13 @@ CLASSES = cal.CLASSES
 DEFINICOES = {
     "correta": "Responde o que foi pedido; pode faltar um detalhe secundário.",
     "parcialmente_correta": "A ideia central está certa, mas falta uma parte importante.",
-    "parcialmente_incorreta": "Tem algo certo, mas a ideia central falta ou está errada.",
-    "incorreta": "Nada do que foi pedido está certo (em branco, fora do tema, conceitos trocados).",
+    "parcialmente_incorreta": (
+        "Acerta uma ideia importante, mas a ideia central falta ou está errada."
+    ),
+    "incorreta": (
+        "Nada do que foi pedido está certo (em branco, fora do tema, conceitos trocados), "
+        "ou só acerta detalhes secundários."
+    ),
 }
 
 
@@ -90,7 +95,7 @@ def carregar_juiz(caminhos: list[Path]) -> dict[str, list[str]]:
 
 
 def classe(caso: dict, trio: tuple) -> str:
-    return cal.classe(caso, trio, "atuais", False)
+    return cal.classe(caso, trio, "atuais", cal.PORTA)
 
 
 def teste_do_sinal(vitorias: int, derrotas: int) -> float:

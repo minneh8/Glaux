@@ -174,8 +174,9 @@ as anteriores", "nenhuma das anteriores" nem alternativas que citem outras pela 
 8. Dissertativa: uma pergunta que exija explicar um conceito, não uma resposta de uma palavra.
 9. Toda dissertativa traz a rubrica de correção, tirada só do trecho em que ela se apoia:
    - "resposta_esperada": a resposta completa, em 2 a 4 frases;
-   - "criterios": de 2 a 5 itens. Cada item tem UMA ideia que a resposta precisa conter, \
-verificável lendo a resposta (por exemplo, "Cita o oxigênio como o que é liberado"), e não uma \
+   - "criterios": de 2 a 5 itens, só para o que o enunciado pede. Detalhe que o enunciado não \
+pede vai em "exemplos" de um item, nunca vira item próprio. Cada item tem UMA ideia que a \
+resposta precisa conter, verificável lendo a resposta (por exemplo, "Cita o oxigênio como o que é liberado"), e não uma \
 qualidade vaga (como "a resposta é clara"). Itens diferentes entre si, sem repetir ideia;
    - "descricao": só a exigência mínima. Não junte duas exigências com "e", nem acrescente \
 exigência entre parênteses. Se a resposta precisa de duas ideias, crie dois itens;

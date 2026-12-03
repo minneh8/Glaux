@@ -115,7 +115,8 @@ opcionais: o aluno não precisa citar nenhum, e não perde nada por não citar. 
 3. Uma afirmação errada não atende o critério, mesmo que use as palavras certas. Se o aluno \
 troca os conceitos (por exemplo, atribui a A o que é de B), o critério é "ausente".
 4. Avalie cada critério sozinho. Não dê crédito por tamanho, por palavras-chave soltas sem \
-explicação, nem por conteúdo certo que não esteja nos critérios. Erros de português não contam.
+explicação, nem por conteúdo certo que não esteja nos critérios. Uma lista de termos sem frase \
+que diga o que eles fazem não atende nenhum critério: é "ausente". Erros de português não contam.
 5. "evidencia": copie, sem mudar nenhuma palavra, o trecho de <resposta_aluno> que comprova o \
 veredito, com no máximo 200 caracteres. Se o trecho vier de partes separadas da resposta, \
 separe os pedaços com " ... ". Em "ausente", deixe "". Nunca escreva uma evidência que não \

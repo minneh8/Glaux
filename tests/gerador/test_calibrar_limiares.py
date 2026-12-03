@@ -45,10 +45,28 @@ def test_classe_com_os_limiares_de_producao_bate_com_classificar(cal):
         )
 
 
-def test_porta_limita_quando_o_criterio_central_falta(cal):
+def test_porta_so_detalhe_vira_incorreta(cal):
     c = caso([1, 3, 1, 1], ["atendido", "ausente", "atendido", "atendido"], "x")
     assert cal.classe(c, (0.1, 0.3, 0.8), "atuais", False) == "parcialmente_correta"
-    assert cal.classe(c, (0.1, 0.3, 0.8), "atuais", True) == "parcialmente_incorreta"
+    assert cal.classe(c, (0.1, 0.3, 0.8), "atuais", True) == "incorreta"
+
+
+def test_porta_igual_a_da_producao(cal):
+    from src.agente_gerador.models import AvaliacaoCriterio
+
+    for pesos, vereditos in [
+        ([3, 2, 1], ["ausente", "atendido", "atendido"]),
+        ([3, 2, 1], ["ausente", "ausente", "atendido"]),
+        ([2, 1, 1], ["ausente", "atendido", "parcial"]),
+        ([1, 1], ["ausente", "atendido"]),
+    ]:
+        av = [
+            AvaliacaoCriterio(numero=i, descricao="c", peso=p, veredito=v, evidencia="")
+            for i, (p, v) in enumerate(zip(pesos, vereditos), start=1)
+        ]
+        assert cal.classe(caso(pesos, vereditos, "x"), cal.EM_USO, "atuais", True) == (
+            correcao.classificar_avaliacoes(av)
+        )
 
 
 def test_kappa_quadratico(cal):

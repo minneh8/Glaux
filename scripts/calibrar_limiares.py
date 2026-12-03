@@ -13,8 +13,8 @@ O que o script faz:
    (isola a regra de nota; os erros do juiz são medidos em avaliar_correcao.py).
 2. Testa todos os trios de limiares numa grade (passo 0,05), no conjunto de
    desenvolvimento, para cada esquema de pesos (atuais e iguais) e com ou sem a
-   "porta" do critério central (critério de maior peso ausente limita a classe a
-   parcialmente_incorreta).
+   "porta" do só detalhe (só critérios de peso 1 atendidos -> incorreta), que é a
+   regra de produção desde 03/12 (PORTA = True).
 3. Objetivo: acertos exatos; desempate pelo kappa ponderado quadrático. O
    limiar de "correta" fica em no máximo 0,90, senão faltar um detalhe já tira a
    resposta de "correta", o que contraria a definição da classe.
@@ -48,6 +48,8 @@ TESTE = RAIZ / "avaliacao" / "correcao_dataset.json"
 CLASSES = ("incorreta", "parcialmente_incorreta", "parcialmente_correta", "correta")
 CREDITO = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0}
 TETO_CORRETA = 0.90
+# A produção usa a porta (correcao.classificar_avaliacoes).
+PORTA = True
 
 
 def carregar_casos(caminho: Path) -> list[dict]:
@@ -76,10 +78,10 @@ def classe(caso: dict, limiares: tuple[float, float, float], esquema: str, porta
     """limiares: (parcialmente_incorreta, parcialmente_correta, correta), crescentes."""
     n = nota(caso["pesos"], caso["vereditos"], esquema)
     posicao = sum(n >= limiar for limiar in limiares)
-    if porta and posicao >= 2:
-        maior = max(caso["pesos"])
-        if any(p == maior and v == "ausente" for p, v in zip(caso["pesos"], caso["vereditos"])):
-            posicao = 1
+    # mesma porta de correcao.classificar_avaliacoes: só detalhe (peso 1) certo -> incorreta
+    pares = zip(caso["pesos"], caso["vereditos"], strict=True)
+    if porta and max(caso["pesos"]) > 1 and all(v == "ausente" for p, v in pares if p > 1):
+        posicao = 0
     return CLASSES[posicao]
 
 
@@ -122,7 +124,7 @@ def calibrar(casos: list[dict], esquema: str, porta: bool, passo: float = 0.05) 
     return {"melhor": melhor, "plato": plato, "centro": centro}
 
 
-# Outras divisões testadas ao lado da calibrada (todas com os pesos atuais, sem porta).
+# Outras divisões testadas ao lado da calibrada (todas com os pesos atuais, com porta).
 CANDIDATOS = {
     "faixas iguais": (0.25, 0.50, 0.75),
     "terços": (0.33, 0.50, 0.85),
@@ -150,7 +152,7 @@ def validacao_cruzada(casos: list[dict], passo: float = 0.05) -> dict:
         fora = [c for c in casos if questao_de(c) == questao]
         centro = calibrar(treino, "atuais", False, passo)["centro"]
         centros[centro] += 1
-        acertos += medir(fora, centro, "atuais", False)["acertos"]
+        acertos += medir(fora, centro, "atuais", PORTA)["acertos"]
         total += len(fora)
     return {"acertos": acertos, "total": total, "centros": centros}
 
@@ -176,7 +178,7 @@ def relatorio(
         f"Ajuste no dev ({len(dev)} respostas), conferência no teste ({len(teste)}).",
         "",
         (
-            "| pesos | porta central | dev acertos | dev kappa q. | platô | centro "
+            "| pesos | porta só detalhe | dev acertos | dev kappa q. | platô | centro "
             "| teste acertos | teste kappa q. |"
         ),
         "|---|---|---|---|---|---|---|---|",
@@ -191,25 +193,25 @@ def relatorio(
             f"| {m_dev['kappa']:.2f} | {len(cal['plato'])} | {cal['centro']} "
             f"| {m_teste['acertos']}/{m_teste['total']} | {m_teste['kappa']:.2f} |"
         )
-        if (esquema, porta) == ("atuais", False):
+        if (esquema, porta) == ("atuais", PORTA):
             escolhido = cal["centro"]
-    m_dev = medir(dev, em_uso, "atuais", False)
-    m_teste = medir(teste, em_uso, "atuais", False)
+    m_dev = medir(dev, em_uso, "atuais", PORTA)
+    m_teste = medir(teste, em_uso, "atuais", PORTA)
     saida.append(
-        f"| atuais, **em uso** | não | {m_dev['acertos']}/{m_dev['total']} "
+        f"| atuais, **em uso** | sim | {m_dev['acertos']}/{m_dev['total']} "
         f"| {m_dev['kappa']:.2f} | - | {em_uso} "
         f"| {m_teste['acertos']}/{m_teste['total']} | {m_teste['kappa']:.2f} |"
     )
-    saida += ["", f"Melhor calibrado (pesos atuais, sem porta): {escolhido}."]
+    saida += ["", f"Melhor calibrado (pesos atuais, com porta): {escolhido}."]
     saida += [
         "",
-        "## Outras divisões (pesos atuais, sem porta)",
+        "## Outras divisões (pesos atuais, com porta)",
         "",
         "| divisão | limiares | dev | teste |",
         "|---|---|---|---|",
     ]
     for nome, limiares in {"calibrada": escolhido, **CANDIDATOS}.items():
-        d, t = medir(dev, limiares, "atuais", False), medir(teste, limiares, "atuais", False)
+        d, t = medir(dev, limiares, "atuais", PORTA), medir(teste, limiares, "atuais", PORTA)
         saida.append(
             f"| {nome} | {limiares} | {d['acertos']}/{d['total']} | {t['acertos']}/{t['total']} |"
         )

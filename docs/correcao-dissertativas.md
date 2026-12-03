@@ -46,7 +46,7 @@ Múltipla escolha: o código compara a letra. Nenhum LLM é chamado.
 | `<` e `>` da resposta viram `‹` e `›` | A resposta não consegue fechar `<resposta_aluno>` e escrever instruções fora dela. |
 | Regex de injeção só **sinaliza** | Não muda a nota (um falso positivo não pune o aluno); só manda conferir com o professor. |
 | Juiz falhou → status `erro` com a rubrica | O aluno se autoavalia com a resposta esperada e os critérios. |
-| Juiz `openai/gpt-oss-120b`, gerador `openai/gpt-oss-20b` | Hipótese de que corrigir pede um modelo maior. **Não confirmada**: o 20b empatou (ver Resultados). |
+| Juiz `openai/gpt-oss-120b`, gerador `openai/gpt-oss-20b` | Com 3 classes o 20b empatou; com 4 classes o 20b ficou rígido demais (7 de 8 erros para baixo no desempate), e o 120b não errou para baixo nenhuma vez no teste. **O juiz fica no 120b** (ver "Onde o sistema ainda erra (03/12)"). |
 
 ### Classes e limiares
 
@@ -56,6 +56,11 @@ só usa correta e incorreta. Com pesos 3/2/1, faltar só o detalhe (peso 1) aind
 dá correta (0,83); faltar uma ideia de peso 2 cai para parcialmente correta
 (0,67). Os limiares foram calibrados sem LLM; faixas iguais de 0,25 foram
 testadas e acertaram menos (ver "Quatro classes e calibração dos limiares (03/12)").
+
+**Porta do "só detalhe"** (`classificar_avaliacoes`, desde 03/12): se a resposta
+só tem crédito em critérios de peso 1 e todos os critérios de peso 2 ou 3 estão
+ausentes, a classe é **incorreta**, qualquer que seja a nota. A nota não muda.
+Com pesos todos iguais não há porta.
 
 ## Conjunto de teste
 
@@ -182,7 +187,9 @@ nenhuma resposta incorreta foi aprovada.
 juiz, gasta cerca de 190 mil tokens, quase todo o limite diário de 200 mil do
 `gpt-oss-120b` (plano gratuito). Na prática, o 120b não dá mais que umas 30
 correções por dia para o projeto inteiro. O 20b empatou em acurácia na avaliação
-de 02/12 e é o candidato a padrão.
+de 02/12, mas com 4 classes ficou rígido demais (ver "Onde o sistema ainda erra
+(03/12)"): **o juiz continua no 120b**, e a cota limita quantas correções dá
+para avaliar por dia.
 
 **Pendente** (depende da cota, que volta aos poucos a partir de 03/12, ~17h30):
 
@@ -350,6 +357,91 @@ foi melhor com os vereditos do juiz, e a vantagem com os vereditos humanos vem
 de rótulos meus. Reabrir só se a rotulagem cega de outra pessoa mostrar
 diferença.
 
+## Onde o sistema ainda erra (03/12)
+
+Com o juiz `gpt-oss-120b` no conjunto de teste (40 respostas, 4 classes) e o
+`gpt-oss-20b` no desempate (43), os erros que sobraram eram de quatro tipos:
+
+| Problema | Evidência | Causa |
+|---|---|---|
+| Juiz 20b rígido | 7 de 8 erros para baixo no desempate; o 120b, 0 de 4 | o modelo, não o desenho |
+| Incorreta aprovada | 120b: `modulacao_3`, `modem_codec_3`, `chave_simetrica_publica_5` e `tcp_aplicacoes_4` viraram parcial | crédito só em critério de detalhe (peso 1), ou em critério do tipo "Cita..." atendido por uma lista de palavras |
+| Baixa confiança cega | 1 de 7 erros do 120b sinalizados, nenhuma das 4 incorretas aprovadas | os gatilhos só olhavam divergência, evidência e injeção |
+| Resposta curta e certa vira parcialmente correta | `modulacao_2`, `nao_repudio_2` | critério de detalhe que o enunciado não pede puxa a nota para menos de 0,80 |
+
+### O que mudou
+
+1. **Política de rotulagem (decisão do usuário):** acertar só detalhes, com a
+   ideia central e as importantes ausentes ou erradas, é **incorreta**. No
+   código, a porta do "só detalhe" (ver "Classes e limiares").
+   A primeira versão da porta olhava só os critérios de peso máximo; ela
+   rebaixava para incorreta respostas que acertavam uma ideia de peso 2 (ex.:
+   `cidr_4` explica o prefixo certo, `algoritmo_chave_publica_6` diz que só a
+   chave privada decifra). Isso contraria a política, então a porta ficou
+   restrita a "nada acima de peso 1". No teste com o 120b, as duas versões
+   acertam o mesmo (36/40).
+2. **Rótulos que mudaram** com a política (`holistico`; o `classificacao`
+   derivado acompanha):
+
+   | resposta | conjunto | nota | holístico |
+   |---|---|---|---|
+   | `desvantagens_simetrica_3` | dev | 0,40 | parcialmente correta → incorreta |
+   | `cidr_5` | desempate | 0,14 | parcialmente incorreta → incorreta |
+   | `dns_nat_4` | desempate | 0,14 | parcialmente incorreta → incorreta |
+   | `aloha_token_bus_5` | desempate | 0,14 | parcialmente incorreta → incorreta |
+   | `assinatura_assimetrica_4` | desempate | 0,14 | parcialmente incorreta → incorreta |
+   | `algoritmo_chave_publica_5` | desempate | 0,12 | parcialmente incorreta → incorreta |
+
+   `desvantagens_simetrica_3` é o caso discutível: cita 2 das 4 desvantagens,
+   mas as duas são critérios de peso 1. Pela política vira incorreta; o defeito
+   de fundo é a rubrica, que dá peso 2 a uma só desvantagem.
+3. **Prompt do juiz, regra 4:** "uma lista de termos sem frase que diga o que
+   eles fazem não atende nenhum critério". **Não resolveu** `tcp_aplicacoes_4`
+   numa nova rodada do 120b: o critério diz "**Cita** um mecanismo", e a
+   resposta cita "ACK". O juiz segue a letra da rubrica.
+4. **Baixa confiança olha a resposta e a nota** (só sinaliza, não muda a nota):
+   - `MOTIVO_LISTA_DE_TERMOS`: a resposta é uma enumeração de termos curtos
+     (`parece_lista_de_termos`). Nos 115 rótulos, pega as 3 respostas de
+     palavras soltas, com 1 falso positivo (`osi_ieee_tcpip_1`);
+   - `MOTIVO_SO_DETALHE`: crédito só em critérios de peso 1 (é a porta: o
+     professor confere a decisão);
+   - `MOTIVO_PERTO_DO_LIMIAR`: nota a até 0,05 de um limiar.
+5. **Prompt do gerador, regra 9:** critério só para o que o enunciado pede;
+   detalhe vai em "exemplos". Só vale para questões geradas daqui para frente;
+   os conjuntos rotulados não mudam, então não há medida ainda.
+
+### Resultado (offline, com os vereditos já gravados do juiz)
+
+| | antes | depois |
+|---|---|---|
+| 120b no teste: acertos contra o holístico | 33/40 | 36/40 |
+| 120b no teste: incorretas aprovadas | 4 | 1 (`tcp_aplicacoes_4`, agora com baixa confiança) |
+| 120b no teste: erros sinalizados | 1/7 | 2/4 |
+| 120b no teste: correções sinalizadas | 5/40 | 9/40 |
+| 20b no desempate: acertos | 30/43 | 35/43 |
+| 20b no desempate: erros sinalizados | 1/13 | 4/8 |
+| 20b no desempate: correções sinalizadas | 5/43 | 18/43 |
+
+Cuidados ao ler a tabela:
+
+- **Parte do ganho é circular.** Os 6 rótulos acima mudaram para seguir a
+  mesma política que a porta aplica; a porta acerta neles por construção.
+- **A meta de sinalizar 3 de 4 erros não foi atingida** (2/4 no 120b). Os dois
+  que escapam (`modulacao_2`, `modem_codec_4`, nota 0,50) estão no meio da
+  faixa de parcialmente correta, longe de limiar, e sem sinal na resposta.
+- O custo: 20% a 40% das correções vão para o professor conferir.
+
+### Limiares com a porta
+
+Recalibrados no dev com a porta ligada (`avaliacao/calibracao_limiares.md`):
+o centro do platô continua **0,15 / 0,30 / 0,80** (28/32 no dev). Com os
+vereditos humanos dos 115, 0,20 / 0,40 / 0,80 acerta mais (101 contra 96), mas
+a diferença está toda no conjunto de desempate, que eu escrevi e rotulei, e o
+teste do sinal dá p = 0,18 (7 a 2). Com os vereditos do juiz: 120b no teste
+36 contra 37, 20b no desempate 35 a 35. **Ficam os limiares calibrados**; a
+rotulagem cega (`avaliacao/rotulagem_cega.csv`, já com a definição nova de
+incorreta) decide se 0,20 / 0,40 / 0,80 entra.
+
 ## Como rodar
 
 ```bash
@@ -365,7 +457,7 @@ python scripts/avaliar_correcao.py --modelo openai/gpt-oss-20b --saida avaliacao
 ```
 
 ```bash
-python scripts/avaliar_correcao.py --modelo openai/gpt-oss-20b --dataset avaliacao/correcao_dataset_dev.json --checkpoint avaliacao/dev_20b.json --detalhes avaliacao/correcao_detalhes_dev.json --saida avaliacao/correcao_resultados_dev.md
+python scripts/avaliar_correcao.py --dataset avaliacao/correcao_dataset_dev.json --checkpoint avaliacao/dev_120b_4classes.json --detalhes avaliacao/correcao_detalhes_dev.json --saida avaliacao/correcao_resultados_dev.md
 ```
 
 ```bash

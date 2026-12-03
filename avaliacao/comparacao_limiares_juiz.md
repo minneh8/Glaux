@@ -4,8 +4,8 @@ Vereditos: do juiz (limiares_20b.json). Alvo: `rotulo.holistico`. 43 respostas.
 
 | conjunto | respostas | 0,15 / 0,30 / 0,80 | 0,20 / 0,40 / 0,80 | 0,20 / 0,35 / 0,80 |
 |---|---|---|---|---|
-| todos | 43 | 30 (kq 0.86) | 30 (kq 0.86) | 30 (kq 0.86) |
-| correcao_dataset_limiares | 43 | 30 (kq 0.86) | 30 (kq 0.86) | 30 (kq 0.86) |
+| todos | 43 | 35 (kq 0.92) | 35 (kq 0.92) | 35 (kq 0.92) |
+| correcao_dataset_limiares | 43 | 35 (kq 0.92) | 35 (kq 0.92) | 35 (kq 0.92) |
 
 ## Respostas em que os trios discordam (2)
 
