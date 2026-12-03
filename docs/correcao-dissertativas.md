@@ -395,10 +395,14 @@ devolve 429; o código de produção não espera.
 
 ## Próximos passos
 
-1. **Ligar a correção na esteira e na interface.** Hoje `corrigir()` é uma
-   função pronta e testada, mas nenhum nó do LangGraph nem tela do Streamlit a
-   chama. Falta: campo de resposta por questão, chamar `corrigir()` e mostrar
-   classificação, feedback e o aviso de baixa confiança.
+1. **Feito (03/12): correção na interface.** A aba Questões do Streamlit tem um
+   campo de resposta por questão (alternativas na múltipla escolha, texto na
+   dissertativa) e o botão Corrigir, que chama `acoes.corrigir_resposta()` e
+   mostra classificação, nota, feedback e o aviso de baixa confiança. As
+   questões e as correções ficam em `st.session_state`, para não sumirem a cada
+   clique, e a resposta certa da múltipla escolha só aparece depois de corrigir.
+   A correção **não** é um nó do LangGraph, por decisão: acontece depois que o
+   aluno responde, fora da esteira em lote.
 2. **Desempenho por assunto para o Tutor.** `ResultadoCorrecao.assunto` +
    `nota` já permitem somar acertos por assunto; falta gravar e entregar ao
    Tutor para as revisões reforçadas.

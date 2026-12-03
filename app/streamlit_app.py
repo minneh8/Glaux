@@ -207,7 +207,54 @@ def aba_resumo(curso_id: int, curso_nome: str | None) -> None:
         rodape_execucao(res)
 
 
+CORES_CLASSIFICACAO = {
+    "correta": st.success,
+    "parcialmente_correta": st.info,
+    "parcialmente_incorreta": st.warning,
+    "incorreta": st.error,
+}
+
+
+def mostrar_correcao(correcao: dict) -> None:
+    """Classificação, nota, feedback e aviso de baixa confiança de uma resposta."""
+    if correcao["status"] != "ok":
+        st.warning(correcao["feedback"])
+        return
+    rotulo = acoes.ROTULOS_CLASSIFICACAO[correcao["classificacao"]]
+    mostrar = CORES_CLASSIFICACAO[correcao["classificacao"]]
+    mostrar(f"**{rotulo}** · nota {correcao['nota'] * 10:.1f} de 10")
+    st.markdown(correcao["feedback"].replace("\n", "  \n"))
+
+
+def responder_questao(curso_id: int, i: int, q: dict) -> None:
+    """Campo de resposta, botão de correção e resultado de uma questão."""
+    chave = f"{curso_id}_{i}"
+    if q.get("tipo") == "multipla_escolha":
+        alternativas = q.get("alternativas", {})
+        resposta = st.radio(
+            "Sua resposta", list(alternativas), index=None, key=f"resp_{chave}",
+            format_func=lambda letra: f"{letra}) {alternativas[letra]}")
+    else:
+        resposta = st.text_area("Sua resposta", key=f"resp_{chave}", height=120)
+    if st.button("Corrigir", key=f"btn_corr_{chave}"):
+        if q.get("tipo") == "multipla_escolha" and not resposta:
+            st.warning(acoes.MSG_LETRA_INVALIDA)
+        else:
+            with st.spinner("Corrigindo..."):
+                st.session_state.correcoes[chave] = acoes.corrigir_resposta(q, resposta or "")
+    resultado = st.session_state.correcoes.get(chave)
+    if resultado:
+        if resultado["erro"]:
+            st.error(resultado["erro"])
+        else:
+            mostrar_correcao(resultado["correcao"])
+
+
 def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
+    # As questões e as correções ficam em session_state: o Streamlit roda o script
+    # de novo a cada clique, e sem isso elas sumiriam ao responder.
+    st.session_state.setdefault("questoes", {})
+    st.session_state.setdefault("correcoes", {})
     tema = st.text_input("Tema das questões", key="tema_quest",
                          placeholder="ex.: hipótese nula")
     quantidade = st.number_input("Quantidade", min_value=1, max_value=10, value=3, step=1)
@@ -221,24 +268,25 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
                                       quantidade=int(quantidade), course_name=curso_nome)
         if res["erro"]:
             st.error(res["erro"])
-        else:
-            gerador = res["resultados"].get("gerador") or {}
-            if gerador.get("status") != "ok":
-                st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
-            for i, q in enumerate(gerador.get("questoes", []), start=1):
-                st.markdown(f"**Questão {i} ({q.get('assunto', '')})**")
-                st.markdown(q.get("enunciado", ""))
-                if q.get("tipo") == "multipla_escolha":
-                    for letra, texto in q.get("alternativas", {}).items():
-                        st.markdown(f"- **{letra})** {texto}")
-                    st.caption(f"Resposta correta: {q.get('correta')}")
-                ref = q.get("trecho_referencia", {})
-                if ref:
-                    st.caption(
-                        f"Fonte: {ref.get('arquivo')}, "
-                        f"p.{ref.get('pagina')}-{ref.get('pagina_fim')}")
-                st.divider()
+            return
+        gerador = res["resultados"].get("gerador") or {}
+        if gerador.get("status") != "ok":
+            st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
+        st.session_state.questoes[curso_id] = gerador.get("questoes", [])
+        for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
+            del st.session_state.correcoes[chave]
         rodape_execucao(res)
+
+    for i, q in enumerate(st.session_state.questoes.get(curso_id, []), start=1):
+        st.markdown(f"**Questão {i} ({q.get('assunto', '')})**")
+        st.markdown(q.get("enunciado", ""))
+        responder_questao(curso_id, i, q)
+        ref = q.get("trecho_referencia", {})
+        if ref:
+            st.caption(
+                f"Fonte: {ref.get('arquivo')}, "
+                f"p.{ref.get('pagina')}-{ref.get('pagina_fim')}")
+        st.divider()
 
 
 def aba_prazos(curso_id: int) -> None:
