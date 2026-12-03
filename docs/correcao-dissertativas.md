@@ -50,12 +50,13 @@ Múltipla escolha: o código compara a letra. Nenhum LLM é chamado.
 
 ### Classes e limiares
 
-Quatro classes, pela nota: **correta** (≥ 0,80), **parcialmente correta**
-(≥ 0,30), **parcialmente incorreta** (≥ 0,15) e **incorreta**. Múltipla escolha
-só usa correta e incorreta. Com pesos 3/2/1, faltar só o detalhe (peso 1) ainda
-dá correta (0,83); faltar uma ideia de peso 2 cai para parcialmente correta
-(0,67). Os limiares foram calibrados sem LLM (ver "Quatro classes e calibração
-dos limiares (03/12)").
+Quatro classes, em faixas iguais da nota: **incorreta** [0; 0,25),
+**parcialmente incorreta** [0,25; 0,5), **parcialmente correta** [0,5; 0,75) e
+**correta** [0,75; 1]. Múltipla escolha só usa correta e incorreta. Com pesos
+3/2/1, faltar só o detalhe (peso 1) ainda dá correta (0,83); faltar uma ideia de
+peso 2 cai para parcialmente correta (0,67). As faixas são fixas, por decisão de
+projeto (fáceis de explicar); a calibração sem LLM mostra quanto elas custam (ver
+"Quatro classes e calibração dos limiares (03/12)").
 
 ## Conjunto de teste
 
@@ -230,9 +231,16 @@ dev (32), conferência única no teste (40). Relatório:
 | atuais | sim | 24/32 | 35/40 |
 | iguais | não | 28/32 | 36/40 |
 | iguais | sim | 24/32 | 34/40 |
+| **atuais, faixas fixas 0,25 / 0,5 / 0,75 (em uso)** | não | 26/32 | 35/40 |
 
-- **Limiares escolhidos: 0,80 / 0,30 / 0,15** (pesos atuais, sem porta).
-- **A nota não reconhece "parcialmente incorreta": 0 de 5.** As notas dessas
+- **Em uso: faixas fixas 0,25 / 0,5 / 0,75**, por decisão de projeto. Custam 2
+  acertos no dev e 2 no teste em relação ao melhor calibrado (0,15 / 0,30 /
+  0,80). Ganham 1 parcialmente incorreta (`chave_simetrica_publica_4`, 0,33), mas
+  mandam 5 parcialmente corretas de nota 0,40 a 0,43 para parcialmente incorreta
+  (`desvantagens_simetrica_2` e `_3`, `tcp_aplicacoes_2`, `nat_ipv6_2`,
+  `integridade_autenticidade_3`): todas acertam a ideia principal e omitem o resto.
+- **A nota quase não reconhece "parcialmente incorreta"**: 0 de 5 com os
+  limiares calibrados, 1 de 5 com as faixas fixas. As notas dessas
   respostas (0,33 a 0,58) ficam dentro da faixa das parcialmente corretas
   (0,40 a 0,67). Nenhum trio de limiares separa as duas. O que as distingue é
   *qual* parte foi acertada, ou uma afirmação errada, e a nota não carrega isso.
@@ -242,9 +250,9 @@ dev (32), conferência única no teste (40). Relatório:
   pioram nem melhoram; ficam como estão. A "porta" (critério de maior peso
   ausente limita a classe) piora 4 acertos, porque "ausente" mistura "não citou"
   com "errou", e foi descartada.
-- Erros restantes: 2 respostas curtas e certas que o rótulo holístico chama de
+- Erros comuns às duas configurações: 2 respostas curtas e certas que o rótulo holístico chama de
   correta e a nota deixa em 0,50 e 0,67 (`nao_repudio_2`, `modulacao_2`), mais
-  as 5 parcialmente incorretas.
+  as parcialmente incorretas com nota 0,50 a 0,58.
 
 ### O que daria sentido à classe "parcialmente incorreta"
 

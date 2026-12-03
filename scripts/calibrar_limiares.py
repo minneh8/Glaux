@@ -26,10 +26,21 @@ import argparse
 import itertools
 import json
 import statistics
+import sys
 from collections import Counter
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ))
+
+from src.agente_gerador import correcao  # noqa: E402
+
+# Os limiares que o código de produção usa hoje, para medir ao lado dos calibrados.
+EM_USO = (
+    correcao.LIMIAR_PARCIALMENTE_INCORRETA,
+    correcao.LIMIAR_PARCIALMENTE_CORRETA,
+    correcao.LIMIAR_CORRETA,
+)
 DEV = RAIZ / "avaliacao" / "correcao_dataset_dev.json"
 TESTE = RAIZ / "avaliacao" / "correcao_dataset.json"
 
@@ -122,7 +133,9 @@ def matriz(pares: list[tuple[str, str]]) -> list[str]:
     return linhas
 
 
-def relatorio(dev: list[dict], teste: list[dict], passo: float) -> str:
+def relatorio(
+    dev: list[dict], teste: list[dict], passo: float, em_uso: tuple = EM_USO
+) -> str:
     saida = [
         "# Calibração dos limiares (sem LLM)",
         "",
@@ -146,9 +159,16 @@ def relatorio(dev: list[dict], teste: list[dict], passo: float) -> str:
             f"| {m_teste['acertos']}/{m_teste['total']} | {m_teste['kappa']:.2f} |"
         )
         if (esquema, porta) == ("atuais", False):
-            escolhido = (cal["centro"], m_dev, m_teste)
-    centro, m_dev, m_teste = escolhido
-    saida += ["", f"## Pesos atuais, sem porta, limiares {centro}", "", "Dev:", ""]
+            escolhido = cal["centro"]
+    m_dev = medir(dev, em_uso, "atuais", False)
+    m_teste = medir(teste, em_uso, "atuais", False)
+    saida.append(
+        f"| atuais, **em uso** | não | {m_dev['acertos']}/{m_dev['total']} "
+        f"| {m_dev['kappa']:.2f} | - | {em_uso} "
+        f"| {m_teste['acertos']}/{m_teste['total']} | {m_teste['kappa']:.2f} |"
+    )
+    saida += ["", f"Melhor calibrado (pesos atuais, sem porta): {escolhido}."]
+    saida += ["", f"## Limiares em uso {em_uso}, pesos atuais", "", "Dev:", ""]
     saida += matriz(m_dev["pares"])
     saida += ["", "Teste:", ""]
     saida += matriz(m_teste["pares"])

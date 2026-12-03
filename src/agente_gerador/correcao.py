@@ -56,16 +56,16 @@ RODADAS = 2
 TENTATIVAS = 2  # por rodada: a primeira chamada e uma nova tentativa
 
 CREDITO: dict[str, float] = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0}
-# Limiares da classificação, calibrados por scripts/calibrar_limiares.py contra
-# rótulos holísticos (dados lendo a resposta inteira, sem olhar a nota) do conjunto
-# de desenvolvimento. Com pesos 3/2/1, faltar só o detalhe (peso 1) ainda dá
-# "correta" (0,83); faltar uma ideia de peso 2 cai para "parcialmente_correta" (0,67).
-# Só LIMIAR_CORRETA ficou bem determinado; os outros dois saíram de um platô largo,
-# e a nota não separa bem parcialmente correta de parcialmente incorreta
-# (ver docs/correcao-dissertativas.md).
-LIMIAR_CORRETA = 0.80
-LIMIAR_PARCIALMENTE_CORRETA = 0.30
-LIMIAR_PARCIALMENTE_INCORRETA = 0.15
+# Limiares da classificação: a nota de 0 a 1 é dividida em quatro faixas iguais,
+# [0; 0,25), [0,25; 0,5), [0,5; 0,75) e [0,75; 1]. Faixas fixas, escolhidas por
+# serem fáceis de explicar ao aluno. Com pesos 3/2/1, faltar só o detalhe (peso 1)
+# ainda dá "correta" (0,83); faltar uma ideia de peso 2 cai para
+# "parcialmente_correta" (0,67). scripts/calibrar_limiares.py mede estas faixas
+# contra os rótulos holísticos ao lado dos limiares calibrados (0,15 / 0,30 / 0,80),
+# que acertam um pouco mais (ver docs/correcao-dissertativas.md).
+LIMIAR_CORRETA = 0.75
+LIMIAR_PARCIALMENTE_CORRETA = 0.50
+LIMIAR_PARCIALMENTE_INCORRETA = 0.25
 
 MOTIVO_EM_BRANCO = "resposta em branco"
 MOTIVO_DIVERGENCIA = "as rodadas do corretor discordaram em algum critério"
