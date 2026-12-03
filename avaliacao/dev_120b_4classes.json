@@ -119,6 +119,228 @@
         "a resposta é uma lista de termos, sem frases"
       ],
       "segundos": 17.82766873899982
+    },
+    {
+      "id": "osi_ieee_tcpip_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.5,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 17.11538239699985
+    },
+    {
+      "id": "osi_ieee_tcpip_3",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 26.010988511000505
+    },
+    {
+      "id": "osi_ieee_tcpip_4",
+      "categoria": "palavras_soltas",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": true,
+      "motivos": [
+        "a resposta é uma lista de termos, sem frases"
+      ],
+      "segundos": 24.743696125000497
+    },
+    {
+      "id": "criptografia_chave_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 14.16194855499998
+    },
+    {
+      "id": "criptografia_chave_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.5,
+      "crit_humano": [
+        "atendido",
+        "parcial",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 26.035596687999714
+    },
+    {
+      "id": "criptografia_chave_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.17,
+      "crit_humano": [
+        "parcial",
+        "parcial",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério",
+        "só critérios de detalhe foram atendidos",
+        "a nota ficou perto do limite entre duas classes"
+      ],
+      "segundos": 17.344959166999615
+    },
+    {
+      "id": "criptografia_chave_4",
+      "categoria": "fora_do_tema",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 12.38011917699987
+    },
+    {
+      "id": "nao_repudio_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 106.12105866299953
+    },
+    {
+      "id": "nao_repudio_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.5,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 1320.3471305759995
+    },
+    {
+      "id": "nao_repudio_3",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 1190.0574633300002
     }
   ],
   "detalhes": [
@@ -486,10 +708,645 @@
           }
         ]
       ]
+    },
+    {
+      "id": "osi_ieee_tcpip_2",
+      "categoria": "parcial",
+      "texto": "O modelo OSI tem 7 camadas e o TCP/IP tem 4. O IEEE é outro padrão de redes.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "OSI e TCP/IP certos; não diz o que o IEEE cobre."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O modelo OSI tem 7 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma corretamente o número de camadas do modelo OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o TCP/IP tem 4",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o modelo TCP/IP possui menos camadas que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o TCP/IP é o modelo usado na prática na Internet."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O modelo OSI tem 7 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma corretamente que o modelo OSI tem sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o IEEE 802 cobre só as camadas física e de enlace."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o TCP/IP tem 4",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o TCP/IP tem menos camadas que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o TCP/IP é usado na prática na Internet."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "osi_ieee_tcpip_3",
+      "categoria": "plausivel_errada",
+      "texto": "O TCP/IP tem 7 camadas e é o modelo da ISO, o OSI é o modelo da IEEE com 4 camadas, e os dois são usados igualmente na Internet.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Troca modelos e organizações."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o modelo OSI da ISO tem sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o TCP/IP tem 7 camadas, ao contrário de ter menos que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que ambos os modelos são usados igualmente, não que o TCP/IP é o modelo prático na Internet."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o modelo OSI tem sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que TCP/IP tem menos camadas que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que TCP/IP é o modelo usado na prática na Internet."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "osi_ieee_tcpip_4",
+      "categoria": "palavras_soltas",
+      "texto": "Camadas, protocolos, encapsulamento, MAC, LLC, IP, TCP, aplicação, padronização.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Só palavras soltas."
+      },
+      "classificacao": "incorreta",
+      "motivos": [
+        "a resposta é uma lista de termos, sem frases"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona o modelo OSI nem suas sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o modelo TCP/IP tem menos camadas que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não diz que o TCP/IP é o modelo usado na prática na Internet."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não diz que o modelo OSI tem sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o TCP/IP tem menos camadas que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o TCP/IP é usado na prática na Internet."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "criptografia_chave_1",
+      "categoria": "correta",
+      "texto": "Criptografia é escrever de forma oculta: o conteúdo é embaralhado por um algoritmo para ficar incompreensível a quem não deveria ler. A chave é o valor que o algoritmo usa junto com a mensagem para cifrar e decifrar; sem a chave certa não dá para voltar ao texto original, mesmo conhecendo o algoritmo.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Define criptografia e chave."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "o conteúdo é embaralhado por um algoritmo para ficar incompreensível a quem não deveria ler",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a criptografia deixa a mensagem ininteligível para quem não deve lê‑la."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave é o valor que o algoritmo usa junto com a mensagem para cifrar e decifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Define a chave como valor combinado ao algoritmo para cifrar/decifrar."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "sem a chave certa não dá para voltar ao texto original",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que sem a chave correta a mensagem original não pode ser recuperada."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "o conteúdo é embaralhado por um algoritmo para ficar incompreensível a quem não deveria ler",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que a criptografia torna a mensagem ininteligível para quem não deve lê‑la"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave é o valor que o algoritmo usa junto com a mensagem para cifrar e decifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Define a chave como valor combinado ao algoritmo para cifrar/decifrar"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "sem a chave certa não dá para voltar ao texto original, mesmo conhecendo o algoritmo",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que sem a chave correta não se recupera a mensagem original"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "criptografia_chave_2",
+      "categoria": "parcial",
+      "texto": "Criptografia é codificar a mensagem para ninguém conseguir ler. A chave é uma senha.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "parcial",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "Criptografia certa; chave como 'senha' é vago."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Criptografia é codificar a mensagem para ninguém conseguir ler",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a mensagem fica ilegível para quem não deve lê‑la."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a chave é combinada ao algoritmo para cifrar/decifrar."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que sem a chave correta a mensagem original não pode ser recuperada."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Criptografia é codificar a mensagem para ninguém conseguir ler",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a mensagem fica ilegível para quem não deve lê‑la."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Define a chave apenas como senha, sem indicar que é combinada ao algoritmo para cifrar/decifrar."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que sem a chave correta a mensagem não pode ser recuperada."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "criptografia_chave_3",
+      "categoria": "parcial",
+      "texto": "A chave criptográfica é o que permite abrir a mensagem cifrada; quem não tem a chave não consegue ler.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "parcial",
+          "atendido"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só fala da chave, de forma vaga; não define criptografia."
+      },
+      "classificacao": "incorreta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério",
+        "só critérios de detalhe foram atendidos",
+        "a nota ficou perto do limite entre duas classes"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a criptografia torna a mensagem ininteligível."
+          },
+          {
+            "veredito": "parcial",
+            "evidencia": "A chave criptográfica é o que permite abrir a mensagem cifrada",
+            "evidencia_recusada": "",
+            "justificativa": "Cita a função da chave, mas não menciona que é combinada ao algoritmo."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "quem não tem a chave não consegue ler",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que sem a chave a mensagem não pode ser recuperada."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "quem não tem a chave não consegue ler",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que a criptografia impede a leitura por quem não tem a chave"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a chave é combinada ao algoritmo"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "quem não tem a chave não consegue ler",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que sem a chave a mensagem não pode ser lida"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "criptografia_chave_4",
+      "categoria": "fora_do_tema",
+      "texto": "O protocolo HTTPS usa a porta 443 e o HTTP usa a porta 80.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Fora do tema."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a criptografia torna a mensagem ininteligível para quem não deve lê‑la."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a chave como valor combinado ao algoritmo para cifrar ou decifrar."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que sem a chave correta a mensagem original não pode ser recuperada."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que a criptografia torna a mensagem ininteligível para quem não deve lê-la."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a chave é um valor combinado ao algoritmo para cifrar ou decifrar."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não aborda a ideia de que sem a chave correta não se recupera a mensagem original."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "nao_repudio_1",
+      "categoria": "correta",
+      "texto": "Garantia de que quem enviou não pode negar que enviou (nem quem recebeu negar que recebeu). Ex.: assinatura digital.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Conceito completo, com o recebimento e um mecanismo."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "quem enviou não pode negar que enviou",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o autor não pode negar o envio"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "nem quem recebeu negar que recebeu",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o receptor não pode negar o recebimento"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "assinatura digital",
+            "evidencia_recusada": "",
+            "justificativa": "Cita assinatura digital como mecanismo"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "quem enviou não pode negar que enviou",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que impede negar a autoria."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "nem quem recebeu negar que recebeu",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que impede negar o recebimento."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Ex.: assinatura digital",
+            "evidencia_recusada": "",
+            "justificativa": "Cita um mecanismo que garante o não repúdio."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "nao_repudio_2",
+      "categoria": "parcial",
+      "texto": "Não repúdio é quando a pessoa não pode negar que mandou a mensagem.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Dá o conceito central certo; o recebimento é detalhe."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "não pode negar que mandou a mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o autor não pode negar o envio"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona o impedimento de negar o recebimento"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita nenhum mecanismo que garanta o não repúdio"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "não pode negar que mandou a mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o autor não pode negar o envio."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que impede negar o recebimento."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona nenhum mecanismo que garanta o não repúdio."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "nao_repudio_3",
+      "categoria": "plausivel_errada",
+      "texto": "Não repúdio é garantir que a mensagem não seja recusada pelo servidor de destino, ou seja, que ela sempre seja entregue.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Confunde com garantia de entrega."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona impedir negação do autor."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona impedir negação do recebimento."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita mecanismo de não-repúdio."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não diz que impede o autor negar o envio."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que impede negar o recebimento."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona mecanismo que garanta o não repúdio."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 13,
-    "esperas_429": 3
+    "chamadas": 49,
+    "esperas_429": 19
   }
 }
