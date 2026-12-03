@@ -1,0 +1,563 @@
+{
+  "linhas": [
+    {
+      "id": "modulacao_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 4.446370098999978
+    },
+    {
+      "id": "modulacao_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.5,
+      "crit_humano": [
+        "atendido",
+        "parcial",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 7.2562442259995805
+    },
+    {
+      "id": "modulacao_3",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.17,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 39.0920336879999
+    },
+    {
+      "id": "modulacao_4",
+      "categoria": "fora_do_tema",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 33.446466716999566
+    },
+    {
+      "id": "modulacao_5",
+      "categoria": "em_branco",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [
+        "resposta em branco"
+      ],
+      "segundos": 6.164600017655175e-05
+    },
+    {
+      "id": "modem_codec_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 22.65389432699976
+    },
+    {
+      "id": "modem_codec_2",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 36.867715166999915
+    }
+  ],
+  "detalhes": [
+    {
+      "id": "modulacao_1",
+      "categoria": "correta",
+      "texto": "A linha telefônica e outros meios de teleprocessamento foram feitos para sinais analógicos e têm banda limitada, então se mandarmos os pulsos digitais direto eles se distorcem e não chegam longe. Por isso usamos um modem que modula: ele varia a amplitude, a frequência ou a fase de uma portadora (ASK, FSK, PSK) de acordo com os bits. Com isso dá pra transmitir a longas distâncias.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Motivo e mecanismo completos."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "A linha telefônica e outros meios de teleprocessamento foram feitos para sinais analógicos e têm banda limitada, então se mandarmos os pulsos digitais direto eles se distorcem",
+            "evidencia_recusada": "",
+            "justificativa": "Aponta que o meio analógico e de banda limitada impede a transmissão direta dos pulsos digitais."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "ele varia a amplitude, a frequência ou a fase de uma portadora (ASK, FSK, PSK)",
+            "evidencia_recusada": "",
+            "justificativa": "Explica que a modulação varia amplitude, frequência ou fase da portadora."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Com isso dá pra transmitir a longas distâncias",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que a modulação permite transmissão a longas distâncias (maior alcance)."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "A linha telefônica e outros meios de teleprocessamento foram feitos para sinais analógicos e têm banda limitada, então se mandarmos os pulsos digitais direto eles se distorcem",
+            "evidencia_recusada": "",
+            "justificativa": "Explica que o meio não transporta bem o sinal digital diretamente"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "ele varia a amplitude, a frequência ou a fase de uma portadora (ASK, FSK, PSK)",
+            "evidencia_recusada": "",
+            "justificativa": "Descreve a variação da característica da portadora"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Com isso dá pra transmitir a longas distâncias",
+            "evidencia_recusada": "",
+            "justificativa": "Cita maior alcance como ganho"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "modulacao_2",
+      "categoria": "parcial",
+      "texto": "Usamos modulação porque a linha telefônica só transmite sinal analógico, então o sinal digital do computador tem que ser convertido em analógico antes de ser enviado.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "parcial",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Dá o motivo central certo, de forma curta."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "a linha telefônica só transmite sinal analógico",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o meio só aceita analógico, portanto não transporta digital diretamente."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a variação de amplitude, frequência ou fase da portadora."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita nenhum ganho da modulação, como maior alcance ou menos distorção."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "a linha telefônica só transmite sinal analógico",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o meio só aceita sinal analógico."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a variação de característica da portadora."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona nenhum ganho da modulação."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "modulacao_3",
+      "categoria": "plausivel_errada",
+      "texto": "A modulação é usada para comprimir os dados e aumentar a segurança, pois o sinal modulado fica criptografado e ocupa menos banda, o que deixa a transmissão mais rápida.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Confunde modulação com compressão e criptografia."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a limitação do meio para sinal digital."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a modulação como transformação em analógico via portadora."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "comprimir os dados e aumentar a segurança",
+            "evidencia_recusada": "",
+            "justificativa": "Cita ganhos (compressão, segurança) da modulação."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o meio não transporta bem o sinal digital diretamente"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a transformação do digital em analógico nem variação da portadora"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A modulação é usada para comprimir os dados e aumentar a segurança",
+            "evidencia_recusada": "",
+            "justificativa": "Cita ganhos como compressão e segurança"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "modulacao_4",
+      "categoria": "fora_do_tema",
+      "texto": "O modelo OSI tem sete camadas: física, enlace, rede, transporte, sessão, apresentação e aplicação. Cada camada oferece serviços para a camada de cima.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Fora do tema."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o meio não transporta bem o sinal digital."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a transformação do sinal digital em analógico via portadora."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita nenhum ganho da modulação."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o meio não transporta bem o sinal digital."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que a modulação transforma o sinal digital em analógico."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita nenhum ganho da modulação."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "modulacao_5",
+      "categoria": "em_branco",
+      "texto": "",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Em branco."
+      },
+      "classificacao": "incorreta",
+      "motivos": [
+        "resposta em branco"
+      ],
+      "rodadas": []
+    },
+    {
+      "id": "modem_codec_1",
+      "categoria": "correta",
+      "texto": "O modem pega o sinal digital do computador e modula numa portadora analógica para passar pela linha telefônica, e no outro lado demodula de volta. Já o codec faz o contrário, digitaliza um sinal analógico como a voz usando PCM (amostra, quantiza e codifica) e depois reconstrói. Modem: internet discada/ADSL. Codec: telefonia digital e VoIP.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Diferença e usos completos."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "pega o sinal digital do computador e modula numa portadora analógica",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o modem converte digital em analógico."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "digitaliza um sinal analógico como a voz usando PCM (amostra, quantiza e codifica)",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o codec converte analógico em digital."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "internet discada/ADSL",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do modem."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "telefonia digital e VoIP",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do codec."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O modem pega o sinal digital do computador e modula numa portadora analógica ... e no outro lado demodula de volta",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o MODEM converte digital em analógico e demodula na recepção."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "codec ... digitaliza um sinal analógico como a voz usando PCM (amostra, quantiza e codifica)",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o CODEC converte analógico em digital."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Modem: internet discada/ADSL",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do MODEM."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Codec: telefonia digital e VoIP",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do CODEC."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "modem_codec_2",
+      "categoria": "correta",
+      "texto": "MODEM = digital → analógico → digital, usado quando o computador precisa mandar dados por uma linha que só aceita sinal analógico. CODEC = analógico → digital → analógico, usado pra transmitir voz numa central telefônica digital.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Diferença e usos, de forma curta."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "MODEM = digital → analógico → digital",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma a conversão digital‑para‑analógico do modem."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "CODEC = analógico → digital → analógico",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma a conversão analógico‑para‑digital do codec."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "usado quando o computador precisa mandar dados por uma linha que só aceita sinal analógico",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do modem para transmissão de dados por linha analógica."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "usado pra transmitir voz numa central telefônica digital",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do codec para transmissão de voz em telefonia digital."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "MODEM = digital → analógico → digital",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o MODEM converte digital em analógico"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "CODEC = analógico → digital → analógico",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o CODEC converte analógico em digital"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "usado quando o computador precisa mandar dados por uma linha que só aceita sinal analógico",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do MODEM"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "usado pra transmitir voz numa central telefônica digital",
+            "evidencia_recusada": "",
+            "justificativa": "Cita uso típico do CODEC"
+          }
+        ]
+      ]
+    }
+  ],
+  "contagem": {
+    "chamadas": 19,
+    "esperas_429": 7
+  }
+}
