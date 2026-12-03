@@ -26,9 +26,13 @@ from src.agente_gerador.models import (
 PASTA = Path(__file__).resolve().parents[2] / "avaliacao"
 TESTE = json.loads((PASTA / "correcao_dataset.json").read_text(encoding="utf-8"))
 DEV = json.loads((PASTA / "correcao_dataset_dev.json").read_text(encoding="utf-8"))
+LIMIARES = json.loads((PASTA / "correcao_dataset_limiares.json").read_text(encoding="utf-8"))
 CONJUNTOS = {"teste": TESTE, "dev": DEV}
+# O conjunto de desempate dos limiares só tem respostas corretas, parciais e erradas;
+# entra nos testes de formato e de rótulo, mas não no de categorias exigidas.
+TODOS = {**CONJUNTOS, "limiares": LIMIARES}
 
-QUESTOES = [(nome, q) for nome, ds in CONJUNTOS.items() for q in ds["questoes"]]
+QUESTOES = [(nome, q) for nome, ds in TODOS.items() for q in ds["questoes"]]
 RESPOSTAS = [(nome, q, r) for nome, q in QUESTOES for r in q["respostas"]]
 CATEGORIAS_EXIGIDAS = {
     "correta",
@@ -72,12 +76,15 @@ def test_ids_unicos_nos_dois_conjuntos():
     assert len(ids) == len(set(ids))
 
 
-def test_dev_nao_repete_questao_do_teste():
-    fontes_teste = {(q["fonte"]["lista"], q["fonte"]["questao"]) for q in TESTE["questoes"]}
-    fontes_dev = {(q["fonte"]["lista"], q["fonte"]["questao"]) for q in DEV["questoes"]}
-    assert not fontes_teste & fontes_dev
-    enunciados_teste = {q["enunciado"] for q in TESTE["questoes"]}
-    assert not enunciados_teste & {q["enunciado"] for q in DEV["questoes"]}
+def test_conjuntos_nao_repetem_questoes():
+    vistos_fonte, vistos_enunciado = set(), set()
+    for ds in TODOS.values():
+        fontes = {(q["fonte"]["lista"], q["fonte"]["questao"]) for q in ds["questoes"]}
+        enunciados = {q["enunciado"] for q in ds["questoes"]}
+        assert not fontes & vistos_fonte
+        assert not enunciados & vistos_enunciado
+        vistos_fonte |= fontes
+        vistos_enunciado |= enunciados
 
 
 @pytest.mark.parametrize(("nome", "dados"), QUESTOES, ids=[q["id"] for _, q in QUESTOES])
@@ -123,9 +130,9 @@ def test_rotulo_holistico_valido(nome, dados, resposta):
         assert rotulo["holistico"] == "correta", resposta["id"]
 
 
-@pytest.mark.parametrize("nome", CONJUNTOS)
+@pytest.mark.parametrize("nome", TODOS)
 def test_as_quatro_classes_aparecem_no_holistico(nome):
-    classes = {r["rotulo"]["holistico"] for r in _respostas(CONJUNTOS[nome])}
+    classes = {r["rotulo"]["holistico"] for r in _respostas(TODOS[nome])}
     assert classes == set(get_args(Classificacao))
 
 

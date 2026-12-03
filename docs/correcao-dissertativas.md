@@ -280,6 +280,52 @@ de uma regra: tem crédito > 0 **e** algum critério "errado". Nos dados atuais
 isso pegaria 2 das 5 (`modem_codec_4`, `falhas_desempenho_3`). Exige rótulos
 novos por critério e uma rodada do juiz para medir.
 
+## Desempate entre limiares (03/12)
+
+Candidatos: **0,15 / 0,30 / 0,80** (em uso), **0,20 / 0,40 / 0,80** e
+**0,20 / 0,35 / 0,80**.
+
+### Por que os conjuntos antigos não decidem
+
+[Certeza] Os três trios só dão classes diferentes quando a nota cai em
+[0,15; 0,20) ou em [0,30; 0,40). Com pesos que somam 6 a 8, poucas combinações
+de vereditos caem aí: nas 72 respostas de dev e teste, **só 1** (`chave_simetrica_publica_4`).
+Nenhum volume de respostas "naturais" resolve isso; é preciso respostas que caiam
+nessas notas.
+
+### O que foi feito
+
+1. **Conjunto de desempate** (`avaliacao/correcao_dataset_limiares.json`): 6
+   questões novas das listas do Canvas (CIDR; DNS e NAT; ALOHA × Token Bus;
+   assinatura digital; algoritmos de chave pública e de chave secreta), 43
+   respostas concentradas nas notas intermediárias, 7 delas escritas para cair
+   nas faixas de discordância. Rótulo holístico escrito antes dos vereditos.
+2. **`scripts/comparar_limiares.py`**: mede os trios em todos os conjuntos, lista
+   as respostas em que discordam e faz o teste do sinal entre cada par. Aceita os
+   vereditos do juiz (`--juiz checkpoint.json`) no lugar dos humanos.
+3. **Rotulagem cega** (`avaliacao/rotulagem_cega.csv`): as 115 respostas
+   embaralhadas, com código opaco no lugar do id e sem nota, critérios ou
+   rótulo. Preenchida por outra pessoa, `--importar-rotulagem` grava
+   `rotulo.holistico_2` e o relatório passa a mostrar a concordância entre os
+   rotuladores.
+
+### Resultado com os vereditos humanos (`avaliacao/comparacao_limiares.md`)
+
+| Conjunto | 0,15 / 0,30 / 0,80 | 0,20 / 0,40 / 0,80 | 0,20 / 0,35 / 0,80 |
+|---|---|---|---|
+| todos (115) | 91 | **96** | 92 |
+| dev (32) | 28 | 28 | 28 |
+| teste (40) | 37 | 38 | 38 |
+| desempate (43) | 26 | **30** | 26 |
+
+- Nas 9 respostas em que discordam, 0,20 / 0,40 / 0,80 ganha de 0,15 / 0,30 /
+  0,80 por 7 a 2 (**p = 0,18**) e de 0,20 / 0,35 / 0,80 por 5 a 1 (p = 0,22).
+  **Não é significativo.**
+- [Certeza] Quase toda a vantagem vem de respostas com nota 0,36 que **eu**
+  escrevi para o desempate e **eu** rotulei como parcialmente incorreta. O
+  resultado mede o meu critério de rotulagem tanto quanto os limiares. Por isso
+  a troca fica pendente da rotulagem cega por outra pessoa.
+
 ## Como rodar
 
 ```bash
@@ -300,6 +346,22 @@ python scripts/avaliar_correcao.py --modelo openai/gpt-oss-20b --dataset avaliac
 
 ```bash
 python scripts/calibrar_limiares.py --saida avaliacao/calibracao_limiares.md
+```
+
+```bash
+python scripts/comparar_limiares.py --saida avaliacao/comparacao_limiares.md
+```
+
+```bash
+python scripts/comparar_limiares.py --importar-rotulagem avaliacao/rotulagem_cega.csv
+```
+
+```bash
+python scripts/comparar_limiares.py --rotulo holistico_2 --saida avaliacao/comparacao_limiares_rotulador2.md
+```
+
+```bash
+python scripts/comparar_limiares.py --juiz avaliacao/limiares_20b.json --datasets avaliacao/correcao_dataset_limiares.json
 ```
 
 Com `--checkpoint`, rodar de novo o mesmo comando retoma de onde parou.
