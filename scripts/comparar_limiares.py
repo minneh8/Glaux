@@ -228,10 +228,15 @@ def exportar_rotulagem(caminhos: list[Path], destino: Path, semente: int = 7) ->
 
 
 def importar_rotulagem(origem: Path, caminhos: list[Path]) -> int:
-    with origem.open(encoding="utf-8-sig", newline="") as f:
-        corpo = [linha for linha in f if not linha.startswith("#")]
+    bruto = origem.read_bytes()
+    try:
+        texto = bruto.decode("utf-8-sig")
+    except UnicodeDecodeError:  # o Excel em português costuma salvar em cp1252
+        texto = bruto.decode("cp1252")
+    corpo = [linha for linha in texto.splitlines() if not linha.lstrip('"').startswith("#")]
+    separador = ";" if ";" in (corpo[0] if corpo else ";") else ","
     classes = {}
-    for linha in csv.DictReader(corpo, delimiter=";"):
+    for linha in csv.DictReader(corpo, delimiter=separador):
         valor = (linha.get("classe") or "").strip().lower().replace(" ", "_")
         if not valor:
             continue

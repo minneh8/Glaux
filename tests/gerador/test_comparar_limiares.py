@@ -125,3 +125,13 @@ def test_relatorio_roda_nos_conjuntos_reais(cmp):
     casos = cmp.carregar(cmp.DATASETS, "holistico", None)
     texto = cmp.relatorio(casos, cmp.TRIOS, "holistico", "humanos")
     assert "Respostas em que os trios discordam" in texto
+
+
+def test_importar_planilha_salva_pelo_excel_em_cp1252(cmp, tmp_path):
+    ds = _conjunto(tmp_path)
+    planilha = tmp_path / "excel.csv"
+    cmp.exportar_rotulagem([ds], planilha)
+    texto = planilha.read_text(encoding="utf-8-sig")
+    texto = texto.replace("texto 1;", "texto 1;incorreta").replace("texto 2;", "texto 2;incorreta")
+    planilha.write_bytes(texto.replace("\n", "\r\n").encode("cp1252"))
+    assert cmp.importar_rotulagem(planilha, [ds]) == 2
