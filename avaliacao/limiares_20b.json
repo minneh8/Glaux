@@ -312,6 +312,131 @@
         "as rodadas do corretor discordaram em algum critério"
       ],
       "segundos": 27.067788790000122
+    },
+    {
+      "id": "dns_nat_7",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.43,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "parcial",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 41.10999163199995
+    },
+    {
+      "id": "aloha_token_bus_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 24.16492615099969
+    },
+    {
+      "id": "aloha_token_bus_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.71,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 39.406580291999944
+    },
+    {
+      "id": "aloha_token_bus_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.14,
+      "crit_humano": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 33.9699730010002
+    },
+    {
+      "id": "aloha_token_bus_4",
+      "categoria": "parcial",
+      "humano": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.29,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 31.74752696099995
     }
   ],
   "detalhes": [
@@ -1330,10 +1455,435 @@
           }
         ]
       ]
+    },
+    {
+      "id": "dns_nat_7",
+      "categoria": "parcial",
+      "texto": "O DNS resolve o nome do site para o endereço IP. No IPv6 acho que ainda é usado.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente",
+          "parcial",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só o DNS; o NAT fica de fora e o IPv6 é vago."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS resolve o nome do site para o endereço IP.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que DNS traduz nomes em IPs."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona NAT."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona economia de endereços."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No IPv6 acho que ainda é usado.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que DNS continua útil no IPv6."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona NAT no IPv6."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O DNS resolve o nome do site para o endereço IP",
+            "evidencia_recusada": "",
+            "justificativa": "afirma corretamente a função do DNS"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não menciona NAT"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não menciona economia de endereços IPv4"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "No IPv6 acho que ainda é usado",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que DNS continua útil no IPv6"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não menciona a desnecessidade do NAT no IPv6"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "aloha_token_bus_1",
+      "categoria": "correta",
+      "texto": "Semelhança: os dois organizam o acesso de várias estações ao mesmo meio. Diferenças: no ALOHA cada estação transmite quando quer, então há colisões, e com tráfego alto ele fica muito ineficiente, apesar de ser simples e barato; no Token Bus só transmite quem está com o bastão, que passa de estação em estação, então não há colisão e a eficiência continua alta.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Semelhança e diferenças principais."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "os dois organizam o acesso de várias estações ao mesmo meio",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que ambos controlam o acesso ao meio compartilhado."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no ALOHA cada estação transmite quando quer, então há colisões",
+            "evidencia_recusada": "",
+            "justificativa": "indica que ALOHA é baseado em contenção e pode haver colisões."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no Token Bus só transmite quem está com o bastão",
+            "evidencia_recusada": "",
+            "justificativa": "menciona que apenas a estação com o bastão transmite."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "com tráfego alto ele fica muito ineficiente",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que ALOHA perde eficiência com tráfego alto."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "não há colisão",
+            "evidencia_recusada": "",
+            "justificativa": "declara que Token Bus não tem colisões."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "os dois organizam o acesso de várias estações ao mesmo meio",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que ambos controlam acesso ao meio compartilhado"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no ALOHA cada estação transmite quando quer, então há colisões",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que ALOHA é baseado em contenção"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no Token Bus só transmite quem está com o bastão",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que apenas a estação com bastão transmite"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "com tráfego alto ele fica muito ineficiente",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que a eficiência cai com tráfego alto"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "não há colisão",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que não há colisões"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "aloha_token_bus_2",
+      "categoria": "parcial",
+      "texto": "Semelhança: os dois são protocolos de acesso ao meio. Diferença: no ALOHA as estações disputam o meio e há colisões; no Token Bus quem transmite é quem está com o token.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Semelhança e a diferença central; faltam detalhes de desempenho."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "os dois são protocolos de acesso ao meio",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ambos controlam acesso ao meio."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no ALOHA as estações disputam o meio e há colisões",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona disputa e colisões, indicando contenção."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no Token Bus quem transmite é quem está com o token",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que apenas quem tem token transmite."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eficiência com tráfego alto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona ausência de colisões."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "os dois são protocolos de acesso ao meio",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ambos controlam acesso ao meio"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no ALOHA as estações disputam o meio e há colisões",
+            "evidencia_recusada": "",
+            "justificativa": "Descreve contenção e colisões"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "no Token Bus quem transmite é quem está com o token",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que apenas o portador do token transmite"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre eficiência"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona colisões"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "aloha_token_bus_3",
+      "categoria": "parcial",
+      "texto": "O ALOHA tem colisões e funciona mal quando o tráfego é alto. O Token Bus é melhor.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "atendido",
+          "ausente",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só o lado do ALOHA; do Token Bus não diz nada técnico."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona controle de acesso a meio compartilhado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma explicitamente que ALOHA é baseado em contenção."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona token ou bastão."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O ALOHA tem colisões e funciona mal quando o tráfego é alto",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma perda de eficiência com tráfego alto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona ausência de colisões."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona controle de acesso a meio compartilhado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que ALOHA é baseado em contenção."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona token ou bastão."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O ALOHA tem colisões e funciona mal quando o tráfego é alto",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ALOHA perde eficiência com tráfego alto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona colisões ou ausência delas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "aloha_token_bus_4",
+      "categoria": "parcial",
+      "texto": "No Token Bus as estações passam um bastão entre si e só transmite quem está com ele.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só o Token Bus; não compara com o ALOHA."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona controle de acesso compartilhado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona ALOHA nem contenção."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "só transmite quem está com ele",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que apenas a estação com o bastão transmite."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eficiência do ALOHA."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona colisões no Token Bus."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona ambos protocolos."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona ALOHA."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "só transmite quem está com ele",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que apenas a estação com o bastão transmite."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona eficiência."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona colisões."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 46,
-    "esperas_429": 20
+    "chamadas": 64,
+    "esperas_429": 28
   }
 }
