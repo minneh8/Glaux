@@ -70,5 +70,3221 @@
         }
       ]
     ]
+  },
+  {
+    "id": "cidr_2",
+    "categoria": "parcial",
+    "texto": "CIDR é o roteamento sem classes: em vez de classe A, B ou C, o endereço vem com uma barra, tipo 192.168.0.0/22.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "Diz o que é, sem dizer para que serve."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "em vez de classe A, B ou C",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona que CIDR elimina as classes A, B e C."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o endereço vem com uma barra, tipo 192.168.0.0/22",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona prefixo /x."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona redução de desperdício."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "em vez de classe A, B ou C",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que CIDR elimina classes fixas."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o endereço vem com uma barra, tipo 192.168.0.0/22",
+          "evidencia_recusada": "",
+          "justificativa": "Indica prefixo de tamanho variável."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre redução de desperdício de endereços."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "cidr_3",
+    "categoria": "parcial",
+    "texto": "É uma forma de economizar endereços IP, distribuindo blocos do tamanho que cada rede precisa.",
+    "rotulo": {
+      "criterios": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só a finalidade; não diz que acaba com as classes nem como o bloco é indicado."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação de classes."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona prefixo de tamanho variável."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "economizar endereços IP, distribuindo blocos do tamanho que cada rede precisa",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona economia de endereços, indicando redução de desperdício."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação das classes."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre prefixo de rede."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "economizar endereços IP, distribuindo blocos do tamanho que cada rede precisa",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma redução de desperdício."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "cidr_4",
+    "categoria": "parcial",
+    "texto": "O CIDR usa a notação com barra, como /24, que indica quantos bits do endereço são da rede.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só a notação; não diz que elimina as classes nem para que serve."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação das classes"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O CIDR usa a notação com barra, como /24, que indica quantos bits do endereço são da rede.",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona prefixo de rede com barra"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona desperdício de endereços"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas"
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação das classes fixas."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O CIDR usa a notação com barra, como /24, que indica quantos bits do endereço são da rede.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a parte de rede é indicada por prefixo de tamanho variável."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona redução de desperdício de endereços."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "cidr_5",
+    "categoria": "parcial",
+    "texto": "O CIDR diminui o tamanho das tabelas de roteamento porque junta várias redes numa rota só.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Um ganho certo; o que o CIDR é fica de fora."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação de classes."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não descreve prefixo de rede."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre desperdício de endereços."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O CIDR diminui o tamanho das tabelas de roteamento porque junta várias redes numa rota só.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma agregação de rotas."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação de classes"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona prefixo de rede"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona desperdício de endereços"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "junta várias redes numa rota só",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona agregação de rotas"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "cidr_6",
+    "categoria": "plausivel_errada",
+    "texto": "CIDR é o protocolo que distribui endereços IP automaticamente para os computadores quando eles entram na rede.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "incorreta",
+      "justificativa_holistico": "Confunde com o DHCP."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a eliminação das classes fixas."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre prefixo de tamanho variável."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica redução do desperdício de endereços."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação das classes fixas."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona prefixo de rede variável."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona redução de desperdício de endereços."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "cidr_7",
+    "categoria": "parcial",
+    "texto": "No CIDR o endereço é escrito com /x, onde x é o tamanho da parte de rede. Isso ajuda os roteadores.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "parcial"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só a notação e um ganho vago; não diz que elimina as classes."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação das classes."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o endereço é escrito com /x, onde x é o tamanho da parte de rede",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a parte de rede é indicada por um prefixo de tamanho variável."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona redução de desperdício de endereços."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eliminação das classes fixas."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No CIDR o endereço é escrito com /x, onde x é o tamanho da parte de rede.",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona prefixo /x indicando tamanho da parte de rede."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona redução de desperdício de endereços."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona agregação de rotas."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "dns_nat_1",
+    "categoria": "correta",
+    "texto": "O DNS transforma nomes, como www.exemplo.com, no endereço IP do servidor, para ninguém precisar decorar números. O NAT deixa a rede interna usar endereços privados e troca esses endereços pelo IP público do roteador na saída, então muitas máquinas usam um único endereço e o IPv4 dura mais. No IPv6 o DNS continua indispensável, até mais, porque os endereços são enormes; o NAT deixa de ser necessário, porque sobra endereço para todo dispositivo.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "classificacao": "correta",
+      "holistico": "correta",
+      "justificativa_holistico": "As duas utilidades e o IPv6."
+    },
+    "classificacao": "correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS transforma nomes, como www.exemplo.com, no endereço IP do servidor",
+          "evidencia_recusada": "",
+          "justificativa": "Diz que DNS traduz nomes em IP"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O NAT deixa a rede interna usar endereços privados e troca esses endereços pelo IP público do roteador na saída",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona NAT traduzindo privados para público"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "muitas máquinas usam um único endereço e o IPv4 dura mais",
+          "evidencia_recusada": "",
+          "justificativa": "Indica economia de endereços IPv4"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No IPv6 o DNS continua indispensável",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que DNS continua útil"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o NAT deixa de ser necessário, porque sobra endereço para todo dispositivo",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que NAT não é necessário no IPv6"
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS transforma nomes, como www.exemplo.com, no endereço IP do servidor",
+          "evidencia_recusada": "",
+          "justificativa": "explica que DNS traduz nomes em endereços IP"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o NAT deixa a rede interna usar endereços privados e troca esses endereços pelo IP público",
+          "evidencia_recusada": "",
+          "justificativa": "descreve a tradução de endereços privados para público"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "muitas máquinas usam um único endereço e o IPv4 dura mais",
+          "evidencia_recusada": "",
+          "justificativa": "menciona economia de endereços IPv4 pelo NAT"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No IPv6 o DNS continua indispensável, até mais",
+          "evidencia_recusada": "",
+          "justificativa": "indica que DNS permanece útil no IPv6"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o NAT deixa de ser necessário, porque sobra endereço para todo dispositivo",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que NAT não é mais necessário no IPv6"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "dns_nat_2",
+    "categoria": "parcial",
+    "texto": "O DNS converte nomes como google.com em endereço IP. O NAT permite usar IP privado dentro da rede e sair para a Internet com um IP público.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "As duas utilidades certas; não responde sobre o IPv6."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS converte nomes como google.com em endereço IP",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona que DNS traduz nomes em IPs."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O NAT permite usar IP privado dentro da rede e sair para a Internet com um IP público",
+          "evidencia_recusada": "",
+          "justificativa": "Descreve tradução de IP privado para público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona economia de endereços IPv4."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona NAT no IPv6."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS converte nomes como google.com em endereço IP.",
+          "evidencia_recusada": "",
+          "justificativa": "Diz que o DNS traduz nomes em endereços IP."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O NAT permite usar IP privado dentro da rede e sair para a Internet com um IP público.",
+          "evidencia_recusada": "",
+          "justificativa": "Diz que o NAT traduz endereços privados para um endereço público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona economia de endereços IPv4."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona o DNS no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona NAT no IPv6."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "dns_nat_3",
+    "categoria": "parcial",
+    "texto": "O DNS serve para achar o IP de um site pelo nome. No IPv6 o NAT não é mais necessário, porque tem endereço para todo mundo.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "DNS certo e NAT no IPv6 certo; falta dizer para que serve o NAT."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS serve para achar o IP de um site pelo nome.",
+          "evidencia_recusada": "",
+          "justificativa": "Diz que o DNS traduz nomes em endereços IP."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a tradução de endereços privados para público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona economia de endereços IPv4."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona utilidade do DNS no IPv6."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No IPv6 o NAT não é mais necessário, porque tem endereço para todo mundo.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que NAT deixa de ser necessário no IPv6 por endereços suficientes."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS serve para achar o IP de um site pelo nome.",
+          "evidencia_recusada": "",
+          "justificativa": "Diz que DNS resolve nomes em IPs."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a tradução de endereços privados para público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona economia de endereços IPv4."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona utilidade do DNS no IPv6."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No IPv6 o NAT não é mais necessário, porque tem endereço para todo mundo.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que NAT não é necessário no IPv6 devido à abundância de endereços."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "dns_nat_4",
+    "categoria": "parcial",
+    "texto": "O NAT economiza endereços IPv4. Já o DNS não vai ser mais preciso no IPv6.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Um acerto sobre o NAT; erra o DNS no IPv6 e não explica o DNS."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona tradução de nomes para IP."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não descreve a tradução de endereços privados para público."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O NAT economiza endereços IPv4",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que NAT economiza endereços IPv4."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma que DNS continua útil no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que NAT deixa de ser necessário no IPv6."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que DNS traduz nomes em endereços IP."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a tradução de endereços privados para público."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O NAT economiza endereços IPv4.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que NAT economiza endereços IPv4."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma que DNS continua útil no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que NAT deixa de ser necessário no IPv6."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "dns_nat_5",
+    "categoria": "parcial",
+    "texto": "DNS é o serviço de nomes e NAT é a tradução de endereços. Os dois continuam sendo usados no IPv6.",
+    "rotulo": {
+      "criterios": [
+        "parcial",
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Utilidades vagas e erra o NAT no IPv6."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona explicitamente a tradução de nomes para IP."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não especifica tradução de endereços privados para público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre economia de endereços IPv4."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Os dois continuam sendo usados no IPv6.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que DNS continua em uso no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica que NAT deixa de ser necessário no IPv6."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a tradução de nomes para IPs."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não especifica tradução de endereços privados para público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre economia de endereços IPv4."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Os dois continuam sendo usados no IPv6.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que DNS continua útil no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que NAT continua usado, contradiz a necessidade de NAT no IPv6."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "dns_nat_6",
+    "categoria": "plausivel_errada",
+    "texto": "O DNS distribui endereços IP automaticamente e o NAT é o firewall que bloqueia ataques vindos de fora. No IPv6 os dois são obrigatórios.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "incorreta",
+      "justificativa_holistico": "Confunde DNS com DHCP e NAT com firewall."
+    },
+    "classificacao": "incorreta",
+    "motivos": [
+      "as rodadas do corretor discordaram em algum critério"
+    ],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirmação incorreta sobre a função do DNS."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não descreve a tradução de endereços privados para público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona economia de endereços IPv4."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No IPv6 os dois são obrigatórios",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que DNS continua necessário no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que NAT permanece necessário, contradiz o critério."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não diz que o DNS traduz nomes em endereços IP."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não descreve a tradução de endereços privados para público."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não diz que o NAT economiza endereços IPv4."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma que o DNS continua útil no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que o NAT deixa de ser necessário no IPv6."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "dns_nat_7",
+    "categoria": "parcial",
+    "texto": "O DNS resolve o nome do site para o endereço IP. No IPv6 acho que ainda é usado.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "parcial",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só o DNS; o NAT fica de fora e o IPv6 é vago."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS resolve o nome do site para o endereço IP.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que DNS traduz nomes em IPs."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona NAT."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona economia de endereços."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No IPv6 acho que ainda é usado.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que DNS continua útil no IPv6."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona NAT no IPv6."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O DNS resolve o nome do site para o endereço IP",
+          "evidencia_recusada": "",
+          "justificativa": "afirma corretamente a função do DNS"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não menciona NAT"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não menciona economia de endereços IPv4"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No IPv6 acho que ainda é usado",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que DNS continua útil no IPv6"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não menciona a desnecessidade do NAT no IPv6"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "aloha_token_bus_1",
+    "categoria": "correta",
+    "texto": "Semelhança: os dois organizam o acesso de várias estações ao mesmo meio. Diferenças: no ALOHA cada estação transmite quando quer, então há colisões, e com tráfego alto ele fica muito ineficiente, apesar de ser simples e barato; no Token Bus só transmite quem está com o bastão, que passa de estação em estação, então não há colisão e a eficiência continua alta.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "classificacao": "correta",
+      "holistico": "correta",
+      "justificativa_holistico": "Semelhança e diferenças principais."
+    },
+    "classificacao": "correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "os dois organizam o acesso de várias estações ao mesmo meio",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que ambos controlam o acesso ao meio compartilhado."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no ALOHA cada estação transmite quando quer, então há colisões",
+          "evidencia_recusada": "",
+          "justificativa": "indica que ALOHA é baseado em contenção e pode haver colisões."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no Token Bus só transmite quem está com o bastão",
+          "evidencia_recusada": "",
+          "justificativa": "menciona que apenas a estação com o bastão transmite."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "com tráfego alto ele fica muito ineficiente",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que ALOHA perde eficiência com tráfego alto."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "não há colisão",
+          "evidencia_recusada": "",
+          "justificativa": "declara que Token Bus não tem colisões."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "os dois organizam o acesso de várias estações ao mesmo meio",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que ambos controlam acesso ao meio compartilhado"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no ALOHA cada estação transmite quando quer, então há colisões",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que ALOHA é baseado em contenção"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no Token Bus só transmite quem está com o bastão",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que apenas a estação com bastão transmite"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "com tráfego alto ele fica muito ineficiente",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que a eficiência cai com tráfego alto"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "não há colisão",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que não há colisões"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "aloha_token_bus_2",
+    "categoria": "parcial",
+    "texto": "Semelhança: os dois são protocolos de acesso ao meio. Diferença: no ALOHA as estações disputam o meio e há colisões; no Token Bus quem transmite é quem está com o token.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "correta",
+      "justificativa_holistico": "Semelhança e a diferença central; faltam detalhes de desempenho."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "os dois são protocolos de acesso ao meio",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ambos controlam acesso ao meio."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no ALOHA as estações disputam o meio e há colisões",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona disputa e colisões, indicando contenção."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no Token Bus quem transmite é quem está com o token",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que apenas quem tem token transmite."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eficiência com tráfego alto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona ausência de colisões."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "os dois são protocolos de acesso ao meio",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ambos controlam acesso ao meio"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no ALOHA as estações disputam o meio e há colisões",
+          "evidencia_recusada": "",
+          "justificativa": "Descreve contenção e colisões"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no Token Bus quem transmite é quem está com o token",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que apenas o portador do token transmite"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre eficiência"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona colisões"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "aloha_token_bus_3",
+    "categoria": "parcial",
+    "texto": "O ALOHA tem colisões e funciona mal quando o tráfego é alto. O Token Bus é melhor.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só o lado do ALOHA; do Token Bus não diz nada técnico."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona controle de acesso a meio compartilhado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma explicitamente que ALOHA é baseado em contenção."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona token ou bastão."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O ALOHA tem colisões e funciona mal quando o tráfego é alto",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma perda de eficiência com tráfego alto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona ausência de colisões."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona controle de acesso a meio compartilhado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma que ALOHA é baseado em contenção."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona token ou bastão."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O ALOHA tem colisões e funciona mal quando o tráfego é alto",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ALOHA perde eficiência com tráfego alto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona colisões ou ausência delas."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "aloha_token_bus_4",
+    "categoria": "parcial",
+    "texto": "No Token Bus as estações passam um bastão entre si e só transmite quem está com ele.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só o Token Bus; não compara com o ALOHA."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona controle de acesso compartilhado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona ALOHA nem contenção."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "só transmite quem está com ele",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que apenas a estação com o bastão transmite."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eficiência do ALOHA."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona colisões no Token Bus."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona ambos protocolos."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona ALOHA."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "só transmite quem está com ele",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que apenas a estação com o bastão transmite."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eficiência."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona colisões."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "aloha_token_bus_5",
+    "categoria": "parcial",
+    "texto": "Os dois servem para várias estações dividirem o mesmo meio. O ALOHA é mais simples.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "A semelhança certa; nenhuma diferença relevante."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Os dois servem para várias estações dividirem o mesmo meio.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ambos controlam acesso a meio compartilhado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona contenção ou colisões."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona token ou bastão."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre eficiência com tráfego alto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona colisões."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Os dois servem para várias estações dividirem o mesmo meio.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ambos permitem múltiplas estações compartilharem o meio."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona contenção ou colisões."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona token ou bastão."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre eficiência com tráfego alto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona colisões."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "aloha_token_bus_6",
+    "categoria": "plausivel_errada",
+    "texto": "O ALOHA usa um token para evitar colisões, enquanto o Token Bus é baseado em contenção, como a Ethernet.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "incorreta",
+      "justificativa_holistico": "Troca os dois protocolos."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona controle de acesso a meio compartilhado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma erroneamente que ALOHA usa token."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que Token Bus usa contenção, não token."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre eficiência com tráfego alto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que Token Bus tem contenção, implicando colisões."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que ambos controlam acesso a meio compartilhado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ALOHA usa token, não contenção."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona bastão ou token no Token Bus."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre eficiência com tráfego alto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma que Token Bus não tem colisões."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "aloha_token_bus_7",
+    "categoria": "parcial",
+    "texto": "No ALOHA as estações disputam o canal e podem colidir; no Token Bus isso quase não acontece.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente",
+        "parcial"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só o ALOHA bem explicado; do Token Bus não diz como funciona."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [
+      "as rodadas do corretor discordaram em algum critério"
+    ],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona controle de acesso a meio compartilhado."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No ALOHA as estações disputam o canal e podem colidir",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma disputa de canal e colisões, indicando contenção."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona bastão ou controle por token."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre eficiência com tráfego alto."
+        },
+        {
+          "veredito": "parcial",
+          "evidencia": "no Token Bus isso quase não acontece",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma quase ausência de colisões, mas não afirma explicitamente ausência total."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "No ALOHA as estações disputam o canal",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que ambos protocolos lidam com acesso a um canal compartilhado."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "No ALOHA as estações disputam o canal",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona competição e colisões, indicando contenção."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica que só a estação com o bastão transmite."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona eficiência com tráfego alto."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "no Token Bus isso quase não acontece.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que colisões quase não ocorrem no Token Bus."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "assinatura_assimetrica_1",
+    "categoria": "correta",
+    "texto": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele. Se a assinatura confere, a mensagem veio dele e não foi alterada, e ele também não pode negar que enviou.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "classificacao": "correta",
+      "holistico": "correta",
+      "justificativa_holistico": "Motivo, mecanismo e garantias."
+    },
+    "classificacao": "correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "a mensagem veio dele",
+          "evidencia_recusada": "",
+          "justificativa": "afirma autenticidade"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "ele assina com ela",
+          "evidencia_recusada": "",
+          "justificativa": "menciona chave privada"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "qualquer um confere com a chave pública dele",
+          "evidencia_recusada": "",
+          "justificativa": "menciona verificação pública"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "não foi alterada, e ele também não pode negar que enviou",
+          "evidencia_recusada": "",
+          "justificativa": "cita integridade e não repúdio"
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele.",
+          "evidencia_recusada": "",
+          "justificativa": "Comprova que a assinatura comprova quem enviou a mensagem."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele.",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que o remetente assina com sua chave privada."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a assinatura é conferida com a chave pública."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Se a assinatura confere, a mensagem veio dele e não foi alterada, e ele também não pode negar que enviou.",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona integridade e não repúdio."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "assinatura_assimetrica_2",
+    "categoria": "parcial",
+    "texto": "Para garantir que a mensagem veio mesmo de quem diz ter enviado.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "O porquê certo, sem o mecanismo."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Para garantir que a mensagem veio mesmo de quem diz ter enviado.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma autenticidade."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona chave pública."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona integridade ou não repúdio."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Para garantir que a mensagem veio mesmo de quem diz ter enviado.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a assinatura comprova quem enviou a mensagem."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que o remetente assina com a própria chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica que a assinatura é conferida com a chave pública do remetente."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não cita integridade nem não repúdio como garantias adicionais."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "assinatura_assimetrica_3",
+    "categoria": "parcial",
+    "texto": "O remetente cifra com a sua chave privada e o destinatário decifra com a chave pública do remetente.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "atendido",
+        "atendido",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Descreve o como; não diz por que se usa."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona autenticidade nem autoria."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica assinatura com chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não descreve verificação com chave pública."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não cita integridade nem não repúdio."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não comprova quem enviou a mensagem."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Só menciona cifra com chave privada, não assinatura."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre verificação da assinatura com a chave pública."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona integridade nem não repúdio."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "assinatura_assimetrica_4",
+    "categoria": "parcial",
+    "texto": "Para garantir o não repúdio.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Uma garantia certa, sem a autenticidade nem o mecanismo."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona autenticidade."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona assinatura com chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona verificação com chave pública."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Para garantir o não repúdio",
+          "evidencia_recusada": "",
+          "justificativa": "Cita não repúdio como garantia."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona autenticidade da mensagem."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona assinatura com chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona conferência com chave pública."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Para garantir o não repúdio.",
+          "evidencia_recusada": "",
+          "justificativa": "Cita não repúdio como garantia."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "assinatura_assimetrica_5",
+    "categoria": "parcial",
+    "texto": "A assinatura digital serve para provar quem é o autor da mensagem. Ela é feita com a chave pública do destinatário.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "O porquê certo; o mecanismo está errado."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "provar quem é o autor da mensagem",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que a assinatura comprova quem enviou a mensagem"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "afirma que a assinatura é feita com a chave pública do destinatário, contradiz a descrição"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não menciona conferência com a chave pública do remetente"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não cita integridade nem não repúdio"
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "provar quem é o autor da mensagem",
+          "evidencia_recusada": "",
+          "justificativa": "acorda a ideia de autenticidade"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não menciona assinatura com chave privada do remetente"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não menciona verificação com chave pública do remetente"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "não menciona integridade ou não repúdio"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "assinatura_assimetrica_6",
+    "categoria": "plausivel_errada",
+    "texto": "Usa-se assinatura digital para deixar a mensagem secreta, para que ninguém além do destinatário consiga ler.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "incorreta",
+      "justificativa_holistico": "Confunde assinatura com sigilo."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona autenticidade."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona chave pública."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona integridade ou não repúdio."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não comprova quem enviou a mensagem."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona assinatura com chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre verificação com chave pública."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona integridade nem não repúdio."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "assinatura_assimetrica_7",
+    "categoria": "parcial",
+    "texto": "Serve para dar mais confiança sobre a origem da mensagem; quem recebe confere usando a chave pública de quem mandou.",
+    "rotulo": {
+      "criterios": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "O porquê, vago, e a conferência certa."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Serve para dar mais confiança sobre a origem da mensagem",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a assinatura dá confiança na origem, indicando autenticidade."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a assinatura com chave privada."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "quem recebe confere usando a chave pública de quem mandou",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona verificação com chave pública do remetente."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona integridade ou não repúdio."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "confere usando a chave pública de quem mandou",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a assinatura comprova quem enviou a mensagem."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a assinatura com a chave privada."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "confere usando a chave pública de quem mandou",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a assinatura é conferida com a chave pública do remetente."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona integridade nem não repúdio."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_1",
+    "categoria": "correta",
+    "texto": "Cada pessoa tem duas chaves, uma pública, que todo mundo pode conhecer, e uma privada, que só ela tem. Para mandar uma mensagem secreta para a Beatriz, eu cifro com a chave pública dela, e só a chave privada dela consegue decifrar. Mesmo conhecendo a pública, não dá para descobrir a privada.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "classificacao": "correta",
+      "holistico": "correta",
+      "justificativa_holistico": "Algoritmo completo."
+    },
+    "classificacao": "correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Cada pessoa tem duas chaves, uma pública, que todo mundo pode conhecer, e uma privada, que só ela tem.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que cada participante tem um par de chaves, pública e privada."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "eu cifro com a chave pública dela",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona que o remetente cifra com a chave pública do destinatário."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "só a chave privada dela consegue decifrar",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que apenas a chave privada do destinatário decifra a mensagem."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "não dá para descobrir a privada",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que não se obtém a chave privada a partir da pública."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Cada pessoa tem duas chaves, uma pública, que todo mundo pode conhecer, e uma privada, que só ela tem.",
+          "evidencia_recusada": "",
+          "justificativa": "Cumpre a descrição"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "eu cifro com a chave pública dela",
+          "evidencia_recusada": "",
+          "justificativa": "Cumpre a descrição"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "só a chave privada dela consegue decifrar",
+          "evidencia_recusada": "",
+          "justificativa": "Cumpre a descrição"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Mesmo conhecendo a pública, não dá para descobrir a privada.",
+          "evidencia_recusada": "",
+          "justificativa": "Cumpre a descrição"
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_2",
+    "categoria": "parcial",
+    "texto": "Cada um tem uma chave pública e uma privada. Quem manda cifra com a chave pública de quem vai receber.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "Par de chaves e cifragem certos; não diz quem decifra."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Cada um tem uma chave pública e uma privada.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que cada participante tem um par de chaves."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Quem manda cifra com a chave pública de quem vai receber.",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que o remetente cifra com a chave pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a decifração com a chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que a chave privada não pode ser obtida a partir da pública."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Cada um tem uma chave pública e uma privada",
+          "evidencia_recusada": "",
+          "justificativa": "Declara que cada participante possui um par de chaves."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Quem manda cifra com a chave pública de quem vai receber",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o remetente usa a chave pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre a decodificação pela chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a impossibilidade de derivar a chave privada."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_3",
+    "categoria": "parcial",
+    "texto": "Existe uma chave pública, que todos conhecem, e uma privada, que só o dono conhece. A mensagem é cifrada com uma e decifrada com a outra.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "parcial",
+        "parcial",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Tem o par de chaves, mas não diz com a chave de quem se cifra, que é o central."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Existe uma chave pública, que todos conhecem, e uma privada, que só o dono conhece.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma a existência de um par de chaves."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica que a cifra usa a chave pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que apenas a chave privada decifra."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma que a chave privada não pode ser obtida da pública."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Existe uma chave pública, que todos conhecem, e uma privada, que só o dono conhece.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que cada participante tem um par de chaves, pública e privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não especifica que o remetente cifra com a chave pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica que apenas a chave privada do destinatário decifra."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que a chave privada não pode ser obtida da pública."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_4",
+    "categoria": "parcial",
+    "texto": "Usa o RSA, que é um algoritmo de chave pública.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "incorreta",
+      "justificativa_holistico": "Só cita o nome de um algoritmo."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona par de chaves"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona cifra com chave pública"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona decifração com chave privada"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona impossibilidade de obter chave privada"
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que cada participante tem um par de chaves."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que o remetente cifra com a chave pública."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que apenas a chave privada decifra."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a impossibilidade de derivar a chave privada."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_5",
+    "categoria": "parcial",
+    "texto": "O remetente cifra com a chave privada dele e o destinatário decifra com a chave pública do remetente, e assim a mensagem fica secreta.",
+    "rotulo": {
+      "criterios": [
+        "parcial",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Há o par de chaves, mas descreve a assinatura como se desse sigilo."
+    },
+    "classificacao": "incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que cada participante possui um par de chaves."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o remetente cifra com a chave privada, não com a pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o destinatário decifra com a chave pública do remetente, não com sua própria chave privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a impossibilidade de derivar a chave privada da pública."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que cada participante tem um par de chaves."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Diz que o remetente cifra com a chave privada dele, não com a pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o destinatário decifra com a chave pública do remetente, o que está incorreto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a impossibilidade de derivar a chave privada da pública."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_6",
+    "categoria": "parcial",
+    "texto": "Só a chave privada do destinatário consegue abrir a mensagem, então mesmo que alguém intercepte não consegue ler. E não dá para descobrir a chave privada a partir da pública.",
+    "rotulo": {
+      "criterios": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "atendido"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "Decifragem e segurança certas; não diz quem cifra com o quê."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que cada participante tem um par de chaves."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica que o remetente cifra com a chave pública do destinatário."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Só a chave privada do destinatário consegue abrir a mensagem",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que apenas a chave privada decifra a mensagem."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "E não dá para descobrir a chave privada a partir da pública",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a chave privada não pode ser obtida a partir da pública."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que cada participante tem um par de chaves."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que o remetente cifra com a chave pública do destinatário."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Só a chave privada do destinatário consegue abrir a mensagem",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que apenas a chave privada do destinatário decifra a mensagem."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "E não dá para descobrir a chave privada a partir da pública.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a chave privada não pode ser obtida a partir da pública."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_7",
+    "categoria": "parcial",
+    "texto": "Cada um tem uma chave pública, divulgada, e uma privada, secreta. A privada é difícil de descobrir.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "parcial"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só o par de chaves; não diz como se cifra nem quem decifra."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [
+      "as rodadas do corretor discordaram em algum critério"
+    ],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Cada um tem uma chave pública, divulgada, e uma privada, secreta.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que cada participante tem um par de chaves, pública e privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que o remetente cifra com a chave pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não indica que apenas a chave privada do destinatário decifra a mensagem."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não afirma explicitamente que a chave privada não pode ser obtida a partir da pública."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Cada um tem uma chave pública, divulgada, e uma privada, secreta.",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona par de chaves pública e privada."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que o remetente cifra com a chave pública do destinatário."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que apenas a chave privada do destinatário decifra a mensagem."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "A privada é difícil de descobrir.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a chave privada não pode ser obtida a partir da pública."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_publica_8",
+    "categoria": "parcial",
+    "texto": "A mensagem só é aberta com uma chave privada, que é difícil de adivinhar.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "parcial",
+        "parcial"
+      ],
+      "classificacao": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Algo certo e vago sobre a decifragem; o algoritmo não aparece."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona pares de chaves"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona cifra com chave pública"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "A mensagem só é aberta com uma chave privada",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a mensagem só é aberta com chave privada"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona impossibilidade de obter privada a partir da pública"
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona o par de chaves."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a cifra com a chave pública."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "A mensagem só é aberta com uma chave privada",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que apenas a chave privada abre a mensagem."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a relação entre chaves públicas e privadas."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_secreta_1",
+    "categoria": "correta",
+    "texto": "Transmissor e receptor combinam antes, em segredo, uma mesma chave. O transmissor passa o texto aberto pelo algoritmo com essa chave e manda o texto cifrado; o receptor usa o algoritmo de decriptografia com a mesma chave e recupera o texto original. Exemplos: DES e AES.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "classificacao": "correta",
+      "holistico": "correta",
+      "justificativa_holistico": "Algoritmo completo."
+    },
+    "classificacao": "correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ambos usam a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O transmissor passa o texto aberto pelo algoritmo com essa chave e manda o texto cifrado",
+          "evidencia_recusada": "",
+          "justificativa": "Descreve a transformação do texto aberto em cifrado usando a chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o receptor usa o algoritmo de decriptografia com a mesma chave e recupera o texto original",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona a decriptação com a mesma chave e recuperação do texto original."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave.",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a chave é combinada em segredo antes da comunicação."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que usam a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O transmissor passa o texto aberto pelo algoritmo com essa chave e manda o texto cifrado",
+          "evidencia_recusada": "",
+          "justificativa": "Descreve a transformação usando a chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o receptor usa o algoritmo de decriptografia com a mesma chave e recupera o texto original",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona decriptografia e recuperação do texto original."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a chave é combinada em segredo antes."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_secreta_2",
+    "categoria": "parcial",
+    "texto": "Os dois lados usam a mesma chave: um cifra a mensagem e o outro decifra com ela.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "parcial",
+        "atendido",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "correta",
+      "justificativa_holistico": "Curta e certa."
+    },
+    "classificacao": "correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Os dois lados usam a mesma chave",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ambos usam a mesma chave"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "um cifra a mensagem",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o algoritmo cifra a mensagem usando a chave"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o outro decifra com ela",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o receptor decifra com a mesma chave"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a necessidade de combinar a chave em segredo"
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "Os dois lados usam a mesma chave",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que transmissor e receptor usam a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "um cifra a mensagem",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona que a mensagem é cifrada usando a chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "o outro decifra com ela",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o receptor decifra com a mesma chave."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a necessidade de combinar a chave em segredo."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_secreta_3",
+    "categoria": "parcial",
+    "texto": "A mensagem passa por um algoritmo junto com uma chave e vira um texto cifrado que ninguém entende.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Só a cifragem; não diz que a chave é a mesma dos dois lados."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona transmissor e receptor usando a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "A mensagem passa por um algoritmo junto com uma chave e vira um texto cifrado",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que algoritmo usa chave para cifrar."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona decifração ou receptor."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona segredo ou combinação prévia."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona transmissor e receptor usando a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "passa por um algoritmo junto com uma chave e vira um texto cifrado",
+          "evidencia_recusada": "",
+          "justificativa": "Descreve a transformação de texto aberto em cifrado usando a chave."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona o receptor ou a decifração."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que a chave deve ser combinada em segredo antes."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_secreta_4",
+    "categoria": "parcial",
+    "texto": "A chave tem que ser combinada antes por um canal seguro, e depois é usada para cifrar.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "parcial",
+        "ausente",
+        "atendido"
+      ],
+      "classificacao": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Combinação da chave certa; o funcionamento fica vago."
+    },
+    "classificacao": "parcialmente_incorreta",
+    "motivos": [
+      "as rodadas do corretor discordaram em algum critério"
+    ],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona transmissor e receptor usando a mesma chave."
+        },
+        {
+          "veredito": "parcial",
+          "evidencia": "é usada para cifrar",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona que a chave é usada para cifrar, mas não especifica a transformação de texto aberto em texto cifrado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona decifração ou receptor."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "A chave tem que ser combinada antes por um canal seguro",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona que a chave deve ser combinada em segredo antes."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que transmissor e receptor usam a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "e depois é usada para cifrar",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que a chave é usada para cifrar o texto aberto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona o receptor decifrando com a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "A chave tem que ser combinada antes por um canal seguro",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a chave deve ser combinada em segredo antes."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_secreta_5",
+    "categoria": "parcial",
+    "texto": "O transmissor e o receptor têm a mesma chave secreta, como no AES.",
+    "rotulo": {
+      "criterios": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "justificativa_holistico": "O central certo, sem descrever o processo."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O transmissor e o receptor têm a mesma chave secreta",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona que ambos usam a mesma chave."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona algoritmo ou transformação."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona decriptação ou recuperação."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona segredo da chave."
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "O transmissor e o receptor têm a mesma chave secreta",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que ambos usam a mesma chave, atendendo ao critério."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não fala sobre a transformação do texto aberto em cifrado."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não descreve a decriptação ou recuperação do texto aberto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a necessidade de combinar a chave em segredo."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_secreta_6",
+    "categoria": "plausivel_errada",
+    "texto": "O transmissor cifra com a chave pública do receptor e o receptor decifra com a sua chave privada.",
+    "rotulo": {
+      "criterios": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "classificacao": "incorreta",
+      "holistico": "incorreta",
+      "justificativa_holistico": "Descreve a criptografia de chave pública."
+    },
+    "classificacao": "incorreta",
+    "motivos": [
+      "as rodadas do corretor discordaram em algum critério"
+    ],
+    "rodadas": [
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "O aluno descreve criptografia assimétrica, não a mesma chave."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "A resposta menciona chave pública, não a mesma chave usada em criptografia simétrica."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "O deciframento usa chave privada, não a mesma chave."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não há menção de segredo prévio da chave."
+        }
+      ],
+      [
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "O aluno descreve uso de chave pública e privada, não a mesma chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "O transmissor cifra com a chave pública do receptor",
+          "evidencia_recusada": "",
+          "justificativa": "Menciona algoritmo transformando texto aberto em cifrado usando chave."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Receptor decifra com chave privada, não a mesma chave usada pelo transmissor."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona combinação secreta da chave antes do uso."
+        }
+      ]
+    ]
+  },
+  {
+    "id": "algoritmo_chave_secreta_7",
+    "categoria": "parcial",
+    "texto": "A chave é parecida dos dois lados, e quem recebe decifra com ela para ler a mensagem original.",
+    "rotulo": {
+      "criterios": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "classificacao": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "justificativa_holistico": "Diz chave 'parecida', quando é a mesma; a decifragem está certa."
+    },
+    "classificacao": "parcialmente_correta",
+    "motivos": [],
+    "rodadas": [
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "A chave é parecida dos dois lados",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que a mesma chave é usada"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona algoritmo ou transformação"
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "quem recebe decifra com ela para ler a mensagem original",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que o receptor decifra com a mesma chave"
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona segredo ou combinação prévia"
+        }
+      ],
+      [
+        {
+          "veredito": "atendido",
+          "evidencia": "A chave é parecida dos dois lados",
+          "evidencia_recusada": "",
+          "justificativa": "Indica que transmissor e receptor usam a mesma chave."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona a transformação do texto aberto em texto cifrado usando a chave."
+        },
+        {
+          "veredito": "atendido",
+          "evidencia": "quem recebe decifra com ela",
+          "evidencia_recusada": "",
+          "justificativa": "Afirma que o receptor decifra com a mesma chave e recupera o texto aberto."
+        },
+        {
+          "veredito": "ausente",
+          "evidencia": "",
+          "evidencia_recusada": "",
+          "justificativa": "Não menciona que a chave deve ser combinada em segredo antes."
+        }
+      ]
+    ]
   }
 ]

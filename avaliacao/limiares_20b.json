@@ -652,6 +652,380 @@
       "baixa": false,
       "motivos": [],
       "segundos": 27.73129902699975
+    },
+    {
+      "id": "assinatura_assimetrica_7",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.57,
+      "crit_humano": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 10.842434757999854
+    },
+    {
+      "id": "algoritmo_chave_publica_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 39.28460323699983
+    },
+    {
+      "id": "algoritmo_chave_publica_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.62,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 22.3956393149997
+    },
+    {
+      "id": "algoritmo_chave_publica_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.25,
+      "crit_humano": [
+        "atendido",
+        "parcial",
+        "parcial",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 30.810647991000224
+    },
+    {
+      "id": "algoritmo_chave_publica_4",
+      "categoria": "parcial",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 18.662458074999904
+    },
+    {
+      "id": "algoritmo_chave_publica_5",
+      "categoria": "parcial",
+      "humano": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "parcial",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 26.44521204700004
+    },
+    {
+      "id": "algoritmo_chave_publica_6",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.38,
+      "crit_humano": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 6.625774755000293
+    },
+    {
+      "id": "algoritmo_chave_publica_7",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.25,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "parcial"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 27.818062157999975
+    },
+    {
+      "id": "algoritmo_chave_publica_8",
+      "categoria": "parcial",
+      "humano": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.25,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "parcial",
+        "parcial"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 13.165965258000142
+    },
+    {
+      "id": "algoritmo_chave_secreta_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 45.75585047200002
+    },
+    {
+      "id": "algoritmo_chave_secreta_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 0.86,
+      "crit_humano": [
+        "atendido",
+        "parcial",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 28.05487737600015
+    },
+    {
+      "id": "algoritmo_chave_secreta_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.29,
+      "crit_humano": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "atendido",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 28.756911865999882
+    },
+    {
+      "id": "algoritmo_chave_secreta_4",
+      "categoria": "parcial",
+      "humano": "parcialmente_incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_incorreta",
+      "nota": 0.29,
+      "crit_humano": [
+        "ausente",
+        "parcial",
+        "ausente",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "parcial",
+        "ausente",
+        "atendido"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 30.75594991900016
+    },
+    {
+      "id": "algoritmo_chave_secreta_5",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.43,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 25.00074384499976
+    },
+    {
+      "id": "algoritmo_chave_secreta_6",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 29.138974568999856
+    },
+    {
+      "id": "algoritmo_chave_secreta_7",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.57,
+      "crit_humano": [
+        "parcial",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 16.739085940999757
     }
   ],
   "detalhes": [
@@ -2784,10 +3158,1168 @@
           }
         ]
       ]
+    },
+    {
+      "id": "assinatura_assimetrica_7",
+      "categoria": "parcial",
+      "texto": "Serve para dar mais confiança sobre a origem da mensagem; quem recebe confere usando a chave pública de quem mandou.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "ausente",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "O porquê, vago, e a conferência certa."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Serve para dar mais confiança sobre a origem da mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a assinatura dá confiança na origem, indicando autenticidade."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a assinatura com chave privada."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "quem recebe confere usando a chave pública de quem mandou",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona verificação com chave pública do remetente."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona integridade ou não repúdio."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "confere usando a chave pública de quem mandou",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a assinatura comprova quem enviou a mensagem."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a assinatura com a chave privada."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "confere usando a chave pública de quem mandou",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a assinatura é conferida com a chave pública do remetente."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona integridade nem não repúdio."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_1",
+      "categoria": "correta",
+      "texto": "Cada pessoa tem duas chaves, uma pública, que todo mundo pode conhecer, e uma privada, que só ela tem. Para mandar uma mensagem secreta para a Beatriz, eu cifro com a chave pública dela, e só a chave privada dela consegue decifrar. Mesmo conhecendo a pública, não dá para descobrir a privada.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Algoritmo completo."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Cada pessoa tem duas chaves, uma pública, que todo mundo pode conhecer, e uma privada, que só ela tem.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que cada participante tem um par de chaves, pública e privada."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "eu cifro com a chave pública dela",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que o remetente cifra com a chave pública do destinatário."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "só a chave privada dela consegue decifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que apenas a chave privada do destinatário decifra a mensagem."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "não dá para descobrir a privada",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que não se obtém a chave privada a partir da pública."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Cada pessoa tem duas chaves, uma pública, que todo mundo pode conhecer, e uma privada, que só ela tem.",
+            "evidencia_recusada": "",
+            "justificativa": "Cumpre a descrição"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "eu cifro com a chave pública dela",
+            "evidencia_recusada": "",
+            "justificativa": "Cumpre a descrição"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "só a chave privada dela consegue decifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Cumpre a descrição"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Mesmo conhecendo a pública, não dá para descobrir a privada.",
+            "evidencia_recusada": "",
+            "justificativa": "Cumpre a descrição"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_2",
+      "categoria": "parcial",
+      "texto": "Cada um tem uma chave pública e uma privada. Quem manda cifra com a chave pública de quem vai receber.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "Par de chaves e cifragem certos; não diz quem decifra."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Cada um tem uma chave pública e uma privada.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que cada participante tem um par de chaves."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Quem manda cifra com a chave pública de quem vai receber.",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o remetente cifra com a chave pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a decifração com a chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a chave privada não pode ser obtida a partir da pública."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Cada um tem uma chave pública e uma privada",
+            "evidencia_recusada": "",
+            "justificativa": "Declara que cada participante possui um par de chaves."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Quem manda cifra com a chave pública de quem vai receber",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o remetente usa a chave pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre a decodificação pela chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a impossibilidade de derivar a chave privada."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_3",
+      "categoria": "parcial",
+      "texto": "Existe uma chave pública, que todos conhecem, e uma privada, que só o dono conhece. A mensagem é cifrada com uma e decifrada com a outra.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "parcial",
+          "parcial",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Tem o par de chaves, mas não diz com a chave de quem se cifra, que é o central."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Existe uma chave pública, que todos conhecem, e uma privada, que só o dono conhece.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma a existência de um par de chaves."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que a cifra usa a chave pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que apenas a chave privada decifra."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que a chave privada não pode ser obtida da pública."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Existe uma chave pública, que todos conhecem, e uma privada, que só o dono conhece.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que cada participante tem um par de chaves, pública e privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não especifica que o remetente cifra com a chave pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que apenas a chave privada do destinatário decifra."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a chave privada não pode ser obtida da pública."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_4",
+      "categoria": "parcial",
+      "texto": "Usa o RSA, que é um algoritmo de chave pública.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Só cita o nome de um algoritmo."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona par de chaves"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona cifra com chave pública"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona decifração com chave privada"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona impossibilidade de obter chave privada"
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que cada participante tem um par de chaves."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o remetente cifra com a chave pública."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que apenas a chave privada decifra."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a impossibilidade de derivar a chave privada."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_5",
+      "categoria": "parcial",
+      "texto": "O remetente cifra com a chave privada dele e o destinatário decifra com a chave pública do remetente, e assim a mensagem fica secreta.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Há o par de chaves, mas descreve a assinatura como se desse sigilo."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que cada participante possui um par de chaves."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o remetente cifra com a chave privada, não com a pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o destinatário decifra com a chave pública do remetente, não com sua própria chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a impossibilidade de derivar a chave privada da pública."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que cada participante tem um par de chaves."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que o remetente cifra com a chave privada dele, não com a pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o destinatário decifra com a chave pública do remetente, o que está incorreto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a impossibilidade de derivar a chave privada da pública."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_6",
+      "categoria": "parcial",
+      "texto": "Só a chave privada do destinatário consegue abrir a mensagem, então mesmo que alguém intercepte não consegue ler. E não dá para descobrir a chave privada a partir da pública.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "ausente",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "Decifragem e segurança certas; não diz quem cifra com o quê."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que cada participante tem um par de chaves."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o remetente cifra com a chave pública do destinatário."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Só a chave privada do destinatário consegue abrir a mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que apenas a chave privada decifra a mensagem."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "E não dá para descobrir a chave privada a partir da pública",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a chave privada não pode ser obtida a partir da pública."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que cada participante tem um par de chaves."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o remetente cifra com a chave pública do destinatário."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Só a chave privada do destinatário consegue abrir a mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que apenas a chave privada do destinatário decifra a mensagem."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "E não dá para descobrir a chave privada a partir da pública.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a chave privada não pode ser obtida a partir da pública."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_7",
+      "categoria": "parcial",
+      "texto": "Cada um tem uma chave pública, divulgada, e uma privada, secreta. A privada é difícil de descobrir.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente",
+          "parcial"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só o par de chaves; não diz como se cifra nem quem decifra."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Cada um tem uma chave pública, divulgada, e uma privada, secreta.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que cada participante tem um par de chaves, pública e privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o remetente cifra com a chave pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que apenas a chave privada do destinatário decifra a mensagem."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma explicitamente que a chave privada não pode ser obtida a partir da pública."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Cada um tem uma chave pública, divulgada, e uma privada, secreta.",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona par de chaves pública e privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o remetente cifra com a chave pública do destinatário."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que apenas a chave privada do destinatário decifra a mensagem."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A privada é difícil de descobrir.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a chave privada não pode ser obtida a partir da pública."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica_8",
+      "categoria": "parcial",
+      "texto": "A mensagem só é aberta com uma chave privada, que é difícil de adivinhar.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "parcial",
+          "parcial"
+        ],
+        "classificacao": "parcialmente_incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Algo certo e vago sobre a decifragem; o algoritmo não aparece."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona pares de chaves"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona cifra com chave pública"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A mensagem só é aberta com uma chave privada",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a mensagem só é aberta com chave privada"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona impossibilidade de obter privada a partir da pública"
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona o par de chaves."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a cifra com a chave pública."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A mensagem só é aberta com uma chave privada",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que apenas a chave privada abre a mensagem."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a relação entre chaves públicas e privadas."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta_1",
+      "categoria": "correta",
+      "texto": "Transmissor e receptor combinam antes, em segredo, uma mesma chave. O transmissor passa o texto aberto pelo algoritmo com essa chave e manda o texto cifrado; o receptor usa o algoritmo de decriptografia com a mesma chave e recupera o texto original. Exemplos: DES e AES.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Algoritmo completo."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ambos usam a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O transmissor passa o texto aberto pelo algoritmo com essa chave e manda o texto cifrado",
+            "evidencia_recusada": "",
+            "justificativa": "Descreve a transformação do texto aberto em cifrado usando a chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o receptor usa o algoritmo de decriptografia com a mesma chave e recupera o texto original",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona a decriptação com a mesma chave e recuperação do texto original."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a chave é combinada em segredo antes da comunicação."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que usam a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O transmissor passa o texto aberto pelo algoritmo com essa chave e manda o texto cifrado",
+            "evidencia_recusada": "",
+            "justificativa": "Descreve a transformação usando a chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o receptor usa o algoritmo de decriptografia com a mesma chave e recupera o texto original",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona decriptografia e recuperação do texto original."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Transmissor e receptor combinam antes, em segredo, uma mesma chave",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a chave é combinada em segredo antes."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta_2",
+      "categoria": "parcial",
+      "texto": "Os dois lados usam a mesma chave: um cifra a mensagem e o outro decifra com ela.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "parcial",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Curta e certa."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Os dois lados usam a mesma chave",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ambos usam a mesma chave"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "um cifra a mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o algoritmo cifra a mensagem usando a chave"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o outro decifra com ela",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o receptor decifra com a mesma chave"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a necessidade de combinar a chave em segredo"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Os dois lados usam a mesma chave",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que transmissor e receptor usam a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "um cifra a mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que a mensagem é cifrada usando a chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "o outro decifra com ela",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o receptor decifra com a mesma chave."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a necessidade de combinar a chave em segredo."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta_3",
+      "categoria": "parcial",
+      "texto": "A mensagem passa por um algoritmo junto com uma chave e vira um texto cifrado que ninguém entende.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "atendido",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Só a cifragem; não diz que a chave é a mesma dos dois lados."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona transmissor e receptor usando a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A mensagem passa por um algoritmo junto com uma chave e vira um texto cifrado",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que algoritmo usa chave para cifrar."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona decifração ou receptor."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona segredo ou combinação prévia."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona transmissor e receptor usando a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "passa por um algoritmo junto com uma chave e vira um texto cifrado",
+            "evidencia_recusada": "",
+            "justificativa": "Descreve a transformação de texto aberto em cifrado usando a chave."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona o receptor ou a decifração."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a chave deve ser combinada em segredo antes."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta_4",
+      "categoria": "parcial",
+      "texto": "A chave tem que ser combinada antes por um canal seguro, e depois é usada para cifrar.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "parcial",
+          "ausente",
+          "atendido"
+        ],
+        "classificacao": "parcialmente_incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Combinação da chave certa; o funcionamento fica vago."
+      },
+      "classificacao": "parcialmente_incorreta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona transmissor e receptor usando a mesma chave."
+          },
+          {
+            "veredito": "parcial",
+            "evidencia": "é usada para cifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que a chave é usada para cifrar, mas não especifica a transformação de texto aberto em texto cifrado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona decifração ou receptor."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave tem que ser combinada antes por um canal seguro",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que a chave deve ser combinada em segredo antes."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que transmissor e receptor usam a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "e depois é usada para cifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que a chave é usada para cifrar o texto aberto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona o receptor decifrando com a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave tem que ser combinada antes por um canal seguro",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a chave deve ser combinada em segredo antes."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta_5",
+      "categoria": "parcial",
+      "texto": "O transmissor e o receptor têm a mesma chave secreta, como no AES.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "O central certo, sem descrever o processo."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O transmissor e o receptor têm a mesma chave secreta",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona que ambos usam a mesma chave."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona algoritmo ou transformação."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona decriptação ou recuperação."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona segredo da chave."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O transmissor e o receptor têm a mesma chave secreta",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que ambos usam a mesma chave, atendendo ao critério."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre a transformação do texto aberto em cifrado."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve a decriptação ou recuperação do texto aberto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a necessidade de combinar a chave em segredo."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta_6",
+      "categoria": "plausivel_errada",
+      "texto": "O transmissor cifra com a chave pública do receptor e o receptor decifra com a sua chave privada.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Descreve a criptografia de chave pública."
+      },
+      "classificacao": "incorreta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "O aluno descreve criptografia assimétrica, não a mesma chave."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "A resposta menciona chave pública, não a mesma chave usada em criptografia simétrica."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "O deciframento usa chave privada, não a mesma chave."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não há menção de segredo prévio da chave."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "O aluno descreve uso de chave pública e privada, não a mesma chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O transmissor cifra com a chave pública do receptor",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona algoritmo transformando texto aberto em cifrado usando chave."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Receptor decifra com chave privada, não a mesma chave usada pelo transmissor."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona combinação secreta da chave antes do uso."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta_7",
+      "categoria": "parcial",
+      "texto": "A chave é parecida dos dois lados, e quem recebe decifra com ela para ler a mensagem original.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "ausente",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Diz chave 'parecida', quando é a mesma; a decifragem está certa."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave é parecida dos dois lados",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a mesma chave é usada"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona algoritmo ou transformação"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "quem recebe decifra com ela para ler a mensagem original",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o receptor decifra com a mesma chave"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona segredo ou combinação prévia"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave é parecida dos dois lados",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que transmissor e receptor usam a mesma chave."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a transformação do texto aberto em texto cifrado usando a chave."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "quem recebe decifra com ela",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o receptor decifra com a mesma chave e recupera o texto aberto."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que a chave deve ser combinada em segredo antes."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 90,
-    "esperas_429": 36
+    "chamadas": 141,
+    "esperas_429": 55
   }
 }

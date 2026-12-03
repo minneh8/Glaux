@@ -326,6 +326,30 @@ nessas notas.
   resultado mede o meu critério de rotulagem tanto quanto os limiares. Por isso
   a troca fica pendente da rotulagem cega por outra pessoa.
 
+### Resultado com os vereditos do juiz (`avaliacao/comparacao_limiares_juiz.md`)
+
+Juiz `openai/gpt-oss-20b`, 2 rodadas, nas 43 respostas do conjunto de desempate
+(`avaliacao/correcao_resultados_limiares_20b.md`; 141 chamadas, 55 esperas por 429).
+
+| | 0,15 / 0,30 / 0,80 | 0,20 / 0,40 / 0,80 | 0,20 / 0,35 / 0,80 |
+|---|---|---|---|
+| Acertos contra o holístico | 30/43 | 30/43 | 30/43 |
+
+- **Empate.** Com as notas do juiz, os trios discordam em só 2 respostas, e cada
+  par fica 1 a 1. A vantagem de 0,20 / 0,40 / 0,80 com os vereditos humanos
+  some com os do juiz.
+- **O erro que pesa é o juiz, não o limiar.** Contra a regra aplicada aos
+  vereditos humanos, o juiz acerta 35/43; dos 8 erros, 7 são para baixo e só 1
+  estava marcado com baixa confiança. Padrão: um critério de peso 2 ou 3
+  atendido pelo humano vira "ausente" (ex.: `assinatura_assimetrica_3` cai de
+  0,43 para 0; `cidr_3`, `dns_nat_5` e `aloha_token_bus_3` caem para 0,14).
+  Mover um limiar em 0,05 não compensa um critério inteiro perdido.
+
+**Decisão:** ficam os limiares calibrados, 0,15 / 0,30 / 0,80. Nenhum candidato
+foi melhor com os vereditos do juiz, e a vantagem com os vereditos humanos vem
+de rótulos meus. Reabrir só se a rotulagem cega de outra pessoa mostrar
+diferença.
+
 ## Como rodar
 
 ```bash
