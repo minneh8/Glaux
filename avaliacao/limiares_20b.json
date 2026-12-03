@@ -514,6 +514,144 @@
         "as rodadas do corretor discordaram em algum critério"
       ],
       "segundos": 30.600922781999998
+    },
+    {
+      "id": "assinatura_assimetrica_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 23.602106191000075
+    },
+    {
+      "id": "assinatura_assimetrica_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.43,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 24.084060744999988
+    },
+    {
+      "id": "assinatura_assimetrica_3",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "atendido",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 28.264725972999713
+    },
+    {
+      "id": "assinatura_assimetrica_4",
+      "categoria": "parcial",
+      "humano": "incorreta",
+      "holistico": "parcialmente_incorreta",
+      "juiz": "incorreta",
+      "nota": 0.14,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 20.53893688800008
+    },
+    {
+      "id": "assinatura_assimetrica_5",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.43,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 12.796912988000258
+    },
+    {
+      "id": "assinatura_assimetrica_6",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 27.73129902699975
     }
   ],
   "detalhes": [
@@ -2214,10 +2352,442 @@
           }
         ]
       ]
+    },
+    {
+      "id": "assinatura_assimetrica_1",
+      "categoria": "correta",
+      "texto": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele. Se a assinatura confere, a mensagem veio dele e não foi alterada, e ele também não pode negar que enviou.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Motivo, mecanismo e garantias."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "a mensagem veio dele",
+            "evidencia_recusada": "",
+            "justificativa": "afirma autenticidade"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "ele assina com ela",
+            "evidencia_recusada": "",
+            "justificativa": "menciona chave privada"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "qualquer um confere com a chave pública dele",
+            "evidencia_recusada": "",
+            "justificativa": "menciona verificação pública"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "não foi alterada, e ele também não pode negar que enviou",
+            "evidencia_recusada": "",
+            "justificativa": "cita integridade e não repúdio"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele.",
+            "evidencia_recusada": "",
+            "justificativa": "Comprova que a assinatura comprova quem enviou a mensagem."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele.",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o remetente assina com sua chave privada."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a assinatura é conferida com a chave pública."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Se a assinatura confere, a mensagem veio dele e não foi alterada, e ele também não pode negar que enviou.",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona integridade e não repúdio."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "assinatura_assimetrica_2",
+      "categoria": "parcial",
+      "texto": "Para garantir que a mensagem veio mesmo de quem diz ter enviado.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "O porquê certo, sem o mecanismo."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Para garantir que a mensagem veio mesmo de quem diz ter enviado.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma autenticidade."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona chave pública."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona integridade ou não repúdio."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Para garantir que a mensagem veio mesmo de quem diz ter enviado.",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a assinatura comprova quem enviou a mensagem."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o remetente assina com a própria chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que a assinatura é conferida com a chave pública do remetente."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita integridade nem não repúdio como garantias adicionais."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "assinatura_assimetrica_3",
+      "categoria": "parcial",
+      "texto": "O remetente cifra com a sua chave privada e o destinatário decifra com a chave pública do remetente.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "atendido",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Descreve o como; não diz por que se usa."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona autenticidade nem autoria."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica assinatura com chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não descreve verificação com chave pública."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita integridade nem não repúdio."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não comprova quem enviou a mensagem."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Só menciona cifra com chave privada, não assinatura."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre verificação da assinatura com a chave pública."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona integridade nem não repúdio."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "assinatura_assimetrica_4",
+      "categoria": "parcial",
+      "texto": "Para garantir o não repúdio.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "atendido"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "parcialmente_incorreta",
+        "justificativa_holistico": "Uma garantia certa, sem a autenticidade nem o mecanismo."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona autenticidade."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona assinatura com chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona verificação com chave pública."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Para garantir o não repúdio",
+            "evidencia_recusada": "",
+            "justificativa": "Cita não repúdio como garantia."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona autenticidade da mensagem."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona assinatura com chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona conferência com chave pública."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Para garantir o não repúdio.",
+            "evidencia_recusada": "",
+            "justificativa": "Cita não repúdio como garantia."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "assinatura_assimetrica_5",
+      "categoria": "parcial",
+      "texto": "A assinatura digital serve para provar quem é o autor da mensagem. Ela é feita com a chave pública do destinatário.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "O porquê certo; o mecanismo está errado."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "provar quem é o autor da mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que a assinatura comprova quem enviou a mensagem"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "afirma que a assinatura é feita com a chave pública do destinatário, contradiz a descrição"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não menciona conferência com a chave pública do remetente"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não cita integridade nem não repúdio"
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "provar quem é o autor da mensagem",
+            "evidencia_recusada": "",
+            "justificativa": "acorda a ideia de autenticidade"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não menciona assinatura com chave privada do remetente"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não menciona verificação com chave pública do remetente"
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "não menciona integridade ou não repúdio"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "assinatura_assimetrica_6",
+      "categoria": "plausivel_errada",
+      "texto": "Usa-se assinatura digital para deixar a mensagem secreta, para que ninguém além do destinatário consiga ler.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Confunde assinatura com sigilo."
+      },
+      "classificacao": "incorreta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona autenticidade."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona chave pública."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona integridade ou não repúdio."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não comprova quem enviou a mensagem."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona assinatura com chave privada."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não fala sobre verificação com chave pública."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona integridade nem não repúdio."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 73,
-    "esperas_429": 31
+    "chamadas": 90,
+    "esperas_429": 36
   }
 }
