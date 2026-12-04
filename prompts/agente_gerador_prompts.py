@@ -61,9 +61,14 @@ FORMATO_RESPOSTA = {
             "tipo": "dissertativa",
             "enunciado": "...",
             "assunto": "...",
+            "resposta_esperada": "...",
+            "criterios": [
+                {"descricao": "...", "peso": 2, "exemplos": ["...", "..."]},
+                {"descricao": "...", "peso": 1, "exemplos": []},
+            ],
             "trecho_referencia": {"arquivo": "...", "pagina": 5},
         },
-    ]
+    ],
 }
 
 EXEMPLO_TEMA = "fotossíntese"
@@ -107,9 +112,32 @@ EXEMPLO_SAIDA = {
                 "substâncias entram e saem do processo."
             ),
             "assunto": "etapas da fotossíntese",
+            "resposta_esperada": (
+                "A energia da luz é captada nos cloroplastos e usada para transformar gás "
+                "carbônico e água em glicose. Entram gás carbônico e água; saem glicose e "
+                "oxigênio."
+            ),
+            "criterios": [
+                {
+                    "descricao": "Diz que a energia da luz é usada para produzir glicose",
+                    "peso": 2,
+                    "exemplos": ["a planta usa a luz para fazer o próprio alimento"],
+                },
+                {
+                    "descricao": "Cita o gás carbônico como algo que entra",
+                    "peso": 1,
+                    "exemplos": ["CO2"],
+                },
+                {"descricao": "Cita a água como algo que entra", "peso": 1, "exemplos": []},
+                {
+                    "descricao": "Cita o oxigênio como o que é liberado",
+                    "peso": 1,
+                    "exemplos": ["O2"],
+                },
+            ],
             "trecho_referencia": {"arquivo": "exemplo_ficticio.pdf", "pagina": 4},
         },
-    ]
+    ],
 }
 
 _EXEMPLO_ENTRADA = montar_prompt_usuario(
@@ -144,9 +172,21 @@ alternativa correta e distratores plausíveis. Em "correta", grave só a letra d
 as anteriores", "nenhuma das anteriores" nem alternativas que citem outras pela letra (como \
 "alternativa A" ou "A e B estão corretas").
 8. Dissertativa: uma pergunta que exija explicar um conceito, não uma resposta de uma palavra.
-9. Em "assunto", escreva o subtema da questão em poucas palavras.
-10. Escreva em português do Brasil.
-11. Responda somente com o JSON, sem nenhum texto antes ou depois.
+9. Toda dissertativa traz a rubrica de correção, tirada só do trecho em que ela se apoia:
+   - "resposta_esperada": a resposta completa, em 2 a 4 frases;
+   - "criterios": de 2 a 5 itens, só para o que o enunciado pede. Detalhe que o enunciado não \
+pede vai em "exemplos" de um item, nunca vira item próprio. Cada item tem UMA ideia que a \
+resposta precisa conter, verificável lendo a resposta (por exemplo, "Cita o oxigênio como o que é liberado"), e não uma \
+qualidade vaga (como "a resposta é clara"). Itens diferentes entre si, sem repetir ideia;
+   - "descricao": só a exigência mínima. Não junte duas exigências com "e", nem acrescente \
+exigência entre parênteses. Se a resposta precisa de duas ideias, crie dois itens;
+   - "exemplos": de 0 a 4 formas aceitas ou detalhes opcionais da ideia (sinônimos, casos \
+particulares, exemplos). O aluno não precisa citar nenhum deles;
+   - "peso" de cada item: 3 para a ideia central, 2 para ideia importante e 1 para detalhe \
+ou exemplo.
+10. Em "assunto", escreva o subtema da questão em poucas palavras.
+11. Escreva em português do Brasil.
+12. Responda somente com o JSON, sem nenhum texto antes ou depois.
 
 Formato da resposta (os "..." e os números são só marcadores):
 {_json(FORMATO_RESPOSTA)}

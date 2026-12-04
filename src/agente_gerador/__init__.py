@@ -13,8 +13,16 @@ Uso, a partir da raiz do projeto (a pasta que tem src/ e prompts/):
 
 A pasta usa underline (agente_gerador), como agente_canvas e agente_tutor, para
 poder ser importada normalmente (from src.agente_gerador ...).
+
+Correção das respostas do aluno (ver correcao.py):
+
+    from src.agente_gerador import corrigir
+
+    correcao = corrigir(questao, "texto do aluno")   # ou a letra, na múltipla escolha
+    print(correcao.classificacao, correcao.nota, correcao.feedback)
 """
 
+from .correcao import corrigir
 from .service import gerar_questoes
 
-__all__ = ["gerar_questoes"]
+__all__ = ["corrigir", "gerar_questoes"]

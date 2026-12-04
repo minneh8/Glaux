@@ -1,0 +1,235 @@
+"""A correção na interface: acoes.corrigir_resposta() e a aba de questões do Streamlit.
+
+Offline: o juiz é um dublê e a geração é substituída; nada chama Groq, RAG ou Canvas.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+for caminho in (ROOT, ROOT / "tests" / "gerador"):
+    if str(caminho) not in sys.path:
+        sys.path.insert(0, str(caminho))
+
+from dubles_gerador import LLMFalso
+from dubles_gerador import questao_dissertativa as _dissertativa_do_llm
+from dubles_gerador import questao_multipla as _multipla_do_llm
+
+from src.agente_gerador.service import RespostaLLM
+from src.interface import acoes
+
+TRECHO = {"arquivo": "aula_01.pdf", "pagina": 3, "pagina_fim": 3, "texto": "Trecho da aula."}
+
+
+def questao_multipla() -> dict:
+    """Como fica em generated_questions: já validada, com o trecho completo."""
+    return _multipla_do_llm(trecho_referencia=TRECHO)
+
+
+def questao_dissertativa() -> dict:
+    return _dissertativa_do_llm(trecho_referencia=TRECHO)
+
+
+RESPOSTA = "Os dados se dividem em k partes e cada parte vira teste uma vez."
+
+
+def saida_juiz(v1: str, v2: str) -> RespostaLLM:
+    itens = [
+        {"numero": 1, "veredito": v1, "evidencia": "Os dados se dividem em k partes" if v1 != "ausente" else "", "justificativa": "ok"},
+        {"numero": 2, "veredito": v2, "evidencia": "cada parte vira teste uma vez" if v2 != "ausente" else "", "justificativa": "ok"},
+    ]
+    return RespostaLLM(conteudo=json.dumps({"criterios": itens}), finish_reason="stop")
+
+
+def test_multipla_escolha_certa_e_errada():
+    certa = acoes.corrigir_resposta(questao_multipla(), "b")
+    assert certa["erro"] is None
+    assert certa["correcao"]["classificacao"] == "correta"
+    errada = acoes.corrigir_resposta(questao_multipla(), "A")
+    assert errada["correcao"]["classificacao"] == "incorreta"
+    assert "A correta é B)" in errada["correcao"]["feedback"]
+
+
+def test_letra_invalida_vira_mensagem():
+    assert acoes.corrigir_resposta(questao_multipla(), "") == {
+        "erro": acoes.MSG_LETRA_INVALIDA,
+        "correcao": None,
+    }
+
+
+def test_questao_incompleta_vira_mensagem():
+    questao = questao_dissertativa()
+    del questao["criterios"]
+    assert acoes.corrigir_resposta(questao, RESPOSTA)["erro"] == acoes.MSG_QUESTAO_INVALIDA
+
+
+def test_dissertativa_passa_pelo_juiz():
+    llm = LLMFalso(saida_juiz("atendido", "atendido"), saida_juiz("atendido", "atendido"))
+    resultado = acoes.corrigir_resposta(questao_dissertativa(), RESPOSTA, chamar_llm=llm)
+    assert resultado["erro"] is None
+    assert resultado["correcao"]["classificacao"] == "correta"
+    assert len(llm.chamadas) == 2
+
+
+def test_erro_do_groq_vira_mensagem(monkeypatch):
+    groq = pytest.importorskip("groq")
+
+    def juiz_fora(_mensagens):
+        raise groq.APIConnectionError(request=None)
+
+    monkeypatch.setattr(acoes, "_eh_erro_groq", lambda e: True)
+    resultado = acoes.corrigir_resposta(questao_multipla(), "B", chamar_llm=juiz_fora)
+    assert resultado["erro"] is None  # múltipla escolha não chama o juiz
+
+    def quebra(*_a, **_k):
+        raise RuntimeError("fora do ar")
+
+    monkeypatch.setattr("src.agente_gerador.correcao.corrigir", quebra)
+    assert acoes.corrigir_resposta(questao_multipla(), "B")["erro"] == acoes.MSG_ERRO_GROQ
+
+
+def test_classes_tem_rotulo_na_interface():
+    from typing import get_args
+
+    from src.agente_gerador.models import Classificacao
+
+    assert set(acoes.ROTULOS_CLASSIFICACAO) == set(get_args(Classificacao))
+
+
+# --------------------------------------------------------------------------
+# Aba de questões (Streamlit AppTest)
+# --------------------------------------------------------------------------
+def _app_questoes():
+    import sys
+    from pathlib import Path
+
+    raiz = Path.cwd()
+    if str(raiz) not in sys.path:
+        sys.path.insert(0, str(raiz))
+    sys.path.insert(0, str(raiz / "tests"))
+    from test_correcao_interface import questao_dissertativa, questao_multipla
+
+    from app import streamlit_app as app
+    from src.interface import acoes
+
+    def executar_falso(acao, curso_id, **kwargs):
+        return {
+            "erro": None,
+            "resultados": {"gerador": {"status": "ok", "questoes": [questao_multipla(), questao_dissertativa()]}},
+            "agentes": ["gerador"],
+            "tempos": {"gerador": 0.1},
+            "tempo_total": 0.1,
+        }
+
+    def corrigir_falso(questao, resposta, **kwargs):
+        if questao["tipo"] == "multipla_escolha":
+            return acoes.__dict__["_corrigir_original"](questao, resposta)
+        return {
+            "erro": None,
+            "correcao": {
+                "status": "ok",
+                "classificacao": "parcialmente_correta",
+                "nota": 0.67,
+                "feedback": "Resposta parcialmente correta.\nFaltou: x.",
+            },
+        }
+
+    def simulado_falso(curso_id, questoes, respostas):
+        # não grava student_performance.json; devolve o que recebeu para conferir
+        return {
+            "nota": 5.0,
+            "acertos": 1,
+            "total": 2,
+            "topicos_errados": [f"{k}={v}" for k, v in sorted(respostas.items())],
+            "detalhes": [],
+        }
+
+    acoes.__dict__.setdefault("_corrigir_original", acoes.corrigir_resposta)
+    acoes.corrigir_simulado = simulado_falso
+    acoes.executar_acao = executar_falso
+    acoes.corrigir_resposta = corrigir_falso
+    app.garantir_modelo = lambda: None
+    app.aba_questoes(42, "Curso")
+
+
+@pytest.fixture
+def app_test(monkeypatch):
+    testing = pytest.importorskip("streamlit.testing.v1")
+    monkeypatch.chdir(ROOT)
+    original = acoes.corrigir_resposta, acoes.executar_acao, acoes.corrigir_simulado
+    yield testing.AppTest.from_function(_app_questoes, default_timeout=30)
+    acoes.corrigir_resposta, acoes.executar_acao, acoes.corrigir_simulado = original
+
+
+def test_aba_questoes_corrige_e_mantem_as_questoes(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("validação cruzada")
+    at.button(key="btn_quest").click().run()
+    assert not at.exception
+    assert len(at.radio) == 1 and len(at.text_area) == 1
+    assert not any("Resposta correta" in c.value for c in at.caption)  # sem spoiler
+
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    assert any("Correta" in s.value for s in at.success)
+
+    at.text_area(key="resp_42_2").input("Divide em k partes.")
+    at.button(key="btn_corr_42_2").click().run()
+    assert any("Parcialmente correta" in s.value for s in at.info)
+    assert any("Correta" in s.value for s in at.success)  # a 1ª correção continua na tela
+    assert len(at.radio) == 1  # as questões não somem depois do clique
+
+
+def test_multipla_sem_letra_pede_escolha(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.button(key="btn_corr_42_1").click().run()
+    assert any(acoes.MSG_LETRA_INVALIDA in w.value for w in at.warning)
+
+
+def test_salvar_desempenho_usa_as_correcoes(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    assert any("Corrija pelo menos uma questão" in w.value for w in at.warning)
+
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.text_area(key="resp_42_2").input("Divide em k partes.")
+    at.button(key="btn_corr_42_2").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    assert not at.exception
+    assert any("5.0 / 10.0" in s.value for s in at.success)
+    revisao = " ".join(w.value for w in at.warning)
+    assert "=B" in revisao and "=ACERTOU" in revisao  # parcialmente correta conta acerto
+
+
+def _resultado(classificacao):
+    return {"erro": None, "correcao": {"status": "ok", "classificacao": classificacao}}
+
+
+def test_respostas_para_o_tutor():
+    questoes = [
+        {"id": "m", "tipo": "multipla_escolha"},
+        {"id": "d1", "tipo": "dissertativa"},
+        {"id": "d2", "tipo": "dissertativa"},
+        {"id": "d3", "tipo": "dissertativa"},
+        {"tipo": "dissertativa"},
+    ]
+    correcoes = {
+        "7_1": _resultado("incorreta"),
+        "7_2": _resultado("parcialmente_correta"),
+        "7_3": _resultado("parcialmente_incorreta"),
+        "7_4": {"erro": "Groq fora do ar", "correcao": None},
+        "7_5": {"erro": None, "correcao": {"status": "erro", "classificacao": None}},
+    }
+    respostas = acoes.respostas_para_o_tutor(7, questoes, correcoes, {"resp_7_1": "C"})
+    assert respostas == {"m": "C", "d1": "ACERTOU", "d2": "ERROU"}

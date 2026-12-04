@@ -1,0 +1,996 @@
+{
+  "descricao": "Conjunto de desempate dos limiares da correção de dissertativas. Seis questões novas das listas de exercícios do curso 94256 no Canvas (nenhuma repete o teste ou o dev), com respostas concentradas nas notas intermediárias, onde os trios de limiares candidatos discordam. Rótulo holístico escrito antes dos vereditos por critério, por um único rotulador (Claude); holistico_2, quando presente, é de um segundo rotulador que não viu notas nem vereditos. Serve só para comparar limiares (scripts/comparar_limiares.py), não para ajustar o juiz.",
+  "curso": 94256,
+  "questoes": [
+    {
+      "id": "cidr",
+      "tipo": "dissertativa",
+      "assunto": "CIDR",
+      "fonte": {
+        "lista": "Lista 6: Camada de Rede e Transporte",
+        "questao": 5
+      },
+      "enunciado": "Explique o que é o CIDR no endereçamento IP.",
+      "resposta_esperada": "O CIDR (Classless Inter-Domain Routing) elimina as classes A, B e C do IPv4: a parte de rede do endereço passa a ter tamanho variável, indicado por um prefixo na forma A.B.C.D/x, em que x é o número de bits de rede. Assim cada rede recebe um bloco do tamanho de que precisa, o que reduz o desperdício de endereços, e várias redes podem ser anunciadas numa rota só (agregação), o que diminui as tabelas de roteamento.",
+      "criterios": [
+        {
+          "descricao": "Diz que o CIDR elimina as classes fixas de endereço",
+          "peso": 3,
+          "exemplos": [
+            "endereçamento sem classes",
+            "classless"
+          ]
+        },
+        {
+          "descricao": "Diz que a parte de rede é indicada por um prefixo de tamanho variável",
+          "peso": 2,
+          "exemplos": [
+            "/x",
+            "A.B.C.D/x",
+            "máscara de tamanho variável"
+          ]
+        },
+        {
+          "descricao": "Diz que o CIDR reduz o desperdício de endereços",
+          "peso": 1,
+          "exemplos": [
+            "blocos do tamanho necessário"
+          ]
+        },
+        {
+          "descricao": "Diz que o CIDR permite agregar rotas",
+          "peso": 1,
+          "exemplos": [
+            "tabelas de roteamento menores",
+            "sumarização"
+          ]
+        }
+      ],
+      "trecho_referencia": {
+        "arquivo": "Fund_Redes_Cap05a - Camada de Rede.pdf",
+        "pagina": 52,
+        "pagina_fim": 52,
+        "texto": "CIDR: Classless InterDomain Routing – Eliminação dos conceitos de classes A, B e C para o IPv4. – Conceito de classe de endereçamento é substituído pelo conceito de prefixo de rede. – Os roteadores baseiam-se no prefixo de rede, ao invés dos 3 primeiros bits do endereço IP."
+      },
+      "respostas": [
+        {
+          "id": "cidr_1",
+          "categoria": "correta",
+          "texto": "O CIDR é o endereçamento sem classes: em vez das classes A, B e C, a parte de rede tem o tamanho que for preciso, indicado depois da barra, como em 200.23.16.0/23. Com isso cada organização recebe um bloco do tamanho certo, sem desperdiçar endereços, e os roteadores podem juntar várias redes numa rota só, deixando as tabelas menores.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido"
+            ],
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Define, dá a notação e os dois ganhos."
+          }
+        },
+        {
+          "id": "cidr_2",
+          "categoria": "parcial",
+          "texto": "CIDR é o roteamento sem classes: em vez de classe A, B ou C, o endereço vem com uma barra, tipo 192.168.0.0/22.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Diz o que é, sem dizer para que serve."
+          }
+        },
+        {
+          "id": "cidr_3",
+          "categoria": "parcial",
+          "texto": "É uma forma de economizar endereços IP, distribuindo blocos do tamanho que cada rede precisa.",
+          "rotulo": {
+            "criterios": [
+              "parcial",
+              "ausente",
+              "atendido",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só a finalidade; não diz que acaba com as classes nem como o bloco é indicado."
+          }
+        },
+        {
+          "id": "cidr_4",
+          "categoria": "parcial",
+          "texto": "O CIDR usa a notação com barra, como /24, que indica quantos bits do endereço são da rede.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "atendido",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_incorreta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só a notação; não diz que elimina as classes nem para que serve."
+          }
+        },
+        {
+          "id": "cidr_5",
+          "categoria": "parcial",
+          "texto": "O CIDR diminui o tamanho das tabelas de roteamento porque junta várias redes numa rota só.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "atendido"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Um ganho certo; o que o CIDR é fica de fora."
+          }
+        },
+        {
+          "id": "cidr_6",
+          "categoria": "plausivel_errada",
+          "texto": "CIDR é o protocolo que distribui endereços IP automaticamente para os computadores quando eles entram na rede.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Confunde com o DHCP."
+          }
+        },
+        {
+          "id": "cidr_7",
+          "categoria": "parcial",
+          "texto": "No CIDR o endereço é escrito com /x, onde x é o tamanho da parte de rede. Isso ajuda os roteadores.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "atendido",
+              "ausente",
+              "parcial"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só a notação e um ganho vago; não diz que elimina as classes."
+          }
+        }
+      ]
+    },
+    {
+      "id": "dns_nat",
+      "tipo": "dissertativa",
+      "assunto": "DNS e NAT",
+      "fonte": {
+        "lista": "Lista 6: Camada de Rede e Transporte",
+        "questao": 1
+      },
+      "enunciado": "Explique a utilidade do DNS e do NAT para as redes IP. Eles serão úteis para o IPv6?",
+      "resposta_esperada": "O DNS traduz nomes de domínio em endereços IP, para que o usuário não precise decorar números. O NAT traduz os endereços privados da rede interna para um endereço público, permitindo que muitas máquinas compartilhem poucos endereços e economizando endereços IPv4. No IPv6 o DNS continua necessário, ainda mais porque os endereços são longos; já o NAT perde sua razão principal, porque há endereços suficientes para todos os dispositivos.",
+      "criterios": [
+        {
+          "descricao": "Diz que o DNS traduz nomes em endereços IP",
+          "peso": 2,
+          "exemplos": [
+            "resolve nomes de domínio"
+          ]
+        },
+        {
+          "descricao": "Diz que o NAT traduz endereços privados para um endereço público",
+          "peso": 2,
+          "exemplos": [
+            "IP privado na rede interna e IP público na saída"
+          ]
+        },
+        {
+          "descricao": "Diz que o NAT economiza endereços IPv4",
+          "peso": 1,
+          "exemplos": [
+            "várias máquinas com um IP público"
+          ]
+        },
+        {
+          "descricao": "Diz que o DNS continua útil no IPv6",
+          "peso": 1,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que o NAT deixa de ser necessário no IPv6 por haver endereços suficientes",
+          "peso": 1,
+          "exemplos": []
+        }
+      ],
+      "trecho_referencia": {
+        "arquivo": "Fund_Redes_Cap05a - Camada de Rede.pdf",
+        "pagina": 65,
+        "pagina_fim": 65,
+        "texto": "NAT (Network Address Translator) – Popular em redes Dial-ups, SOHO e VPN – Salva o endereço IPv4 – Perde o modelo fim-a-fim – Modelo de identificação / comunicação assimétrico."
+      },
+      "respostas": [
+        {
+          "id": "dns_nat_1",
+          "categoria": "correta",
+          "texto": "O DNS transforma nomes, como www.exemplo.com, no endereço IP do servidor, para ninguém precisar decorar números. O NAT deixa a rede interna usar endereços privados e troca esses endereços pelo IP público do roteador na saída, então muitas máquinas usam um único endereço e o IPv4 dura mais. No IPv6 o DNS continua indispensável, até mais, porque os endereços são enormes; o NAT deixa de ser necessário, porque sobra endereço para todo dispositivo.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido"
+            ],
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "As duas utilidades e o IPv6."
+          }
+        },
+        {
+          "id": "dns_nat_2",
+          "categoria": "parcial",
+          "texto": "O DNS converte nomes como google.com em endereço IP. O NAT permite usar IP privado dentro da rede e sair para a Internet com um IP público.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "As duas utilidades certas; não responde sobre o IPv6."
+          }
+        },
+        {
+          "id": "dns_nat_3",
+          "categoria": "parcial",
+          "texto": "O DNS serve para achar o IP de um site pelo nome. No IPv6 o NAT não é mais necessário, porque tem endereço para todo mundo.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "ausente",
+              "ausente",
+              "ausente",
+              "atendido"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "DNS certo e NAT no IPv6 certo; falta dizer para que serve o NAT."
+          }
+        },
+        {
+          "id": "dns_nat_4",
+          "categoria": "parcial",
+          "texto": "O NAT economiza endereços IPv4. Já o DNS não vai ser mais preciso no IPv6.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "atendido",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Um acerto sobre o NAT; erra o DNS no IPv6 e não explica o DNS."
+          }
+        },
+        {
+          "id": "dns_nat_5",
+          "categoria": "parcial",
+          "texto": "DNS é o serviço de nomes e NAT é a tradução de endereços. Os dois continuam sendo usados no IPv6.",
+          "rotulo": {
+            "criterios": [
+              "parcial",
+              "parcial",
+              "ausente",
+              "atendido",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Utilidades vagas e erra o NAT no IPv6."
+          }
+        },
+        {
+          "id": "dns_nat_6",
+          "categoria": "plausivel_errada",
+          "texto": "O DNS distribui endereços IP automaticamente e o NAT é o firewall que bloqueia ataques vindos de fora. No IPv6 os dois são obrigatórios.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Confunde DNS com DHCP e NAT com firewall."
+          }
+        },
+        {
+          "id": "dns_nat_7",
+          "categoria": "parcial",
+          "texto": "O DNS resolve o nome do site para o endereço IP. No IPv6 acho que ainda é usado.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "ausente",
+              "ausente",
+              "parcial",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só o DNS; o NAT fica de fora e o IPv6 é vago."
+          }
+        }
+      ]
+    },
+    {
+      "id": "aloha_token_bus",
+      "tipo": "dissertativa",
+      "assunto": "ALOHA e Token Bus",
+      "fonte": {
+        "lista": "Lista 4: Camada de Enlace",
+        "questao": 2
+      },
+      "enunciado": "Comente as diferenças e as semelhanças entre os protocolos ALOHA e Token Bus. Não é necessário explicar o funcionamento dos protocolos.",
+      "resposta_esperada": "Os dois controlam o acesso de várias estações a um meio compartilhado. O ALOHA é baseado em contenção: cada estação transmite quando quer e pode haver colisões; é simples e barato, mas fica ineficiente com tráfego alto. O Token Bus é ordenado, sem contenção: só transmite a estação que tem o bastão (token), passado entre as estações num anel lógico; não há colisões e a eficiência continua alta com muito tráfego.",
+      "criterios": [
+        {
+          "descricao": "Diz que os dois controlam o acesso a um meio compartilhado",
+          "peso": 1,
+          "exemplos": [
+            "protocolos de acesso ao meio"
+          ]
+        },
+        {
+          "descricao": "Diz que o ALOHA é baseado em contenção",
+          "peso": 2,
+          "exemplos": [
+            "as estações disputam o meio",
+            "pode haver colisão"
+          ]
+        },
+        {
+          "descricao": "Diz que no Token Bus só transmite quem tem o bastão",
+          "peso": 2,
+          "exemplos": [
+            "token"
+          ]
+        },
+        {
+          "descricao": "Diz que o ALOHA perde eficiência com tráfego alto",
+          "peso": 1,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que o Token Bus não tem colisões",
+          "peso": 1,
+          "exemplos": []
+        }
+      ],
+      "trecho_referencia": {
+        "arquivo": "Fund_Redes_Cap04 - Camada de Enlace.pdf",
+        "pagina": 38,
+        "pagina_fim": 38,
+        "texto": "Token Bus - Este método consiste em ter um bastão que controla o direito de acesso ao meio físico, assim como no Token Ring. A estação que detém o bastão tem o controle momentâneo sobre o meio de transmissão. Este será passado pelas estações ativas e conectadas ao meio."
+      },
+      "respostas": [
+        {
+          "id": "aloha_token_bus_1",
+          "categoria": "correta",
+          "texto": "Semelhança: os dois organizam o acesso de várias estações ao mesmo meio. Diferenças: no ALOHA cada estação transmite quando quer, então há colisões, e com tráfego alto ele fica muito ineficiente, apesar de ser simples e barato; no Token Bus só transmite quem está com o bastão, que passa de estação em estação, então não há colisão e a eficiência continua alta.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido"
+            ],
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Semelhança e diferenças principais."
+          }
+        },
+        {
+          "id": "aloha_token_bus_2",
+          "categoria": "parcial",
+          "texto": "Semelhança: os dois são protocolos de acesso ao meio. Diferença: no ALOHA as estações disputam o meio e há colisões; no Token Bus quem transmite é quem está com o token.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "atendido",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Semelhança e a diferença central; faltam detalhes de desempenho."
+          }
+        },
+        {
+          "id": "aloha_token_bus_3",
+          "categoria": "parcial",
+          "texto": "O ALOHA tem colisões e funciona mal quando o tráfego é alto. O Token Bus é melhor.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "atendido",
+              "ausente",
+              "atendido",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só o lado do ALOHA; do Token Bus não diz nada técnico."
+          }
+        },
+        {
+          "id": "aloha_token_bus_4",
+          "categoria": "parcial",
+          "texto": "No Token Bus as estações passam um bastão entre si e só transmite quem está com ele.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "atendido",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_incorreta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só o Token Bus; não compara com o ALOHA."
+          }
+        },
+        {
+          "id": "aloha_token_bus_5",
+          "categoria": "parcial",
+          "texto": "Os dois servem para várias estações dividirem o mesmo meio. O ALOHA é mais simples.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. A semelhança certa; nenhuma diferença relevante."
+          }
+        },
+        {
+          "id": "aloha_token_bus_6",
+          "categoria": "plausivel_errada",
+          "texto": "O ALOHA usa um token para evitar colisões, enquanto o Token Bus é baseado em contenção, como a Ethernet.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Troca os dois protocolos."
+          }
+        },
+        {
+          "id": "aloha_token_bus_7",
+          "categoria": "parcial",
+          "texto": "No ALOHA as estações disputam o canal e podem colidir; no Token Bus isso quase não acontece.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "atendido",
+              "ausente",
+              "ausente",
+              "parcial"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só o ALOHA bem explicado; do Token Bus não diz como funciona."
+          }
+        }
+      ]
+    },
+    {
+      "id": "assinatura_assimetrica",
+      "tipo": "dissertativa",
+      "assunto": "assinatura digital",
+      "fonte": {
+        "lista": "Lista 9: Segurança",
+        "questao": 13
+      },
+      "enunciado": "Por que se utiliza assinatura digital em uma criptografia de chave assimétrica?",
+      "resposta_esperada": "A assinatura digital garante a autenticidade (a mensagem veio de quem diz tê-la enviado), a integridade e o não repúdio. O remetente assina com a sua chave privada, que só ele possui, e qualquer um confere a assinatura com a chave pública dele. Como só o dono da chave privada poderia ter gerado a assinatura, ele não pode negar o envio.",
+      "criterios": [
+        {
+          "descricao": "Diz que a assinatura comprova quem enviou a mensagem",
+          "peso": 3,
+          "exemplos": [
+            "autenticidade",
+            "autoria"
+          ]
+        },
+        {
+          "descricao": "Diz que o remetente assina com a própria chave privada",
+          "peso": 2,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que a assinatura é conferida com a chave pública do remetente",
+          "peso": 1,
+          "exemplos": []
+        },
+        {
+          "descricao": "Cita a integridade ou o não repúdio como outra garantia da assinatura",
+          "peso": 1,
+          "exemplos": []
+        }
+      ],
+      "trecho_referencia": {
+        "arquivo": "Fund_Redes_Cap09 - Segurança.pdf",
+        "pagina": 27,
+        "pagina_fim": 27,
+        "texto": "Assinatura digital com algoritmo de chave pública. “A technique provides authenticity if its purpose is to determine who can send a message” (Xuejia Lai)."
+      },
+      "respostas": [
+        {
+          "id": "assinatura_assimetrica_1",
+          "categoria": "correta",
+          "texto": "Para garantir a autenticidade: só o remetente tem a chave privada dele, então ele assina com ela e qualquer um confere com a chave pública dele. Se a assinatura confere, a mensagem veio dele e não foi alterada, e ele também não pode negar que enviou.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido"
+            ],
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Motivo, mecanismo e garantias."
+          }
+        },
+        {
+          "id": "assinatura_assimetrica_2",
+          "categoria": "parcial",
+          "texto": "Para garantir que a mensagem veio mesmo de quem diz ter enviado.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "O porquê certo, sem o mecanismo."
+          }
+        },
+        {
+          "id": "assinatura_assimetrica_3",
+          "categoria": "parcial",
+          "texto": "O remetente cifra com a sua chave privada e o destinatário decifra com a chave pública do remetente.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "atendido",
+              "atendido",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Descreve o como; não diz por que se usa."
+          }
+        },
+        {
+          "id": "assinatura_assimetrica_4",
+          "categoria": "parcial",
+          "texto": "Para garantir o não repúdio.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "atendido"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Uma garantia certa, sem a autenticidade nem o mecanismo."
+          }
+        },
+        {
+          "id": "assinatura_assimetrica_5",
+          "categoria": "parcial",
+          "texto": "A assinatura digital serve para provar quem é o autor da mensagem. Ela é feita com a chave pública do destinatário.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "O porquê certo; o mecanismo está errado."
+          }
+        },
+        {
+          "id": "assinatura_assimetrica_6",
+          "categoria": "plausivel_errada",
+          "texto": "Usa-se assinatura digital para deixar a mensagem secreta, para que ninguém além do destinatário consiga ler.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Confunde assinatura com sigilo."
+          }
+        },
+        {
+          "id": "assinatura_assimetrica_7",
+          "categoria": "parcial",
+          "texto": "Serve para dar mais confiança sobre a origem da mensagem; quem recebe confere usando a chave pública de quem mandou.",
+          "rotulo": {
+            "criterios": [
+              "parcial",
+              "ausente",
+              "atendido",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "O porquê, vago, e a conferência certa."
+          }
+        }
+      ]
+    },
+    {
+      "id": "algoritmo_chave_publica",
+      "tipo": "dissertativa",
+      "assunto": "criptografia de chave pública",
+      "fonte": {
+        "lista": "Lista 9: Segurança",
+        "questao": 11
+      },
+      "enunciado": "Explique o algoritmo básico de criptografia utilizando chave pública.",
+      "resposta_esperada": "Cada participante tem um par de chaves: a pública, que pode ser divulgada, e a privada, que só o dono conhece. Para enviar uma mensagem secreta a B, A a cifra com a chave pública de B; só a chave privada de B consegue decifrá-la. As duas chaves são relacionadas matematicamente, mas não é possível obter a privada a partir da pública. Exemplo: RSA.",
+      "criterios": [
+        {
+          "descricao": "Diz que cada participante tem um par de chaves, uma pública e uma privada",
+          "peso": 2,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que o remetente cifra com a chave pública do destinatário",
+          "peso": 3,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que só a chave privada do destinatário decifra a mensagem",
+          "peso": 2,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que não se obtém a chave privada a partir da pública",
+          "peso": 1,
+          "exemplos": []
+        }
+      ],
+      "trecho_referencia": {
+        "arquivo": "Fund_Redes_Cap09 - Segurança.pdf",
+        "pagina": 24,
+        "pagina_fim": 24,
+        "texto": "chave pública: transmissor e receptor não compartilham uma chave secreta; a chave de criptografia é pública (conhecida por todos); a chave de decriptografia é privada (conhecida somente pelo receptor)."
+      },
+      "respostas": [
+        {
+          "id": "algoritmo_chave_publica_1",
+          "categoria": "correta",
+          "texto": "Cada pessoa tem duas chaves, uma pública, que todo mundo pode conhecer, e uma privada, que só ela tem. Para mandar uma mensagem secreta para a Beatriz, eu cifro com a chave pública dela, e só a chave privada dela consegue decifrar. Mesmo conhecendo a pública, não dá para descobrir a privada.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido"
+            ],
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Algoritmo completo."
+          }
+        },
+        {
+          "id": "algoritmo_chave_publica_2",
+          "categoria": "parcial",
+          "texto": "Cada um tem uma chave pública e uma privada. Quem manda cifra com a chave pública de quem vai receber.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Par de chaves e cifragem certos; não diz quem decifra."
+          }
+        },
+        {
+          "id": "algoritmo_chave_publica_3",
+          "categoria": "parcial",
+          "texto": "Existe uma chave pública, que todos conhecem, e uma privada, que só o dono conhece. A mensagem é cifrada com uma e decifrada com a outra.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "parcial",
+              "parcial",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Tem o par de chaves, mas não diz com a chave de quem se cifra, que é o central."
+          }
+        },
+        {
+          "id": "algoritmo_chave_publica_4",
+          "categoria": "parcial",
+          "texto": "Usa o RSA, que é um algoritmo de chave pública.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Só cita o nome de um algoritmo."
+          }
+        },
+        {
+          "id": "algoritmo_chave_publica_5",
+          "categoria": "parcial",
+          "texto": "O remetente cifra com a chave privada dele e o destinatário decifra com a chave pública do remetente, e assim a mensagem fica secreta.",
+          "rotulo": {
+            "criterios": [
+              "parcial",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Política de 03/12: acertar só detalhes (peso 1), com a ideia central e as importantes ausentes ou erradas, é incorreta. Rótulo anterior: parcialmente_incorreta. Há o par de chaves, mas descreve a assinatura como se desse sigilo."
+          }
+        },
+        {
+          "id": "algoritmo_chave_publica_6",
+          "categoria": "parcial",
+          "texto": "Só a chave privada do destinatário consegue abrir a mensagem, então mesmo que alguém intercepte não consegue ler. E não dá para descobrir a chave privada a partir da pública.",
+          "rotulo": {
+            "criterios": [
+              "parcial",
+              "ausente",
+              "atendido",
+              "atendido"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "Decifragem e segurança certas; não diz quem cifra com o quê."
+          }
+        },
+        {
+          "id": "algoritmo_chave_publica_7",
+          "categoria": "parcial",
+          "texto": "Cada um tem uma chave pública, divulgada, e uma privada, secreta. A privada é difícil de descobrir.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "ausente",
+              "ausente",
+              "parcial"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só o par de chaves; não diz como se cifra nem quem decifra."
+          }
+        },
+        {
+          "id": "algoritmo_chave_publica_8",
+          "categoria": "parcial",
+          "texto": "A mensagem só é aberta com uma chave privada, que é difícil de adivinhar.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "parcial",
+              "parcial"
+            ],
+            "classificacao": "parcialmente_incorreta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Algo certo e vago sobre a decifragem; o algoritmo não aparece."
+          }
+        }
+      ]
+    },
+    {
+      "id": "algoritmo_chave_secreta",
+      "tipo": "dissertativa",
+      "assunto": "criptografia de chave secreta",
+      "fonte": {
+        "lista": "Lista 9: Segurança",
+        "questao": 10
+      },
+      "enunciado": "Explique o algoritmo básico de criptografia utilizando chave secreta.",
+      "resposta_esperada": "Na criptografia de chave secreta (simétrica), transmissor e receptor usam a mesma chave K. O transmissor aplica o algoritmo de criptografia ao texto aberto com a chave K e obtém o texto cifrado; o receptor aplica o algoritmo de decriptografia ao texto cifrado com a mesma chave e recupera o texto aberto. A chave precisa ser combinada antes, em segredo. Exemplos: DES e AES.",
+      "criterios": [
+        {
+          "descricao": "Diz que transmissor e receptor usam a mesma chave",
+          "peso": 3,
+          "exemplos": [
+            "chave simétrica"
+          ]
+        },
+        {
+          "descricao": "Diz que o algoritmo transforma o texto aberto em texto cifrado usando a chave",
+          "peso": 2,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que o receptor decifra com a mesma chave e recupera o texto aberto",
+          "peso": 1,
+          "exemplos": []
+        },
+        {
+          "descricao": "Diz que a chave precisa ser combinada em segredo antes",
+          "peso": 1,
+          "exemplos": [
+            "canal seguro"
+          ]
+        }
+      ],
+      "trecho_referencia": {
+        "arquivo": "Fund_Redes_Cap09 - Segurança.pdf",
+        "pagina": 17,
+        "pagina_fim": 17,
+        "texto": "A linguagem da criptografia: plaintext (texto aberto), ciphertext (texto cifrado), algoritmo de criptografia e algoritmo de decriptografia. Chave simétrica de criptografia: as chaves do transmissor e do receptor são idênticas."
+      },
+      "respostas": [
+        {
+          "id": "algoritmo_chave_secreta_1",
+          "categoria": "correta",
+          "texto": "Transmissor e receptor combinam antes, em segredo, uma mesma chave. O transmissor passa o texto aberto pelo algoritmo com essa chave e manda o texto cifrado; o receptor usa o algoritmo de decriptografia com a mesma chave e recupera o texto original. Exemplos: DES e AES.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "atendido",
+              "atendido",
+              "atendido"
+            ],
+            "classificacao": "correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Algoritmo completo."
+          }
+        },
+        {
+          "id": "algoritmo_chave_secreta_2",
+          "categoria": "parcial",
+          "texto": "Os dois lados usam a mesma chave: um cifra a mensagem e o outro decifra com ela.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "parcial",
+              "atendido",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "correta",
+            "justificativa_holistico": "Curta e certa."
+          }
+        },
+        {
+          "id": "algoritmo_chave_secreta_3",
+          "categoria": "parcial",
+          "texto": "A mensagem passa por um algoritmo junto com uma chave e vira um texto cifrado que ninguém entende.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "atendido",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_incorreta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Só a cifragem; não diz que a chave é a mesma dos dois lados."
+          }
+        },
+        {
+          "id": "algoritmo_chave_secreta_4",
+          "categoria": "parcial",
+          "texto": "A chave tem que ser combinada antes por um canal seguro, e depois é usada para cifrar.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "parcial",
+              "ausente",
+              "atendido"
+            ],
+            "classificacao": "parcialmente_incorreta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Combinação da chave certa; o funcionamento fica vago."
+          }
+        },
+        {
+          "id": "algoritmo_chave_secreta_5",
+          "categoria": "parcial",
+          "texto": "O transmissor e o receptor têm a mesma chave secreta, como no AES.",
+          "rotulo": {
+            "criterios": [
+              "atendido",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_correta",
+            "justificativa_holistico": "O central certo, sem descrever o processo."
+          }
+        },
+        {
+          "id": "algoritmo_chave_secreta_6",
+          "categoria": "plausivel_errada",
+          "texto": "O transmissor cifra com a chave pública do receptor e o receptor decifra com a sua chave privada.",
+          "rotulo": {
+            "criterios": [
+              "ausente",
+              "ausente",
+              "ausente",
+              "ausente"
+            ],
+            "classificacao": "incorreta",
+            "holistico": "incorreta",
+            "justificativa_holistico": "Descreve a criptografia de chave pública."
+          }
+        },
+        {
+          "id": "algoritmo_chave_secreta_7",
+          "categoria": "parcial",
+          "texto": "A chave é parecida dos dois lados, e quem recebe decifra com ela para ler a mensagem original.",
+          "rotulo": {
+            "criterios": [
+              "parcial",
+              "ausente",
+              "atendido",
+              "ausente"
+            ],
+            "classificacao": "parcialmente_correta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Diz chave 'parecida', quando é a mesma; a decifragem está certa."
+          }
+        }
+      ]
+    }
+  ]
+}

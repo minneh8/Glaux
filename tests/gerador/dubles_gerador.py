@@ -67,6 +67,11 @@ def questao_dissertativa(numero: int = 2, trecho: dict | None = None, **mudancas
         "tipo": "dissertativa",
         "enunciado": f"Explique o conceito da questão {numero} com suas palavras.",
         "assunto": "validação cruzada",
+        "resposta_esperada": "Os dados se dividem em k partes, e cada parte serve uma vez de teste.",
+        "criterios": [
+            {"descricao": "Diz que os dados se dividem em k partes", "peso": 2},
+            {"descricao": "Diz que as partes se alternam no papel de teste", "peso": 1},
+        ],
         "trecho_referencia": referencia(trecho or TRECHOS[1]),
     }
     dados.update(mudancas)

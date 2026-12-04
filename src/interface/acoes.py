@@ -327,6 +327,50 @@ def _eh_erro_groq(e: Exception) -> bool:
 
 
 # --------------------------------------------------------------------------
+# Correção das respostas do aluno
+# --------------------------------------------------------------------------
+# A correção não é um nó do grafo: acontece depois que o aluno responde, fora
+# da esteira em lote (Canvas -> RAG -> Tutor/Gerador). A interface chama esta
+# função a cada resposta enviada.
+ROTULOS_CLASSIFICACAO = {
+    "correta": "Correta",
+    "parcialmente_correta": "Parcialmente correta",
+    "parcialmente_incorreta": "Parcialmente incorreta",
+    "incorreta": "Incorreta",
+}
+MSG_QUESTAO_INVALIDA = "Não foi possível corrigir: a questão está incompleta."
+MSG_LETRA_INVALIDA = "Escolha uma das alternativas (A a D) antes de corrigir."
+
+
+def corrigir_resposta(questao: Dict[str, Any], resposta: str, **opcoes) -> Dict[str, Any]:
+    """Corrige a resposta a uma questão gerada (dict, como em generated_questions).
+
+    Devolve {"erro": None, "correcao": dict de ResultadoCorrecao} ou
+    {"erro": mensagem, "correcao": None}. Falha do juiz não é erro aqui:
+    corrigir() já devolve status "erro" com a resposta esperada para o aluno se
+    autoavaliar. opcoes vai para corrigir() (ex.: chamar_llm nos testes).
+    """
+    from pydantic import TypeAdapter, ValidationError
+
+    from src.agente_gerador.correcao import corrigir
+    from src.agente_gerador.models import Questao
+
+    try:
+        modelo = TypeAdapter(Questao).validate_python(questao)
+    except ValidationError:
+        return {"erro": MSG_QUESTAO_INVALIDA, "correcao": None}
+    try:
+        resultado = corrigir(modelo, resposta, **opcoes)
+    except ValueError:  # letra fora de A a D na múltipla escolha
+        return {"erro": MSG_LETRA_INVALIDA, "correcao": None}
+    except Exception as e:  # noqa: BLE001 - a interface só mostra mensagem amigável
+        if _eh_erro_groq(e):
+            return {"erro": MSG_ERRO_GROQ, "correcao": None}
+        return {"erro": MSG_ERRO_GENERICO.format(detalhe=e), "correcao": None}
+    return {"erro": None, "correcao": resultado.model_dump()}
+
+
+# --------------------------------------------------------------------------
 # Leitura dos dados locais (sem rede): usados pela barra lateral e pelas abas
 # --------------------------------------------------------------------------
 def autenticar(api_key: Optional[str] = None, api_url: Optional[str] = None) -> str:
@@ -403,3 +447,37 @@ def corrigir_simulado(
         questoes=questoes,
         respostas_aluno=respostas,
     )
+
+# Classes que contam como acerto no desempenho do Tutor, que só conhece acerto e erro.
+CLASSES_ACERTO_TUTOR = ("correta", "parcialmente_correta")
+
+
+def respostas_para_o_tutor(
+    curso_id: int,
+    questoes: list[dict],
+    correcoes: Dict[str, Dict[str, Any]],
+    respostas_dadas: Any,
+) -> dict[str, str]:
+    """Converte as correções da aba Questões no formato de corrigir_simulado.
+
+    correcoes usa a chave "{curso_id}_{i}" (i começa em 1) e respostas_dadas a
+    chave "resp_{curso_id}_{i}", como no Streamlit (st.session_state serve).
+    Múltipla escolha manda a letra marcada; dissertativa manda ACERTOU (correta ou
+    parcialmente correta) ou ERROU. Questão sem correção, ou com erro na correção,
+    fica de fora.
+    """
+    respostas: dict[str, str] = {}
+    for i, questao in enumerate(questoes, start=1):
+        resultado = correcoes.get(f"{curso_id}_{i}")
+        if not resultado or resultado.get("erro"):
+            continue
+        correcao = resultado["correcao"]
+        if correcao.get("status") != "ok" or correcao.get("classificacao") is None:
+            continue
+        qid = str(questao.get("id") or f"q{i}")
+        if questao.get("tipo") == "multipla_escolha":
+            respostas[qid] = str(respostas_dadas.get(f"resp_{curso_id}_{i}") or "")
+        else:
+            acertou = correcao["classificacao"] in CLASSES_ACERTO_TUTOR
+            respostas[qid] = "ACERTOU" if acertou else "ERROU"
+    return respostas
