@@ -69,7 +69,7 @@ class Servicos:
         return gerar_questoes(tema, course_id, quantidade, tipos)
 
     def corretor_dissertativa(self) -> Callable[[dict, str], Any] | None:
-        """corrigir() da branch de correção, se já estiver no código; senão None (autoavaliação)."""
+        """corrigir() do Agente Gerador; None se o módulo não existir (aí vale a autoavaliação)."""
         try:
             from pydantic import TypeAdapter
 

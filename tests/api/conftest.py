@@ -61,6 +61,9 @@ def questao_me(qid: str, correta: str = "B", assunto: str = "Junções") -> dict
 def questao_diss(qid: str, assunto: str = "Normalização") -> dict:
     return {
         "id": qid, "tipo": "dissertativa", "enunciado": f"Explique {qid}.", "assunto": assunto,
+        "resposta_esperada": "A 3FN remove dependências transitivas.",
+        "criterios": [{"descricao": "Cita dependências transitivas.", "peso": 3},
+                      {"descricao": "Relaciona à 3FN.", "peso": 2}],
         "trecho_referencia": {"arquivo": "Aula 01 - SQL.pdf", "pagina": 5, "pagina_fim": 5,
                               "texto": "A 3FN remove dependências transitivas."},
     }

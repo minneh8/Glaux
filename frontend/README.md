@@ -101,7 +101,7 @@ Com backend, o que não tem fonte real vem marcado com `"fonte": "mock"` na resp
 - **Perfil:** curso e semestre (o Canvas não informa).
 - **Calendário:** horário das aulas e blocos de estudo (o Canvas não tem a grade). Provas vêm dos prazos do Canvas.
 - **Desempenho:** horas de estudo e pesos das avaliações (P1 35%, P2 35%, listas 30%).
-- **Dissertativas:** enquanto o corretor automático (`feature/correcao-dissertativas`) não chega à `main`, o aluno se autoavalia comparando com o trecho do material, e a correção aparece com o aviso de baixa confiança.
+- **Dissertativas:** corrigidas pelo juiz da `main` (`agente_gerador.correcao`), em 4 classes e com o aviso de baixa confiança quando for o caso. Se o juiz falhar, o aluno se autoavalia comparando com o trecho do material.
 
 Ainda placeholder:
 

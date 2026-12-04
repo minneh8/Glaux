@@ -126,21 +126,22 @@ export const apiReal: Backend = {
       pedido,
       opcoes.signal,
     )
-    if ('job_id' in r) {
-      // Dissertativa com corretor automático: a correção roda em segundo plano.
-      const c = await esperarJob<CorrecaoJson>(r.job_id, { signal: opcoes.signal, onProgresso: etapa(opcoes.onEtapa) })
-      return paraCorrecao(c)
-    }
-    if (r.estado === 'autoavaliar') {
+    // Dissertativa com corretor automático: a correção roda em segundo plano e,
+    // se o juiz falhar, o job devolve um pedido de autoavaliação.
+    const c =
+      'job_id' in r
+        ? await esperarJob<CorrecaoJson | AutoavaliarJson>(r.job_id, { signal: opcoes.signal, onProgresso: etapa(opcoes.onEtapa) })
+        : r
+    if (c.estado === 'autoavaliar') {
       const a: PedidoAutoavaliacao = {
         estado: 'autoavaliar',
-        questaoId: r.questao_id,
+        questaoId: c.questao_id,
         tipo: 'dissertativa',
-        referencia: r.referencia,
-        mensagem: r.mensagem,
+        referencia: c.referencia,
+        mensagem: c.mensagem,
       }
       return a
     }
-    return paraCorrecao(r)
+    return paraCorrecao(c)
   },
 }

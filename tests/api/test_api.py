@@ -266,6 +266,27 @@ def test_dissertativa_com_corretor_automatico(cliente, servicos):
     assert r["aviso"] == "Correção com baixa confiança. Confira com o professor."
 
 
+def test_juiz_falhou_vira_autoavaliacao(cliente, servicos):
+    chamadas = []
+
+    def corretor(questao, resposta):
+        chamadas.append(resposta)
+        return SimpleNamespace(status="erro", classificacao=None, nota=None, baixa_confianca=True,
+                               feedback="Não foi possível corrigir.")
+
+    servicos.corretor = corretor
+    s = _sessao(cliente)
+    q3 = s["questoes"][2]["id"]
+    job = _resultado_job(cliente, cliente.post(f"/api/questoes/{q3}/resposta", json={"resposta": "algo"}))
+    assert job["estado"] == "ok" and job["resultado"]["estado"] == "autoavaliar"
+    assert job["resultado"]["referencia"]["texto"]
+
+    # A autoavaliação é registrada direto, sem chamar o juiz de novo.
+    r = cliente.post(f"/api/questoes/{q3}/resposta", json={"resposta": "algo", "autoavaliacao": "acertou"})
+    assert r.status_code == 200 and r.json()["acertou"] is True and r.json()["baixa_confianca"] is True
+    assert chamadas == ["algo"]
+
+
 def test_fim_da_sessao_registra_o_simulado_e_atualiza_o_dashboard(cliente, servicos):
     s = _sessao(cliente)
     q1, q2, q3 = (q["id"] for q in s["questoes"])

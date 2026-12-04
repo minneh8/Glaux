@@ -387,13 +387,24 @@ def responder(questao_id: str, pedido: PedidoResposta, request: Request, respons
     # Dissertativa
     if not resposta:
         raise ErroAPI(422, "Resposta em branco.", "Escreva sua resposta antes de enviar.")
+    def pedir_autoavaliacao(mensagem: str) -> dict:
+        return {
+            "estado": "autoavaliar",
+            "questao_id": q["id"],
+            "tipo": q["tipo"],
+            "referencia": _referencia(q, com_texto=True),
+            "mensagem": mensagem,
+        }
+
     corretor = _servicos(request).corretor_dissertativa()
-    if corretor is not None:
+    if corretor is not None and pedido.autoavaliacao is None:
         def tarefa(job: Job) -> dict:
             job.informar(etapa="Corrigindo sua resposta")
             r = corretor(q, resposta)
             if r.status != "ok":
-                raise ErroAPI(502, "Não foi possível corrigir agora.", r.feedback)
+                # O juiz falhou: corrigir() devolve status "erro" para o aluno se autoavaliar.
+                return pedir_autoavaliacao("Não consegui corrigir automaticamente agora. "
+                                           "Compare sua resposta com o trecho do material e diga se acertou.")
             acertou = r.classificacao in ("correta", "parcialmente_correta")
             return _salvar_e_resumir(request, q, sessao_id, cid, resposta, acertou, float(r.nota),
                                      r.classificacao, r.baixa_confianca, r.feedback)
@@ -401,15 +412,9 @@ def responder(questao_id: str, pedido: PedidoResposta, request: Request, respons
         response.status_code = 202
         return {"job_id": _jobs(request).criar("correcao", tarefa).id}
 
-    # Sem o corretor automático: autoavaliação (como na interface Streamlit da main).
+    # Sem o corretor automático (ou quando ele falhou): autoavaliação.
     if pedido.autoavaliacao is None:
-        return {
-            "estado": "autoavaliar",
-            "questao_id": q["id"],
-            "tipo": q["tipo"],
-            "referencia": _referencia(q, com_texto=True),
-            "mensagem": "Compare sua resposta com o trecho do material e diga se acertou.",
-        }
+        return pedir_autoavaliacao("Compare sua resposta com o trecho do material e diga se acertou.")
     acertou = pedido.autoavaliacao == "acertou"
     explicacao = "Autoavaliação registrada. " + (_revisar(q) or "")
     return _salvar_e_resumir(request, q, sessao_id, cid, resposta, acertou, 1.0 if acertou else 0.0,
