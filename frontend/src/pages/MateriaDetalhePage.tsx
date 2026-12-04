@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
@@ -13,7 +13,7 @@ import { Segmented } from '../components/ui/Segmented'
 import { useAmbientColor } from '../components/ui/AmbientBackground'
 import { MateriaHero } from '../components/materias/detalhe/MateriaHero'
 import { FocoAgora } from '../components/materias/detalhe/FocoAgora'
-import { VisaoGeral } from '../components/materias/detalhe/VisaoGeral'
+import { PrazosLateral, Topicos } from '../components/materias/detalhe/VisaoGeral'
 import { Materiais } from '../components/materias/detalhe/Materiais'
 import { Resumos } from '../components/materias/detalhe/Resumos'
 import { botaoPrincipal } from '../components/materias/detalhe/comum'
@@ -30,8 +30,8 @@ const voltarLink =
   'inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-300 dark:hover:text-white'
 
 /**
- * Detalhe da matéria. Uma coluna, no máximo 3 blocos por vez:
- * hero (como estou) → foco de agora (o que fazer) → seções.
+ * Detalhe da matéria em grid de 12 colunas (uma coluna abaixo de 1024 px):
+ * hero (8) + foco de agora (4) → abas → conteúdo (8) + coluna lateral (4).
  */
 export function MateriaDetalhePage() {
   const { id = '' } = useParams()
@@ -45,7 +45,7 @@ export function MateriaDetalhePage() {
       <PageHeader title="Matérias" />
       {/* layoutScroll: a sigla e o nome "voam" do card para o hero considerando a rolagem. */}
       <motion.div layoutScroll className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 pb-16 pt-3 sm:px-6">
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-3 sm:px-6">
           {materia ? <Conteudo materia={materia} /> : loading ? <Carregando /> : <NaoEncontrada />}
         </div>
       </motion.div>
@@ -55,7 +55,7 @@ export function MateriaDetalhePage() {
 
 function Conteudo({ materia }: { materia: Materia }) {
   const [params, setParams] = useSearchParams()
-  const { staggerList, slideTab } = useMotionPresets()
+  const { staggerList, slideTab, fadeIn } = useMotionPresets()
 
   const abaParam = params.get('aba')
   const aba: Aba = ABAS.some((a) => a.id === abaParam) ? (abaParam as Aba) : 'visao-geral'
@@ -70,30 +70,44 @@ function Conteudo({ materia }: { materia: Materia }) {
   }
   const dir = anterior.current.dir
 
-  return (
-    <div className="space-y-8">
-      <div className="space-y-4">
-        <Link to="/materias" className={voltarLink}>
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Matérias
-        </Link>
-        <MateriaHero materia={materia} />
-      </div>
+  // Aba cujo layout está na tela. Só muda quando o conteúdo antigo terminou de sair:
+  // assim a coluna principal não muda de largura com o conteúdo ainda visível.
+  const [abaExibida, setAbaExibida] = useState(aba)
+  const comLateral = abaExibida === 'visao-geral'
 
-      <motion.div variants={staggerList.container} initial="hidden" animate="show" className="space-y-8">
-        <motion.div variants={staggerList.item}>
-          <FocoAgora materia={materia} />
+  return (
+    <div className="space-y-6">
+      <Link to="/materias" className={voltarLink}>
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Matérias
+      </Link>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Itens do grid esticam: hero e foco ficam com a mesma altura. */}
+        <div className="min-w-0 lg:col-span-8">
+          <MateriaHero materia={materia} />
+        </div>
+
+        <motion.div variants={staggerList.container} initial="hidden" animate="show" className="min-w-0 lg:col-span-4">
+          <motion.div variants={staggerList.item} className="h-full">
+            <FocoAgora materia={materia} />
+          </motion.div>
         </motion.div>
 
-        <motion.div variants={staggerList.item} className="space-y-5">
-          <Segmented
-            options={ABAS}
-            value={aba}
-            onChange={mudarAba}
-            ariaLabel="Seções da matéria"
-            layoutId="materia-aba"
-            idPrefix="materia"
-          />
-          <AnimatePresence mode="wait" custom={dir} initial={false}>
+        <motion.div variants={staggerList.container} initial="hidden" animate="show" className="min-w-0 lg:col-span-12">
+          <motion.div variants={staggerList.item}>
+            <Segmented
+              options={ABAS}
+              value={aba}
+              onChange={mudarAba}
+              ariaLabel="Seções da matéria"
+              layoutId="materia-aba"
+              idPrefix="materia"
+            />
+          </motion.div>
+        </motion.div>
+
+        <div className={`min-w-0 ${comLateral ? 'lg:col-span-8' : 'lg:col-span-12'}`}>
+          <AnimatePresence mode="wait" custom={dir} initial={false} onExitComplete={() => setAbaExibida(aba)}>
             <motion.div
               key={aba}
               role="tabpanel"
@@ -105,13 +119,30 @@ function Conteudo({ materia }: { materia: Materia }) {
               animate="center"
               exit="exit"
             >
-              {aba === 'visao-geral' && <VisaoGeral materia={materia} />}
+              {aba === 'visao-geral' && <Topicos materia={materia} />}
               {aba === 'materiais' && <Materiais materia={materia} />}
               {aba === 'resumos' && <Resumos materia={materia} />}
             </motion.div>
           </AnimatePresence>
-        </motion.div>
-      </motion.div>
+        </div>
+
+        {/* Coluna lateral fora do AnimatePresence das abas: não pisca quando só o conteúdo principal muda. */}
+        <AnimatePresence initial={false}>
+          {comLateral && (
+            <motion.aside
+              key="lateral"
+              variants={fadeIn}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              aria-label="Prazos da matéria"
+              className="min-w-0 lg:sticky lg:top-6 lg:col-span-4 lg:self-start"
+            >
+              <PrazosLateral materia={materia} />
+            </motion.aside>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
@@ -119,15 +150,14 @@ function Conteudo({ materia }: { materia: Materia }) {
 /** Skeletons no formato do hero e de 3 linhas. */
 function Carregando() {
   return (
-    <div className="space-y-8" role="status" aria-label="Carregando matéria">
-      <div className="space-y-4">
-        <div className="skeleton h-5 w-24 rounded-full" />
-        <div className="skeleton h-48 rounded-3xl" />
-      </div>
-      <div className="space-y-3">
-        <div className="skeleton h-4 w-full rounded-full" />
-        <div className="skeleton h-4 w-5/6 rounded-full" />
-        <div className="skeleton h-4 w-2/3 rounded-full" />
+    <div className="space-y-6" role="status" aria-label="Carregando matéria">
+      <div className="skeleton h-5 w-24 rounded-full" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="skeleton h-48 rounded-3xl lg:col-span-8" />
+        <div className="skeleton h-48 rounded-3xl lg:col-span-4" />
+        <div className="skeleton h-10 w-72 rounded-2xl lg:col-span-12" />
+        <div className="skeleton h-64 rounded-3xl lg:col-span-8" />
+        <div className="skeleton h-40 rounded-3xl lg:col-span-4" />
       </div>
       <span className="sr-only">Carregando…</span>
     </div>

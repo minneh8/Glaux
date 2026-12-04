@@ -46,7 +46,7 @@ export function FocoAgora({ materia }: { materia: Materia }) {
   const Icone = acao.icon
 
   return (
-    <section aria-labelledby="foco-titulo" className={`${cardSolido} p-6 sm:p-7`}>
+    <section aria-labelledby="foco-titulo" className={`${cardSolido} flex h-full flex-col p-6 sm:p-7`}>
       <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent-700 dark:text-accent-300">
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Foco de agora
       </p>
@@ -54,10 +54,13 @@ export function FocoAgora({ materia }: { materia: Materia }) {
         {titulo}
       </h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{apoio}</p>
-      <button type="button" onClick={() => toast(acao.msg)} className={`${botaoPrincipal} mt-5`}>
-        <Icone className="h-4 w-4" aria-hidden="true" />
-        {acao.label}
-      </button>
+      {/* Botão no rodapé do card: alinha com a base do hero ao lado. */}
+      <div className="mt-auto pt-5">
+        <button type="button" onClick={() => toast(acao.msg)} className={`${botaoPrincipal} w-full justify-center`}>
+          <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{acao.label}</span>
+        </button>
+      </div>
     </section>
   )
 }

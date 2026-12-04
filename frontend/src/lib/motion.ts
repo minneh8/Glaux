@@ -81,6 +81,29 @@ export const sidePanel: Variants = {
   open: { x: 0, transition: { duration: 0.3, ease } },
 }
 
+/**
+ * Modal central que "sai" do card clicado (shared layout, `layoutId` no card e no modal).
+ * Só transform e opacidade: o blur do vidro fica fixo.
+ */
+export const modalSpring: Transition = { type: 'spring', stiffness: 320, damping: 32 }
+
+/** `layoutId` compartilhado entre o card de evento e o modal central. */
+export const eventoLayoutId = (id: string) => `evento-${id}`
+
+/** Modal sem card de origem (ex.: aberto por link): scale 0,96 → 1 + opacidade, 220 ms. */
+export const modalEntrada: Variants = {
+  initial: { opacity: 0, scale: 0.96 },
+  animate: { opacity: 1, scale: 1, transition: { duration: 0.22, ease } },
+  exit: { opacity: 0, scale: 0.96, transition: { duration: 0.16, ease } },
+}
+
+/** Conteúdo do modal: entra 120 ms depois da expansão, para o texto não deformar. */
+export const modalConteudo: Variants = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.18, delay: 0.12, ease } },
+  exit: { opacity: 0, transition: { duration: 0.08 } },
+}
+
 /** Números que sobem até o valor ao abrir a tela. */
 export const contagem: Transition = { duration: 0.6, ease }
 
@@ -143,6 +166,13 @@ const reduced = {
     open: { opacity: 1, transition: { duration: 0.2 } },
   } as Variants,
   fadeIn,
+  modalSpring: { duration: 0 } as Transition,
+  modalEntrada: fade(0.2),
+  modalConteudo: {
+    initial: { opacity: 1 },
+    animate: { opacity: 1 },
+    exit: { opacity: 1 },
+  } as Variants,
   toast: fade(0.2),
   sharedLayout: { duration: 0 } as Transition,
   contagem: { duration: 0 } as Transition,
@@ -164,6 +194,9 @@ const full = {
   slideTab,
   sidePanel,
   fadeIn,
+  modalSpring,
+  modalEntrada,
+  modalConteudo,
   toast,
   sharedLayout,
   contagem,

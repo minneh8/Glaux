@@ -15,6 +15,7 @@ import {
   proximoPrazo,
   textoVence,
 } from '../../lib/materias'
+import { MateriaArt } from '../ui/MateriaArt'
 import { StatusChip } from './StatusChip'
 import { AcertoBar } from './AcertoBar'
 
@@ -35,9 +36,14 @@ export function MateriaCard({ materia }: { materia: Materia }) {
     <Link
       to={`/materias/${materia.id}`}
       // Sem overflow-hidden: a sigla e o nome precisam "voar" para fora do card sem serem cortados.
-      className="group flex w-full flex-col rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-[box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:bg-slate-800 dark:ring-slate-700 dark:hover:ring-slate-500"
+      className="group relative isolate flex w-full flex-col rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-[box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:bg-slate-800 dark:ring-slate-700 dark:hover:ring-slate-500"
     >
       <div className={`h-1.5 rounded-t-2xl ${MATERIA_CORES[materia.cor].strip}`} aria-hidden="true" />
+
+      {/* Ilustração no canto, atrás do conteúdo. O recorte fica num wrapper próprio (o card não pode ter overflow-hidden). */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl" aria-hidden="true">
+        <MateriaArt materia={materia} cor={MATERIA_CORES[materia.cor].hex} variante="card" className="absolute -bottom-2 right-0 h-28 w-44" />
+      </div>
 
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-3">

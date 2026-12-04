@@ -7,11 +7,9 @@ import { sameWeek } from '../lib/time'
 import { useNow } from '../hooks/useNow'
 import { useAsync } from '../hooks/useAsync'
 import { Header } from '../components/Header'
-import { MiniCalendar } from '../components/MiniCalendar'
-import { WeekSummary } from '../components/WeekSummary'
-import { StudyLoad } from '../components/StudyLoad'
+import { ColunaCalendario } from '../components/ColunaCalendario'
 import { WeekView } from '../components/WeekView'
-import { EventPanel } from '../components/EventPanel'
+import { EventModal, useEventoModal } from '../components/EventModal'
 import { Placeholder } from '../components/Placeholder'
 
 const VIEW_LABELS: Record<ViewId, string> = {
@@ -30,12 +28,13 @@ export function CalendarioPage() {
   const navigate = useNavigate()
   const [view, setView] = useState<ViewId>('semana')
   const [anchor, setAnchor] = useState(() => new Date())
-  const [selected, setSelected] = useState<StudyEvent | null>(null)
+  // Estado do modal fora da página: abrir/fechar não re-renderiza o calendário.
+  const modal = useEventoModal()
+  const { abrirEvento } = modal
 
   const { data } = useAsync(getEventos, [])
   const events = data ?? NO_EVENTS
   const weekEvents = useMemo(() => events.filter((e) => sameWeek(e.start, anchor)), [events, anchor])
-  const closePanel = useCallback(() => setSelected(null), [])
 
   // Vindo do detalhe de uma matéria: abre o evento clicado.
   const eventoId = (location.state as { eventoId?: string } | null)?.eventoId
@@ -45,10 +44,15 @@ export function CalendarioPage() {
     if (ev) {
       setAnchor(ev.start)
       setView('semana')
-      setSelected(ev)
+      // Sem card de origem (veio por link): entra com scale + opacidade.
+      abrirEvento(ev, false)
     }
     navigate('.', { replace: true, state: null })
-  }, [eventoId, data, navigate])
+  }, [eventoId, data, navigate, abrirEvento])
+
+  const irParaHoje = useCallback(() => setAnchor(new Date()), [])
+  const semanaAnterior = useCallback(() => setAnchor((a) => subWeeks(a, 1)), [])
+  const proximaSemana = useCallback(() => setAnchor((a) => addWeeks(a, 1)), [])
 
   return (
     <>
@@ -57,19 +61,15 @@ export function CalendarioPage() {
         weekCount={weekEvents.length}
         view={view}
         onViewChange={setView}
-        onToday={() => setAnchor(new Date())}
-        onPrev={() => setAnchor((a) => subWeeks(a, 1))}
-        onNext={() => setAnchor((a) => addWeeks(a, 1))}
+        onToday={irParaHoje}
+        onPrev={semanaAnterior}
+        onNext={proximaSemana}
       />
       <div className="flex min-h-0 flex-1 gap-6 px-6 pb-6">
-        <aside className="hidden w-[300px] shrink-0 flex-col gap-4 overflow-y-auto pb-1 lg:flex" aria-label="Resumo">
-          <MiniCalendar anchor={anchor} events={events} onSelectDay={setAnchor} />
-          <WeekSummary events={weekEvents} />
-          <StudyLoad events={weekEvents} />
-        </aside>
+        <ColunaCalendario anchor={anchor} events={events} weekEvents={weekEvents} onSelectDay={setAnchor} />
         <main className="min-w-0 flex-1">
           {view === 'semana' ? (
-            <WeekView anchor={anchor} events={weekEvents} now={now} onSelect={setSelected} />
+            <WeekView anchor={anchor} events={weekEvents} now={now} onSelect={abrirEvento} onVerMais={modal.abrirLista} />
           ) : (
             <Placeholder
               title={`Visualização "${VIEW_LABELS[view]}"`}
@@ -78,7 +78,7 @@ export function CalendarioPage() {
           )}
         </main>
       </div>
-      <EventPanel event={selected} onClose={closePanel} />
+      <EventModal store={modal.store} />
     </>
   )
 }

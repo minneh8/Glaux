@@ -60,3 +60,34 @@
     );
   }
 }
+
+/* Ilustração da matéria (components/ui/MateriaArt): traço sempre com a mesma espessura. */
+.materia-art * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Deriva quase imperceptível: poucos px em 26 s, só transform. */
+.materia-art-drift {
+  animation: materia-art-drift 26s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes materia-art-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  33% {
+    transform: translate3d(-5px, 3px, 0);
+  }
+  66% {
+    transform: translate3d(3px, -4px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .materia-art-drift {
+    animation: none;
+  }
+}
+[data-movimento='reduzido'] .materia-art-drift {
+  animation: none;
+}

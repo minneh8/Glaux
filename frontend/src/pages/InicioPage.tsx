@@ -1,12 +1,11 @@
 import { useCallback, useState } from 'react'
-import type { StudyEvent } from '../types'
 import { getAvisosProfessor, getEventos, getMaterias, getPerfil } from '../services/api'
 import { useAsync } from '../hooks/useAsync'
 import { useNow } from '../hooks/useNow'
 import { useSincronizacao } from '../hooks/useSincronizacao'
 import { fmtPt, saudacao } from '../lib/time'
 import { PageHeader } from '../components/PageHeader'
-import { EventPanel } from '../components/EventPanel'
+import { EventModal, useEventoModal } from '../components/EventModal'
 import { PerfilCard } from '../components/inicio/PerfilCard'
 import { SyncMateriasCard } from '../components/inicio/SyncMateriasCard'
 import { AvisosCard } from '../components/inicio/AvisosCard'
@@ -23,8 +22,8 @@ export function InicioPage() {
   const { data: avisosProfessor } = useAsync(getAvisosProfessor, [])
 
   const sync = useSincronizacao(recarregar)
-  const [selecionado, setSelecionado] = useState<StudyEvent | null>(null)
-  const fecharPainel = useCallback(() => setSelecionado(null), [])
+  // Estado do modal fora da página: abrir/fechar não re-renderiza o Início.
+  const modal = useEventoModal()
 
   const carregando = !perfil || !materias || !eventos || !avisosProfessor
 
@@ -77,13 +76,19 @@ export function InicioPage() {
 
             {/* No desktop, o Hoje estica até a altura da linha (fim do card Matérias) e rola por dentro. */}
             <div className="relative order-1 min-w-0 lg:order-3 lg:col-span-3 lg:self-stretch">
-              <HojeCard eventos={eventos} agora={agora} onSelect={setSelecionado} className="lg:absolute lg:inset-0" />
+              <HojeCard
+                eventos={eventos}
+                agora={agora}
+                onSelect={modal.abrirEvento}
+                onVerMais={modal.abrirLista}
+                className="lg:absolute lg:inset-0"
+              />
             </div>
           </div>
         )}
       </div>
 
-      <EventPanel event={selecionado} onClose={fecharPainel} />
+      <EventModal store={modal.store} />
     </>
   )
 }

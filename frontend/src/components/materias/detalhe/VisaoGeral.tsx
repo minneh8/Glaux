@@ -11,11 +11,19 @@ import { PRAZO_ICONE, PRAZO_ROTULO, TituloSecao, cardSolido, linkDiscreto, texto
 const TOPICOS_VISIVEIS = 3
 const PRAZOS_VISIVEIS = 2
 
-/** Tópicos (os 3 piores) e prazos (os 2 próximos). Só isso. */
-export function VisaoGeral({ materia }: { materia: Materia }) {
+/** Coluna principal da Visão geral: tópicos, do que precisa de mais atenção. */
+export function Topicos({ materia }: { materia: Materia }) {
   return (
-    <div className={`${cardSolido} divide-y divide-slate-900/[0.06] dark:divide-white/[0.08]`}>
-      <Topicos topicos={topicosPorAcerto(materia)} />
+    <div className={cardSolido}>
+      <TopicosSecao topicos={topicosPorAcerto(materia)} />
+    </div>
+  )
+}
+
+/** Coluna lateral da Visão geral: os próximos prazos (fica visível ao rolar os tópicos). */
+export function PrazosLateral({ materia }: { materia: Materia }) {
+  return (
+    <div className={cardSolido}>
       <Prazos materia={materia} />
     </div>
   )
@@ -25,7 +33,7 @@ export function VisaoGeral({ materia }: { materia: Materia }) {
 // Tópicos
 // ---------------------------------------------------------------------------
 
-function Topicos({ topicos }: { topicos: Topico[] }) {
+function TopicosSecao({ topicos }: { topicos: Topico[] }) {
   const [aberto, setAberto] = useState(false)
   const { collapse } = useMotionPresets()
   const visiveis = topicos.slice(0, TOPICOS_VISIVEIS)

@@ -71,25 +71,28 @@ export function Materiais({ materia }: { materia: Materia }) {
         )}
       </div>
 
-      <div className={`${cardSolido} p-2`}>
-        {visiveis.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-            <SearchX className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
-            <p className={textoVazio}>{termo ? 'Nenhum material encontrado com esse nome.' : 'Nenhum material neste tipo ainda.'}</p>
-          </div>
-        ) : (
-          <motion.ul variants={staggerList.container} initial="hidden" animate="show" className="relative">
-            {/* popLayout: quem sai some no lugar; quem fica desliza para a nova posição. */}
-            <AnimatePresence mode="popLayout">
-              {visiveis.map((m) => (
-                <motion.li key={m.id} layout variants={staggerList.item} exit="exit">
-                  <MaterialLinha material={m} novo={m.publicadoEm > materia.ultimoAcesso} onAbrir={setPdf} />
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </motion.ul>
-        )}
-      </div>
+      {visiveis.length === 0 ? (
+        <div className={`${cardSolido} flex flex-col items-center gap-2 px-4 py-10 text-center`}>
+          <SearchX className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+          <p className={textoVazio}>{termo ? 'Nenhum material encontrado com esse nome.' : 'Nenhum material neste tipo ainda.'}</p>
+        </div>
+      ) : (
+        <motion.ul
+          variants={staggerList.container}
+          initial="hidden"
+          animate="show"
+          className="relative grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {/* popLayout: quem sai some no lugar; quem fica desliza (transform) para a nova célula da grade. */}
+          <AnimatePresence mode="popLayout" initial={false}>
+            {visiveis.map((m) => (
+              <motion.li key={m.id} layout="position" variants={staggerList.item} exit="exit" className="min-w-0">
+                <MaterialCard material={m} novo={m.publicadoEm > materia.ultimoAcesso} onAbrir={setPdf} />
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </motion.ul>
+      )}
 
       <Modal open={pdf !== null} title={pdf?.nome ?? ''} onClose={fecharPdf}>
         <div className="flex flex-col items-center gap-3 rounded-xl bg-slate-50 px-4 py-10 text-center dark:bg-slate-900/50">
@@ -101,26 +104,30 @@ export function Materiais({ materia }: { materia: Materia }) {
   )
 }
 
-function MaterialLinha({ material, novo, onAbrir }: { material: Material; novo: boolean; onAbrir: (m: Material) => void }) {
+function MaterialCard({ material, novo, onAbrir }: { material: Material; novo: boolean; onAbrir: (m: Material) => void }) {
   const Icone = ICONE[material.categoria]
   return (
     <button
       type="button"
       onClick={() => onAbrir(material)}
-      className="group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors duration-150 hover:bg-slate-900/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 dark:hover:bg-white/[0.05]"
+      className={`${cardSolido} group flex h-full w-full flex-col gap-3 p-4 text-left transition-colors duration-150 hover:bg-white dark:hover:bg-slate-900/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500`}
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-900/[0.05] text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
-        <Icone className="h-4 w-4" aria-label={CATEGORIAS[material.categoria].singular} />
+      <span className="flex items-start justify-between gap-2">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-900/[0.05] text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+          <Icone className="h-[18px] w-[18px]" aria-label={CATEGORIAS[material.categoria].singular} />
+        </span>
+        {novo && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-contrast">Novo</span>}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-slate-100" title={material.nome}>
+      <span className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-5 text-slate-900 dark:text-slate-100" title={material.nome}>
         {material.nome}
       </span>
-      {novo && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-contrast">Novo</span>}
-      <span className="w-14 shrink-0 text-right text-xs tabular-nums text-slate-600 dark:text-slate-400">{fmtDiaMes(material.publicadoEm)}</span>
-      <ExternalLink
-        className="h-4 w-4 shrink-0 text-slate-500 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:text-slate-400"
-        aria-hidden="true"
-      />
+      <span className="mt-auto flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <span className="tabular-nums">{fmtDiaMes(material.publicadoEm)}</span>
+        <ExternalLink
+          className="h-4 w-4 shrink-0 text-slate-500 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:text-slate-400"
+          aria-hidden="true"
+        />
+      </span>
     </button>
   )
 }

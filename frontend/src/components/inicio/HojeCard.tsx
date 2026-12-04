@@ -18,7 +18,9 @@ const JANELA_MIN = 120
 interface Props {
   eventos: StudyEvent[]
   agora: Date
-  onSelect: (e: StudyEvent) => void
+  /** `comOrigem = false` quando não há card na grade de onde o modal possa sair. */
+  onSelect: (e: StudyEvent, comOrigem?: boolean) => void
+  onVerMais: (eventos: StudyEvent[], titulo: string) => void
   className?: string
 }
 
@@ -33,10 +35,9 @@ const tituloDia = (offset: number, dia: Date) => {
 const nomeEvento = (e: StudyEvent) => (e.type === 'prova' ? e.title : `${EVENT_TYPES[e.type].label} de ${e.subjectName}`)
 
 /** Agenda compacta do dia: próximo evento em destaque e uma linha por evento. */
-export function HojeCard({ eventos, agora, onSelect, className = '' }: Props) {
+export function HojeCard({ eventos, agora, onSelect, onVerMais, className = '' }: Props) {
   const toast = useToast()
   const [offset, setOffset] = useState(0)
-  const [popover, setPopover] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const dia = useMemo(() => addDays(agora, offset), [agora, offset])
@@ -81,17 +82,16 @@ export function HojeCard({ eventos, agora, onSelect, className = '' }: Props) {
       {proximo && <ProximoEvento evento={proximo} agora={agora} onSelect={onSelect} />}
 
       {/* Linha do tempo do dia (7h–23h): ocupa o resto da coluna e rola aqui dentro. */}
-      <div ref={scrollRef} className={`${cardSolido} h-[32rem] overflow-y-auto py-3 pr-3 lg:h-auto lg:min-h-0 lg:flex-1`}>
+      {/* layoutScroll: o modal mede o card de origem considerando a rolagem. */}
+      <motion.div ref={scrollRef} layoutScroll className={`${cardSolido} h-[32rem] overflow-y-auto py-3 pr-3 lg:h-auto lg:min-h-0 lg:flex-1`}>
         <div className="grid grid-cols-[3rem_minmax(0,1fr)]">
           <HourLabels />
           <DayColumn
             day={dia}
-            dayIndex={0}
             events={doDia}
             now={agora}
-            openPopover={popover}
-            setOpenPopover={setPopover}
             onSelect={onSelect}
+            onVerMais={onVerMais}
             dimPast
             emptyContent={
               <div className="absolute inset-x-3 top-6 flex flex-col items-center gap-3 rounded-2xl bg-white/95 px-4 py-6 text-center shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900/95 dark:ring-white/10">
@@ -103,12 +103,12 @@ export function HojeCard({ eventos, agora, onSelect, className = '' }: Props) {
             }
           />
         </div>
-      </div>
+      </motion.div>
     </section>
   )
 }
 
-function ProximoEvento({ evento, agora, onSelect }: { evento: StudyEvent; agora: Date; onSelect: (e: StudyEvent) => void }) {
+function ProximoEvento({ evento, agora, onSelect }: { evento: StudyEvent; agora: Date; onSelect: (e: StudyEvent, comOrigem?: boolean) => void }) {
   const { growBar } = useMotionPresets()
   const faltam = differenceInMinutes(evento.start, agora)
   const pct = Math.round(Math.max(0, Math.min(1, 1 - faltam / JANELA_MIN)) * 100)
@@ -117,7 +117,8 @@ function ProximoEvento({ evento, agora, onSelect }: { evento: StudyEvent; agora:
     <GlassPanel
       as="button"
       type="button"
-      onClick={() => onSelect(evento)}
+      // Sem origem: o card deste evento na linha do tempo pode estar fora da área visível.
+      onClick={() => onSelect(evento, false)}
       className="block w-full rounded-2xl p-4 text-left transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:hover:bg-slate-900/60"
     >
       <span className="flex items-baseline justify-between gap-2">

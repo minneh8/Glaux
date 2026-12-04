@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { motion } from 'motion/react'
 import { eachDayOfInterval, isSameDay, isToday } from 'date-fns'
 import { CalendarCheck2 } from 'lucide-react'
 import type { StudyEvent } from '../types'
-import { EVENT_TYPES } from '../lib/eventTypes'
 import { layoutDay, type Cluster } from '../lib/layout'
 import {
   END_HOUR,
@@ -18,7 +18,6 @@ import {
   weekEnd,
   weekStart,
 } from '../lib/time'
-import { useDismiss } from '../hooks/useDismiss'
 import { EventCard } from './EventCard'
 
 const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i)
@@ -32,12 +31,16 @@ interface Props {
   events: StudyEvent[]
   now: Date
   onSelect: (e: StudyEvent) => void
+  /** "+N atividades": abre a lista do horário no modal central. */
+  onVerMais: (eventos: StudyEvent[], titulo: string) => void
 }
 
-export function WeekView({ anchor, events, now, onSelect }: Props) {
+/** Memo: abrir/fechar o modal de evento não re-renderiza a grade. */
+export const WeekView = memo(function WeekView({ anchor, events, now, onSelect, onVerMais }: Props) {
   const days = useMemo(() => eachDayOfInterval({ start: weekStart(anchor), end: weekEnd(anchor) }), [anchor])
+  // Eventos de cada dia com identidade estável: os DayColumn (memo) só re-renderizam quando o dia muda.
+  const porDia = useMemo(() => days.map((day) => events.filter((e) => isSameDay(e.start, day))), [days, events])
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [openPopover, setOpenPopover] = useState<string | null>(null)
 
   // Ao abrir a semana atual, rola até perto da hora atual.
   const isCurrentWeek = sameWeek(anchor, now)
@@ -50,7 +53,8 @@ export function WeekView({ anchor, events, now, onSelect }: Props) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-colors duration-200 dark:bg-slate-800 dark:ring-slate-700">
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+      {/* layoutScroll: o modal mede o card de origem considerando a rolagem da grade. */}
+      <motion.div ref={scrollRef} layoutScroll className="min-h-0 flex-1 overflow-auto">
         <div className="min-w-[760px]">
           {/* Cabeçalho dos dias */}
           <div className={`${GRID_COLS} sticky top-0 z-30 border-b border-slate-200 bg-white transition-colors duration-200 dark:border-slate-700 dark:bg-slate-800`}>
@@ -88,20 +92,18 @@ export function WeekView({ anchor, events, now, onSelect }: Props) {
               <DayColumn
                 key={day.toISOString()}
                 day={day}
-                dayIndex={dayIndex}
-                events={events.filter((e) => isSameDay(e.start, day))}
+                events={porDia[dayIndex]}
                 now={now}
-                openPopover={openPopover}
-                setOpenPopover={setOpenPopover}
                 onSelect={onSelect}
+                onVerMais={onVerMais}
               />
             ))}
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   )
-}
+})
 
 /** Régua de horários (7h às 23h) à esquerda da grade. */
 export function HourLabels() {
@@ -124,12 +126,10 @@ export function HourLabels() {
 
 interface DayColumnProps {
   day: Date
-  dayIndex: number
   events: StudyEvent[]
   now: Date
-  openPopover: string | null
-  setOpenPopover: (id: string | null) => void
   onSelect: (e: StudyEvent) => void
+  onVerMais: (eventos: StudyEvent[], titulo: string) => void
   /** Deixa os eventos que já terminaram com opacidade reduzida. */
   dimPast?: boolean
   /** Substitui a mensagem padrão de dia vazio. */
@@ -137,14 +137,12 @@ interface DayColumnProps {
 }
 
 /** Uma coluna de dia da grade (usada no calendário semanal e no card "Hoje"). */
-export function DayColumn({
+export const DayColumn = memo(function DayColumn({
   day,
-  dayIndex,
   events,
   now,
-  openPopover,
-  setOpenPopover,
   onSelect,
+  onVerMais,
   dimPast = false,
   emptyContent,
 }: DayColumnProps) {
@@ -181,13 +179,10 @@ export function DayColumn({
       {clusters.map((cluster, ci) => (
         <ClusterBlock
           key={ci}
-          id={`${dayIndex}-${ci}`}
           cluster={cluster}
           now={dimPast ? now : null}
-          alignRight={dayIndex >= 2}
-          open={openPopover === `${dayIndex}-${ci}`}
-          setOpenPopover={setOpenPopover}
           onSelect={onSelect}
+          onVerMais={onVerMais}
         />
       ))}
 
@@ -204,104 +199,55 @@ export function DayColumn({
       )}
     </div>
   )
-}
+})
 
 interface ClusterProps {
-  id: string
   cluster: Cluster
   /** Quando informado, eventos que terminaram antes disso ficam apagados. */
   now: Date | null
-  alignRight: boolean
-  open: boolean
-  setOpenPopover: (id: string | null) => void
   onSelect: (e: StudyEvent) => void
+  onVerMais: (eventos: StudyEvent[], titulo: string) => void
 }
 
-function ClusterBlock({ id, cluster, now, alignRight, open, setOpenPopover, onSelect }: ClusterProps) {
+function ClusterBlock({ cluster, now, onSelect, onVerMais }: ClusterProps) {
   const lanes = Math.min(cluster.laneCount, MAX_LANES)
   const visible = cluster.items.filter((i) => i.lane < MAX_LANES)
   const hiddenCount = cluster.items.length - visible.length
   const chipTop = timeToPx(cluster.end) - CHIP_HEIGHT - 4
 
-  const popRef = useRef<HTMLDivElement>(null)
-  const close = useCallback(() => setOpenPopover(null), [setOpenPopover])
-  useDismiss(popRef, open, close)
-
   return (
     <>
       {visible.map(({ event, lane }) => {
         const top = timeToPx(event.start)
-        const height = timeToPx(event.end) - top
         return (
           <EventCard
             key={event.id}
             event={event}
-            height={height}
+            top={top}
+            height={timeToPx(event.end) - top}
+            lane={lane}
+            lanes={lanes}
             onSelect={onSelect}
             past={now !== null && event.end <= now}
-            style={{
-              top: top + 1,
-              height: height - 2,
-              left: `calc(${(lane * 100) / lanes}% + 3px)`,
-              width: `calc(${100 / lanes}% - 6px)`,
-            }}
           />
         )
       })}
 
       {hiddenCount > 0 && (
-        <div ref={popRef} className="absolute right-1 z-20" style={{ top: chipTop }}>
+        <div className="absolute right-1 z-20" style={{ top: chipTop }}>
           <button
             type="button"
-            onClick={() => setOpenPopover(open ? null : id)}
-            aria-expanded={open}
+            onClick={() =>
+              onVerMais(
+                cluster.items.map((i) => i.event),
+                `${pluralAtividades(cluster.items.length)} entre ${fmtRange(cluster.start, cluster.end).replace(' – ', ' e ')}`,
+              )
+            }
             aria-haspopup="dialog"
             className="h-6 whitespace-nowrap rounded-full bg-slate-900 px-2.5 text-[11px] font-semibold text-white shadow-md transition-colors hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
           >
             +{pluralAtividades(hiddenCount)}
           </button>
-
-          {open && (
-            <div
-              role="dialog"
-              aria-label="Atividades neste horário"
-              className={`absolute top-full z-40 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-800 ${
-                alignRight ? 'right-0' : 'left-0'
-              }`}
-            >
-              <p className="px-1 pb-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                {pluralAtividades(cluster.items.length)} entre {fmtRange(cluster.start, cluster.end).replace(' – ', ' e ')}
-              </p>
-              <ul className="space-y-1">
-                {cluster.items.map(({ event }) => {
-                  const cfg = EVENT_TYPES[event.type]
-                  const Icon = cfg.icon
-                  return (
-                    <li key={event.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          close()
-                          onSelect(event)
-                        }}
-                        className="flex w-full items-start gap-2.5 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:hover:bg-slate-700"
-                      >
-                        <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg ${cfg.badge}`}>
-                          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">{event.title}</span>
-                          <span className="block text-xs text-slate-600 dark:text-slate-400">
-                            {event.subject} · {fmtRange(event.start, event.end)}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          )}
         </div>
       )}
     </>

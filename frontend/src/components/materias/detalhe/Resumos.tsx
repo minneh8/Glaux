@@ -1,12 +1,13 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { NotebookPen, Sparkles } from 'lucide-react'
 import type { Materia, Resumo } from '../../../data/mock'
 import { capitalize, fmtPt } from '../../../lib/time'
 import { fmtDiaMes } from '../../../lib/materias'
-import { useMotionPresets } from '../../../lib/motion'
+import { MATERIA_CORES } from '../../../lib/materiaColors'
+import { modalSpring, useMotionPresets } from '../../../lib/motion'
 import { useToast } from '../../Toast'
-import { SidePanel } from '../../ui/SidePanel'
+import { CenterModal } from '../../ui/CenterModal'
 import { botaoSecundario, cardSolido, textoVazio } from './comum'
 
 /** Primeiro parágrafo do resumo (pula títulos e itens de lista). */
@@ -16,7 +17,7 @@ function previa(conteudo: string) {
 
 export function Resumos({ materia }: { materia: Materia }) {
   const toast = useToast()
-  const { staggerList, hoverLift } = useMotionPresets()
+  const { staggerList } = useMotionPresets()
   const [aberto, setAberto] = useState<Resumo | null>(null)
   const fechar = useCallback(() => setAberto(null), [])
   // Mantém o conteúdo visível enquanto o painel faz a animação de saída.
@@ -43,29 +44,22 @@ export function Resumos({ materia }: { materia: Materia }) {
 
   return (
     <>
-      <motion.ul variants={staggerList.container} initial="hidden" animate="show" className="grid gap-4 sm:grid-cols-2">
+      <motion.ul variants={staggerList.container} initial="hidden" animate="show" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {resumos.map((r) => (
           <motion.li key={r.id} variants={staggerList.item}>
-            <motion.button
-              type="button"
-              onClick={() => setAberto(r)}
-              {...hoverLift}
-              className={`${cardSolido} flex h-full w-full flex-col p-5 text-left transition-shadow duration-150 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500`}
-            >
-              <span className="flex items-start justify-between gap-3">
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{r.titulo}</span>
-                <span className="shrink-0 text-xs text-slate-600 dark:text-slate-400">{fmtDiaMes(r.criadoEm)}</span>
-              </span>
-              <span className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{previa(r.conteudo)}</span>
-            </motion.button>
+            <ResumoCard resumo={r} onAbrir={setAberto} />
           </motion.li>
         ))}
       </motion.ul>
 
-      <SidePanel
+      <CenterModal
         open={aberto !== null}
         onClose={fechar}
+        tamanho="lg"
         label={exibido ? `Resumo: ${exibido.titulo}` : 'Resumo'}
+        layoutId={exibido ? resumoLayoutId(exibido.id) : undefined}
+        contentKey={exibido?.id}
+        art={{ nome: materia.nome, sigla: materia.sigla, cor: MATERIA_CORES[materia.cor].hex }}
         header={
           exibido && (
             <>
@@ -79,10 +73,36 @@ export function Resumos({ materia }: { materia: Materia }) {
         }
       >
         {exibido && <TextoResumo conteudo={exibido.conteudo} />}
-      </SidePanel>
+      </CenterModal>
     </>
   )
 }
+
+const resumoLayoutId = (id: string) => `resumo-${id}`
+
+/** Card do resumo. Memo + `layoutId`: o modal sai deste card e volta para ele. */
+const ResumoCard = memo(function ResumoCard({ resumo, onAbrir }: { resumo: Resumo; onAbrir: (r: Resumo) => void }) {
+  const { hoverLift } = useMotionPresets()
+  return (
+    <motion.button
+      type="button"
+      layoutId={resumoLayoutId(resumo.id)}
+      onClick={() => onAbrir(resumo)}
+      aria-haspopup="dialog"
+      {...hoverLift}
+      // O hover usa a transição curta; a expansão para o modal usa a spring.
+      transition={{ ...hoverLift.transition, layout: modalSpring }}
+      style={{ borderRadius: 24 }}
+      className={`${cardSolido} flex h-full w-full flex-col p-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500`}
+    >
+      <span className="flex items-start justify-between gap-3">
+        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{resumo.titulo}</span>
+        <span className="shrink-0 text-xs text-slate-600 dark:text-slate-400">{fmtDiaMes(resumo.criadoEm)}</span>
+      </span>
+      <span className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{previa(resumo.conteudo)}</span>
+    </motion.button>
+  )
+})
 
 /** Formata a marcação simples do resumo: "## Título", "- item" e parágrafos. */
 function TextoResumo({ conteudo }: { conteudo: string }) {
