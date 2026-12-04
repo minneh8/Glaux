@@ -191,7 +191,54 @@ def aba_resumo(curso_id: int, curso_nome: str | None) -> None:
         rodape_execucao(res)
 
 
+CORES_CLASSIFICACAO = {
+    "correta": st.success,
+    "parcialmente_correta": st.info,
+    "parcialmente_incorreta": st.warning,
+    "incorreta": st.error,
+}
+
+
+def mostrar_correcao(correcao: dict) -> None:
+    """Classificação, nota, feedback e aviso de baixa confiança de uma resposta."""
+    if correcao["status"] != "ok":
+        st.warning(correcao["feedback"])
+        return
+    rotulo = acoes.ROTULOS_CLASSIFICACAO[correcao["classificacao"]]
+    mostrar = CORES_CLASSIFICACAO[correcao["classificacao"]]
+    mostrar(f"**{rotulo}** · nota {correcao['nota'] * 10:.1f} de 10")
+    st.markdown(correcao["feedback"].replace("\n", "  \n"))
+
+
+def responder_questao(curso_id: int, i: int, q: dict) -> None:
+    """Campo de resposta, botão de correção e resultado de uma questão."""
+    chave = f"{curso_id}_{i}"
+    if q.get("tipo") == "multipla_escolha":
+        alternativas = q.get("alternativas", {})
+        resposta = st.radio(
+            "Sua resposta", list(alternativas), index=None, key=f"resp_{chave}",
+            format_func=lambda letra: f"{letra}) {alternativas[letra]}")
+    else:
+        resposta = st.text_area("Sua resposta", key=f"resp_{chave}", height=120)
+    if st.button("Corrigir", key=f"btn_corr_{chave}"):
+        if q.get("tipo") == "multipla_escolha" and not resposta:
+            st.warning(acoes.MSG_LETRA_INVALIDA)
+        else:
+            with st.spinner("Corrigindo..."):
+                st.session_state.correcoes[chave] = acoes.corrigir_resposta(q, resposta or "")
+    resultado = st.session_state.correcoes.get(chave)
+    if resultado:
+        if resultado["erro"]:
+            st.error(resultado["erro"])
+        else:
+            mostrar_correcao(resultado["correcao"])
+
+
 def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
+    # As questões e as correções ficam em session_state: o Streamlit roda o script
+    # de novo a cada clique, e sem isso elas sumiriam ao responder.
+    st.session_state.setdefault("questoes", {})
+    st.session_state.setdefault("correcoes", {})
     tema = st.text_input("Tema das questões", key="tema_quest",
                          placeholder="ex.: hipótese nula")
     quantidade = st.number_input("Quantidade", min_value=1, max_value=10, value=3, step=1)
@@ -203,89 +250,53 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         with st.spinner("O Gerador está montando as questões..."):
             res = acoes.executar_acao("GERAR_QUESTOES", curso_id, tema=tema,
                                       quantidade=int(quantidade), course_name=curso_nome)
-        st.session_state[f"ultimo_quiz_{curso_id}"] = res
-
-    res = st.session_state.get(f"ultimo_quiz_{curso_id}")
-    if not res:
-        return
-
-    if res["erro"]:
-        st.error(res["erro"])
+        if res["erro"]:
+            st.error(res["erro"])
+            return
+        gerador = res["resultados"].get("gerador") or {}
+        if gerador.get("status") != "ok":
+            st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
+        st.session_state.questoes[curso_id] = gerador.get("questoes", [])
+        for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
+            del st.session_state.correcoes[chave]
         rodape_execucao(res)
-        return
 
-    gerador = res["resultados"].get("gerador") or {}
-    if gerador.get("status") != "ok":
-        st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
-        rodape_execucao(res)
-        return
-
-    questoes = gerador.get("questoes", [])
-    respostas_usuario: dict[str, str] = {}
-
+    questoes = st.session_state.questoes.get(curso_id, [])
     for i, q in enumerate(questoes, start=1):
-        qid = q.get("id") or f"q{i}"
         st.markdown(f"**Questão {i} ({q.get('assunto', '')})**")
         st.markdown(q.get("enunciado", ""))
-
-        if q.get("tipo") == "multipla_escolha":
-            alternativas = q.get("alternativas", {})
-            opcoes = [f"{letra}) {texto}" for letra, texto in alternativas.items()]
-            escolha = st.radio(
-                f"Sua resposta para a Questão {i}:",
-                opcoes,
-                index=None,
-                key=f"resp_{curso_id}_{qid}",
-            )
-            if escolha:
-                respostas_usuario[qid] = escolha.split(")")[0].strip()
-        else:
-            st.text_area("Sua resposta dissertativa:", key=f"disp_{curso_id}_{qid}", height=80)
-            auto = st.radio(
-                f"Autoavaliação da Questão {i} (com base no trecho abaixo):",
-                ["ACERTOU", "ERROU"],
-                index=None,
-                horizontal=True,
-                key=f"auto_{curso_id}_{qid}",
-            )
-            if auto:
-                respostas_usuario[qid] = auto
-
+        responder_questao(curso_id, i, q)
         ref = q.get("trecho_referencia", {})
         if ref:
-            with st.expander("Ver fonte de referência"):
-                st.caption(
-                    f"Fonte: {ref.get('arquivo')}, p.{ref.get('pagina')}-{ref.get('pagina_fim')}"
-                )
-                st.write(ref.get("texto", ""))
+            st.caption(
+                f"Fonte: {ref.get('arquivo')}, "
+                f"p.{ref.get('pagina')}-{ref.get('pagina_fim')}")
         st.divider()
 
-    if st.button(
-        "Corrigir e Salvar Desempenho para o Tutor",
-        key=f"btn_corrigir_{curso_id}",
-        type="primary",
-    ):
-        if not respostas_usuario:
-            st.warning("Marque pelo menos uma resposta antes de corrigir.")
-        else:
-            resultado_corr = acoes.corrigir_simulado(curso_id, questoes, respostas_usuario)
-            if resultado_corr["nota"] is not None:
-                st.success(
-                    f"Nota obtida: **{resultado_corr['nota']:.1f} / 10.0** "
-                    f"({resultado_corr['acertos']} de {resultado_corr['total']} acertos). "
-                    "Desempenho salvo para o Agente Tutor!"
-                )
-                if resultado_corr["topicos_errados"]:
-                    st.warning(
-                        "Tópicos priorizados para revisão: "
-                        + ", ".join(resultado_corr["topicos_errados"])
-                    )
-                for d in resultado_corr["detalhes"]:
-                    status_txt = "Acertou" if d["acertou"] else f"Errou (correta: {d['correta']})"
-                    st.write(f"- **{d['id']}** ({d['assunto']}): {status_txt}")
+    if questoes:
+        salvar_desempenho(curso_id, questoes)
 
-    rodape_execucao(res)
 
+def salvar_desempenho(curso_id: int, questoes: list[dict]) -> None:
+    """Manda ao Tutor as questões já corrigidas (nota de 0 a 10 e tópicos a revisar)."""
+    if not st.button("Salvar desempenho para o Tutor", key=f"btn_corrigir_{curso_id}",
+                     type="primary"):
+        return
+    respostas = acoes.respostas_para_o_tutor(
+        curso_id, questoes, st.session_state.correcoes, st.session_state)
+    if not respostas:
+        st.warning("Corrija pelo menos uma questão antes de salvar.")
+        return
+    resultado = acoes.corrigir_simulado(curso_id, questoes, respostas)
+    if resultado["nota"] is None:
+        return
+    st.success(
+        f"Nota obtida: **{resultado['nota']:.1f} / 10.0** "
+        f"({resultado['acertos']} de {resultado['total']} acertos). "
+        "Desempenho salvo para o Agente Tutor!")
+    if resultado["topicos_errados"]:
+        st.warning("Tópicos priorizados para revisão: "
+                   + ", ".join(resultado["topicos_errados"]))
 
 def aba_prazos(curso_id: int) -> None:
     prazos = acoes.carregar_prazos(curso_id)

@@ -5,6 +5,7 @@ import logging
 import os
 import random
 import re
+import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,7 +36,12 @@ TOP_P = 0.95
 LIMITE_TOKENS = 8000
 ESFORCO_RACIOCINIO = "low"
 TEMPO_LIMITE_S = 60
-CAMINHO_ENV = Path(__file__).resolve().parents[2] / ".env"
+CAMINHO_ENV = Path(__file__).resolve().parents[2] / ".env"  # .env na raiz do projeto
+# Limite de tokens por minuto do Groq (429): espera uma vez, se o Groq pedir no
+# máximo isto. Esperas maiores falham na hora, e quem chama decide o que fazer
+# (o gerador tenta de novo; a correção cai na autoavaliação).
+ESPERA_MAXIMA_429_S = 10.0
+dormir = time.sleep  # trocado nos testes
 
 MENSAGEM_RAG_VAZIO = (
     "Não encontrei slides, listas ou livros desta disciplina no Glaux. "
@@ -179,7 +185,27 @@ def embaralhar_alternativas(questoes: Sequence[Questao], rng: random.Random) -> 
     return resultado
 
 
-def chamar_groq(mensagens: list[dict]) -> RespostaLLM:
+def chamar_groq(
+    mensagens: list[dict],
+    *,
+    modelo: str = MODELO,
+    temperatura: float = TEMPERATURA,
+    esforco_raciocinio: str = ESFORCO_RACIOCINIO,
+) -> RespostaLLM:
+    """Chama o modelo no Groq pelo ChatGroq (langchain-groq), como o Tutor.
+
+    Os padrões são os do gerador. A correção (correcao.py) usa a mesma função
+    com outro modelo, outra temperatura e outro esforço de raciocínio.
+
+    A chave vem de GROQ_API_KEY, lida do .env na raiz do projeto. O cliente não repete
+    chamadas sozinho (max_retries=0): a nova tentativa é decidida em
+    gerar_questoes, para serem no máximo TENTATIVAS chamadas por pedido.
+
+    O ChatGroq só tem campo próprio para alguns parâmetros; top_p, o modo JSON,
+    include_reasoning e max_completion_tokens vão em model_kwargs, que ele
+    repassa sem mudar para o SDK groq. O finish_reason vem em
+    response_metadata da resposta.
+    """
     load_dotenv(CAMINHO_ENV)
     chave = os.getenv("GROQ_API_KEY", "")
     if not chave:
@@ -188,10 +214,10 @@ def chamar_groq(mensagens: list[dict]) -> RespostaLLM:
             "(a pasta que tem src/ e prompts/) com a linha GROQ_API_KEY=<sua chave>."
         )
     llm = ChatGroq(
-        model=MODELO,
+        model=modelo,
         api_key=chave,
-        temperature=TEMPERATURA,
-        reasoning_effort=ESFORCO_RACIOCINIO,
+        temperature=temperatura,
+        reasoning_effort=esforco_raciocinio,
         timeout=TEMPO_LIMITE_S,
         max_retries=0,
         model_kwargs={
@@ -201,7 +227,15 @@ def chamar_groq(mensagens: list[dict]) -> RespostaLLM:
             "include_reasoning": False,
         },
     )
-    resposta = llm.invoke(mensagens)
+    try:
+        resposta = llm.invoke(mensagens)
+    except groq.RateLimitError as erro:
+        espera = _espera_pedida(erro)
+        if espera is None or espera > ESPERA_MAXIMA_429_S:
+            raise
+        logger.info("Groq pediu %.1f s de espera (429); tentando de novo", espera)
+        dormir(espera)
+        resposta = llm.invoke(mensagens)
     conteudo = resposta.content if isinstance(resposta.content, str) else None
     return RespostaLLM(
         conteudo=conteudo, finish_reason=resposta.response_metadata.get("finish_reason")
@@ -269,6 +303,14 @@ def _validar_entrada(
     if desconhecidos:
         raise ValueError(f"Tipos desconhecidos: {desconhecidos}. Use {list(TIPOS_VALIDOS)}.")
     return tipos
+
+
+def _espera_pedida(erro: groq.RateLimitError) -> float | None:
+    """Segundos do cabeçalho retry-after do 429, ou None se não vier um número."""
+    try:
+        return float(erro.response.headers.get("retry-after", ""))
+    except (AttributeError, ValueError):
+        return None
 
 
 def _trecho_citado(referencia: object, originais: dict[tuple[str, int], dict]) -> dict | None:

@@ -4,18 +4,34 @@ Só compila o grafo e lê as opções; nada chama Canvas, RAG ou LLM.
 """
 
 import pytest
+
 from src import graph
 from src.agente_gerador.service import TETO_QUESTOES
 
 
-def test_grafo_compila_com_o_gerador_depois_do_tutor():
+def test_grafo_compila_com_o_gerador_ligado_ao_orquestrador():
+    """Desde o merge do orquestrador, todo agente sai dele e volta para ele.
+
+    A ordem (por exemplo, tutor antes do gerador) é decidida pelo plano do
+    OrchestratorService, não por arestas fixas.
+    """
     desenho = graph.build_glaux_graph().get_graph()
     arestas = {(aresta.source, aresta.target) for aresta in desenho.edges}
 
-    assert "gerador_questoes" in desenho.nodes
-    assert ("tutor_agent", "gerador_questoes") in arestas
-    assert ("gerador_questoes", "__end__") in arestas
-    assert ("tutor_agent", "__end__") not in arestas
+    assert "question_generator_agent" in desenho.nodes
+    assert ("orchestrator", "question_generator_agent") in arestas
+    assert ("question_generator_agent", "orchestrator") in arestas
+    assert ("question_generator_agent", "__end__") not in arestas
+    assert ("orchestrator", "__end__") in arestas
+
+
+def test_roteamento_do_orquestrador_chega_ao_gerador():
+    from src.agente_orquestrador.node import route_from_orchestrator
+    from src.state import GlauxState
+
+    estado = GlauxState(user_id="u", next_node="question_generator_agent")
+    assert route_from_orchestrator(estado) == "question_generator_agent"
+    assert route_from_orchestrator(GlauxState(user_id="u")) == "END"
 
 
 @pytest.mark.parametrize(

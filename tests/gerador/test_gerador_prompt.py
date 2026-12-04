@@ -95,3 +95,9 @@ def test_exemplo_do_prompt_passa_nos_modelos():
         original = originais[(ref["arquivo"], ref["pagina"])]
         completa = {**ref, "pagina_fim": original["pagina_fim"], "texto": original["texto"]}
         validar({**item, "trecho_referencia": completa})
+
+
+def test_criterio_so_para_o_que_o_enunciado_pede():
+    # resposta curta e certa caía para "parcialmente correta" por critério de detalhe
+    assert "só para o que o enunciado pede" in PROMPT_SISTEMA_GERADOR
+    assert "nunca vira item próprio" in PROMPT_SISTEMA_GERADOR
