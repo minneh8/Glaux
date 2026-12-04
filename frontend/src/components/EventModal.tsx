@@ -7,6 +7,8 @@ import { eventoLayoutId } from '../lib/motion'
 import { capitalize, fmtPt, fmtRange } from '../lib/time'
 import { useModalStore, useModalValor, type ModalStore } from '../hooks/useModalStore'
 import { CenterModal } from './ui/CenterModal'
+import { useNavigate } from 'react-router-dom'
+import { rotaExercicios, rotaResumos } from '../lib/rotas'
 
 export type EventoModalEstado =
   | { tipo: 'evento'; evento: StudyEvent; /** Aberto a partir do card do evento (expande dele). */ comOrigem: boolean }
@@ -27,6 +29,11 @@ export function useEventoModal() {
 export const EventModal = memo(function EventModal({ store }: { store: ModalStore<EventoModalEstado> }) {
   const estado = useModalValor(store)
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
+  const navigate = useNavigate()
+  const ir = (rota: string) => {
+    store.fechar()
+    navigate(rota)
+  }
 
   // Mantém o conteúdo enquanto o modal faz a animação de saída.
   const ultimo = useRef<EventoModalEstado | null>(null)
@@ -118,6 +125,7 @@ export const EventModal = memo(function EventModal({ store }: { store: ModalStor
         <div className="space-y-2">
           <button
             type="button"
+            onClick={() => ir(rotaResumos(evento.materiaId))}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-contrast shadow-sm transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
           >
             <BookOpenText className="h-4 w-4" aria-hidden="true" /> Ver resumo
@@ -125,6 +133,7 @@ export const EventModal = memo(function EventModal({ store }: { store: ModalStor
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
+              onClick={() => ir(rotaExercicios(evento.materiaId))}
               className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/60 text-sm font-medium text-slate-800 transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
             >
               <PencilLine className="h-4 w-4" aria-hidden="true" /> Praticar questões

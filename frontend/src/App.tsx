@@ -15,8 +15,10 @@ import { MateriasPage } from './pages/MateriasPage'
 import { MateriaDetalhePage } from './pages/MateriaDetalhePage'
 import { DesempenhoPage } from './pages/DesempenhoPage'
 import { ConfiguracoesPage } from './pages/ConfiguracoesPage'
+import { ResumosPage } from './pages/ResumosPage'
+import { ExerciciosPage } from './pages/ExerciciosPage'
 
-const EM_CONSTRUCAO: PageId[] = ['resumos', 'exercicios', 'ajuda']
+const EM_CONSTRUCAO: PageId[] = ['ajuda']
 
 function Layout() {
   const location = useLocation()
@@ -50,6 +52,8 @@ function Layout() {
               <Route path="calendario" element={<CalendarioPage />} />
               <Route path="materias" element={<MateriasPage />} />
               <Route path="materias/:id" element={<MateriaDetalhePage />} />
+              <Route path="resumos" element={<ResumosPage />} />
+              <Route path="exercicios" element={<ExerciciosPage />} />
               <Route path="desempenho" element={<DesempenhoPage />} />
               <Route path="configuracoes" element={<ConfiguracoesPage />} />
               {EM_CONSTRUCAO.map((p) => (

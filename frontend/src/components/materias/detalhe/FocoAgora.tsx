@@ -3,20 +3,18 @@ import { FileText, PencilLine, Sparkles, type LucideIcon } from 'lucide-react'
 import type { Materia } from '../../../data/mock'
 import { recomendacao, toneAcerto } from '../../../lib/materias'
 import { TONES } from '../../../lib/tones'
-import { useToast } from '../../Toast'
+import { useNavigate } from 'react-router-dom'
+import { rotaExercicios, rotaResumos } from '../../../lib/rotas'
 import { botaoPrincipal, cardSolido } from './comum'
-
-const MSG_GERADOR = 'Em breve: Agente Gerador'
-const MSG_TUTOR = 'Em breve: Agente Tutor'
 
 /** A recomendação mais importante agora, com o único botão principal da tela. */
 export function FocoAgora({ materia }: { materia: Materia }) {
-  const toast = useToast()
+  const navigate = useNavigate()
   const rec = recomendacao(materia)
 
   let titulo: ReactNode
   let apoio: string
-  let acao: { label: string; icon: LucideIcon; msg: string }
+  let acao: { label: string; icon: LucideIcon; to: string }
 
   if (rec.tipo === 'praticar-topico') {
     const { nome, acertos } = rec.topico
@@ -27,7 +25,7 @@ export function FocoAgora({ materia }: { materia: Materia }) {
       </>
     )
     apoio = 'Uma rodada curta de questões já ajuda a fixar o conteúdo.'
-    acao = { label: `Praticar ${nome}`, icon: PencilLine, msg: MSG_GERADOR }
+    acao = { label: `Praticar ${nome}`, icon: PencilLine, to: rotaExercicios(materia.id, nome) }
   } else if (rec.tipo === 'revisar-prova') {
     titulo = (
       <>
@@ -36,11 +34,15 @@ export function FocoAgora({ materia }: { materia: Materia }) {
       </>
     )
     apoio = 'Um resumo dos tópicos ajuda a revisar com calma.'
-    acao = { label: 'Gerar resumo para revisão', icon: FileText, msg: MSG_TUTOR }
+    acao = {
+      label: 'Gerar resumo para revisão',
+      icon: FileText,
+      to: rotaResumos(materia.id, { gerar: true, tema: materia.topicos[0]?.nome ?? rec.prazo.titulo }),
+    }
   } else {
     titulo = 'Tudo em dia por aqui'
     apoio = 'Continue praticando para manter o ritmo.'
-    acao = { label: 'Praticar questões', icon: PencilLine, msg: MSG_GERADOR }
+    acao = { label: 'Praticar questões', icon: PencilLine, to: rotaExercicios(materia.id) }
   }
 
   const Icone = acao.icon
@@ -56,7 +58,7 @@ export function FocoAgora({ materia }: { materia: Materia }) {
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{apoio}</p>
       {/* Botão no rodapé do card: alinha com a base do hero ao lado. */}
       <div className="mt-auto pt-5">
-        <button type="button" onClick={() => toast(acao.msg)} className={`${botaoPrincipal} w-full justify-center`}>
+        <button type="button" onClick={() => navigate(acao.to)} className={`${botaoPrincipal} w-full justify-center`}>
           <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">{acao.label}</span>
         </button>

@@ -3,6 +3,7 @@ import type { AvisoProfessor, Materia } from '../data/mock'
 import type { StudyEvent } from '../types'
 import { DIAS_SEMANA, LIMITE_REVISAR, diasAte, prazosPendentes, textoEm, topicosPorAcerto } from './materias'
 import { fmtPt, fmtTime } from './time'
+import { rotaExercicios, rotaResumos } from './rotas'
 
 /** Quantos balões aparecem antes do "Ver mais avisos". */
 export const MAX_AVISOS = 6
@@ -54,8 +55,6 @@ export interface AvisoBemEstar extends Base {
 
 export type Aviso = AvisoAgente | AvisoDoProfessor | AvisoPrazo | AvisoBemEstar
 
-const MSG_TUTOR = 'Em breve: Agente Tutor'
-const MSG_GERADOR = 'Em breve: Agente Gerador'
 
 /** Com tantas atividades no dia, sugerimos uma pausa. */
 const ATIVIDADES_DIA_CHEIO = 4
@@ -85,7 +84,7 @@ export function gerarAvisos(eventos: StudyEvent[], materias: Materia[], agora: D
           texto: `${p.titulo} de ${m.nome} ${dias <= 0 ? 'é hoje' : dias === 1 ? 'é amanhã' : textoEm(dias)}`,
           horario: dias <= 1 ? fmtTime(data) : fmtPt(data, 'EEE, HH:mm').replace('.', ''),
           data: p.data,
-          acao: { label: 'Revisar', toast: MSG_TUTOR },
+          acao: { label: 'Revisar', to: rotaResumos(m.id, { gerar: true, tema: topicosPorAcerto(m)[0]?.nome ?? p.titulo }) },
         })
       } else if (dias <= 1) {
         avisos.push({
@@ -124,7 +123,7 @@ export function gerarAvisos(eventos: StudyEvent[], materias: Materia[], agora: D
         lido: false,
         texto: `Seus acertos em ${pior.nome} estão em ${pior.acertos}%. Que tal uma rodada de questões?`,
         materiaId: m.id,
-        acao: { label: 'Praticar', toast: MSG_GERADOR },
+        acao: { label: 'Praticar', to: rotaExercicios(m.id, pior.nome) },
       })
     }
   }

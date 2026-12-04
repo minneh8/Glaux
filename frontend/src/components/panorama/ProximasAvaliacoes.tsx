@@ -1,16 +1,17 @@
 import { motion } from 'motion/react'
 import { MATERIA_CORES } from '../../lib/materiaColors'
-import { toneAcerto } from '../../lib/materias'
+import { toneAcerto, topicosPorAcerto } from '../../lib/materias'
 import { useMotionPresets } from '../../lib/motion'
 import { fmtPt } from '../../lib/time'
 import { TONES } from '../../lib/tones'
 import { JANELA_AVALIACOES, PREPARO_BAIXO, type ProximaAvaliacao } from '../../utils/panorama'
 import { cardSolido, textoVazio } from '../ui/estilos'
-import { useToast } from '../Toast'
+import { useNavigate } from 'react-router-dom'
+import { rotaResumos } from '../../lib/rotas'
 
 /** O que vem pela frente: avaliações dos próximos 14 dias e o nível de preparo. */
 export function ProximasAvaliacoes({ avaliacoes }: { avaliacoes: ProximaAvaliacao[] }) {
-  const toast = useToast()
+  const navigate = useNavigate()
   return (
     <section aria-labelledby="proximas-titulo" className={`${cardSolido} flex h-full flex-col p-5 sm:p-6`}>
       <h2 id="proximas-titulo" className="text-base font-semibold text-slate-900 dark:text-white">
@@ -44,7 +45,7 @@ export function ProximasAvaliacoes({ avaliacoes }: { avaliacoes: ProximaAvaliaca
                 {baixo && (
                   <button
                     type="button"
-                    onClick={() => toast('Em breve: revisão guiada pelo Glaux')}
+                    onClick={() => navigate(rotaResumos(a.materia.id, { gerar: true, tema: topicosPorAcerto(a.materia)[0]?.nome ?? a.nome }))}
                     aria-label={`Revisar para ${a.nome} de ${a.materia.nome}`}
                     className="h-8 shrink-0 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-900/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/15 dark:text-slate-100 dark:hover:bg-white/10"
                   >

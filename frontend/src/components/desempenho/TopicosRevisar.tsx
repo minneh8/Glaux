@@ -3,11 +3,12 @@ import { toneAcerto } from '../../lib/materias'
 import { TONES } from '../../lib/tones'
 import type { TopicoRevisar } from '../../utils/desempenho'
 import { cardSolido, textoVazio } from '../ui/estilos'
-import { useToast } from '../Toast'
+import { useNavigate } from 'react-router-dom'
+import { rotaExercicios } from '../../lib/rotas'
 
 /** Os 5 tópicos com menos acertos (de todas as matérias ou só da filtrada). */
 export function TopicosRevisar({ topicos }: { topicos: TopicoRevisar[] }) {
-  const toast = useToast()
+  const navigate = useNavigate()
   return (
     <section aria-labelledby="topicos-titulo" className={`${cardSolido} p-5 sm:p-6`}>
       <h2 id="topicos-titulo" className="text-base font-semibold text-slate-900 dark:text-white">
@@ -26,7 +27,7 @@ export function TopicosRevisar({ topicos }: { topicos: TopicoRevisar[] }) {
               <span className={`shrink-0 text-sm font-semibold tabular-nums ${TONES[toneAcerto(t.acertos)].text}`}>{t.acertos}%</span>
               <button
                 type="button"
-                onClick={() => toast('Em breve: Agente Gerador')}
+                onClick={() => navigate(rotaExercicios(t.materia.id, t.nome))}
                 aria-label={`Praticar ${t.nome}`}
                 className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-900/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/15 dark:text-slate-100 dark:hover:bg-white/10"
               >
