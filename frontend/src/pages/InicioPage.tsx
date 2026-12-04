@@ -10,16 +10,22 @@ import { PerfilCard } from '../components/inicio/PerfilCard'
 import { SyncMateriasCard } from '../components/inicio/SyncMateriasCard'
 import { AvisosCard } from '../components/inicio/AvisosCard'
 import { HojeCard } from '../components/inicio/HojeCard'
+import { ErroCarregar } from '../components/ui/EstadoTela'
 
 export function InicioPage() {
   const agora = useNow()
   const [versao, setVersao] = useState(0)
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
 
-  const { data: perfil } = useAsync(getPerfil, [versao])
-  const { data: materias } = useAsync(getMaterias, [versao])
-  const { data: eventos } = useAsync(getEventos, [])
-  const { data: avisosProfessor } = useAsync(getAvisosProfessor, [])
+  const perfilQ = useAsync(getPerfil, [versao])
+  const materiasQ = useAsync(getMaterias, [versao])
+  const eventosQ = useAsync(getEventos, [versao])
+  const avisosQ = useAsync(getAvisosProfessor, [versao])
+  const perfil = perfilQ.data
+  const materias = materiasQ.data
+  const eventos = eventosQ.data
+  const avisosProfessor = avisosQ.data
+  const erro = [perfilQ, materiasQ, eventosQ, avisosQ].find((q) => q.error && !q.data)?.error
 
   const sync = useSincronizacao(recarregar)
   // Estado do modal fora da página: abrir/fechar não re-renderiza o Início.
@@ -37,7 +43,9 @@ export function InicioPage() {
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6">
-        {carregando ? (
+        {erro ? (
+          <ErroCarregar erro={erro} onTentar={recarregar} className="mx-auto max-w-xl" />
+        ) : carregando ? (
           <div className="grid gap-6 lg:grid-cols-12" role="status" aria-label="Carregando">
             <div className="skeleton h-[420px] rounded-3xl lg:col-span-4" />
             <div className="space-y-3 lg:col-span-5">

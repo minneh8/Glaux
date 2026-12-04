@@ -14,6 +14,7 @@ import { GraficoEvolucao } from '../components/desempenho/GraficoEvolucao'
 import { RankingMaterias } from '../components/desempenho/RankingMaterias'
 import { TopicosRevisar } from '../components/desempenho/TopicosRevisar'
 import { Insights } from '../components/desempenho/Insights'
+import { ErroCarregar } from '../components/ui/EstadoTela'
 
 export function DesempenhoPage() {
   const [materiaId, setMateriaId] = useState('')
@@ -24,7 +25,7 @@ export function DesempenhoPage() {
 
   const { data: materias } = useAsync(getMaterias, [], peekMaterias())
   // O dashboard de uma matéria só carrega quando há matéria escolhida.
-  const { data } = useAsync(
+  const { data, error, recarregar } = useAsync(
     () => (materiaId ? getDesempenho({ materiaId, periodo }) : Promise.resolve(undefined)),
     [materiaId, periodo],
   )
@@ -58,6 +59,8 @@ export function DesempenhoPage() {
             <motion.div key={materiaId ? 'materia' : 'todas'} variants={pageTransition} initial="initial" animate="animate" exit="exit">
               {!materiaId ? (
                 <PanoramaGeral periodo={periodo} onSelectMateria={selecionar} />
+              ) : error && !data ? (
+                <ErroCarregar erro={error} onTentar={recarregar} />
               ) : !data ? (
                 <Esqueleto />
               ) : (

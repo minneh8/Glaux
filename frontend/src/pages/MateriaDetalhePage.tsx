@@ -17,6 +17,7 @@ import { PrazosLateral, Topicos } from '../components/materias/detalhe/VisaoGera
 import { Materiais } from '../components/materias/detalhe/Materiais'
 import { Resumos } from '../components/materias/detalhe/Resumos'
 import { botaoPrincipal } from '../components/materias/detalhe/comum'
+import { ErroCarregar } from '../components/ui/EstadoTela'
 
 type Aba = 'visao-geral' | 'materiais' | 'resumos'
 
@@ -35,7 +36,7 @@ const voltarLink =
  */
 export function MateriaDetalhePage() {
   const { id = '' } = useParams()
-  const { data, loading } = useAsync(() => getMateria(id), [id], peekMateria(id))
+  const { data, loading, error, recarregar } = useAsync(() => getMateria(id), [id], peekMateria(id))
   const materia = data?.id === id ? data : undefined
 
   useAmbientColor(materia ? MATERIA_CORES[materia.cor].hex : undefined)
@@ -46,7 +47,15 @@ export function MateriaDetalhePage() {
       {/* layoutScroll: a sigla e o nome "voam" do card para o hero considerando a rolagem. */}
       <motion.div layoutScroll className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-7xl px-4 pb-16 pt-3 sm:px-6">
-          {materia ? <Conteudo materia={materia} /> : loading ? <Carregando /> : <NaoEncontrada />}
+          {materia ? (
+            <Conteudo materia={materia} />
+          ) : loading ? (
+            <Carregando />
+          ) : error ? (
+            <ErroCarregar erro={error} onTentar={recarregar} />
+          ) : (
+            <NaoEncontrada />
+          )}
         </div>
       </motion.div>
     </>

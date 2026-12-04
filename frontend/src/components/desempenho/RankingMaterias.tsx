@@ -16,7 +16,7 @@ export function RankingMaterias({ linhas }: { linhas: LinhaRanking[] }) {
         Matérias: da mais difícil para a mais fácil
       </h2>
       {linhas.length === 0 ? (
-        <p className={`mt-4 ${textoVazio}`}>Nenhuma matéria para mostrar.</p>
+        <p className={`mt-4 ${textoVazio}`}>Ainda não há notas nem exercícios neste período.</p>
       ) : (
         <ol className="-mx-2 mt-3 space-y-1">
           {linhas.map((l, i) => (

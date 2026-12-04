@@ -222,6 +222,8 @@ export function calcularDesempenho(
         tendencia: medAnt === null ? null : arred1(med - medAnt),
       }
     })
+    // Sem nota e sem exercícios no período, a matéria fica fora (média 0 seria enganosa).
+    .filter((l) => l.glaux !== null || l.professor !== null)
     .sort((a, b) => a.media - b.media)
 
   // --- Tópicos -----------------------------------------------------------

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { SearchX, Search, X } from 'lucide-react'
+import { BookOpen, SearchX, Search, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { getMaterias, peekMaterias } from '../services/api'
 import { useAsync } from '../hooks/useAsync'
@@ -7,6 +7,7 @@ import { calcularStatus, normalizar, temPrazoNaSemana } from '../lib/materias'
 import { PageHeader } from '../components/PageHeader'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { MateriaCard } from '../components/materias/MateriaCard'
+import { ErroCarregar, Vazio } from '../components/ui/EstadoTela'
 
 type Filtro = 'todas' | 'semana' | 'revisar'
 
@@ -18,7 +19,7 @@ const FILTROS: { id: Filtro; label: string }[] = [
 
 export function MateriasPage() {
   // Com cache, a grade já abre preenchida (e a sigla/nome "voltam" do detalhe para o card).
-  const { data: materias, loading: carregando } = useAsync(getMaterias, [], peekMaterias())
+  const { data: materias, loading: carregando, error, recarregar } = useAsync(getMaterias, [], peekMaterias())
   const loading = carregando && !materias
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todas')
@@ -74,12 +75,20 @@ export function MateriasPage() {
           <SegmentedControl options={FILTROS} value={filtro} onChange={setFiltro} ariaLabel="Filtrar matérias" />
         </div>
 
-        {loading ? (
+        {error && !materias ? (
+          <ErroCarregar erro={error} onTentar={recarregar} />
+        ) : loading ? (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
             {Array.from({ length: 3 }, (_, i) => (
               <div key={i} className="h-60 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700" />
             ))}
           </div>
+        ) : total === 0 ? (
+          <Vazio
+            icone={BookOpen}
+            titulo="Nenhuma matéria ainda"
+            texto="Sincronize o Canvas na tela Início para trazer suas matérias e materiais."
+          />
         ) : filtradas.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl bg-white px-6 py-14 text-center shadow-sm ring-1 ring-slate-200 transition-colors duration-200 dark:bg-slate-800 dark:ring-slate-700">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">

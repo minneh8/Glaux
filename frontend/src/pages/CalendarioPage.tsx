@@ -11,6 +11,7 @@ import { ColunaCalendario } from '../components/ColunaCalendario'
 import { WeekView } from '../components/WeekView'
 import { EventModal, useEventoModal } from '../components/EventModal'
 import { Placeholder } from '../components/Placeholder'
+import { ErroCarregar } from '../components/ui/EstadoTela'
 
 const VIEW_LABELS: Record<ViewId, string> = {
   dia: 'Dia',
@@ -32,7 +33,7 @@ export function CalendarioPage() {
   const modal = useEventoModal()
   const { abrirEvento } = modal
 
-  const { data } = useAsync(getEventos, [])
+  const { data, error, recarregar } = useAsync(getEventos, [])
   const events = data ?? NO_EVENTS
   const weekEvents = useMemo(() => events.filter((e) => sameWeek(e.start, anchor)), [events, anchor])
 
@@ -68,7 +69,9 @@ export function CalendarioPage() {
       <div className="flex min-h-0 flex-1 gap-6 px-6 pb-6">
         <ColunaCalendario anchor={anchor} events={events} weekEvents={weekEvents} onSelectDay={setAnchor} />
         <main className="min-w-0 flex-1">
-          {view === 'semana' ? (
+          {error && !data ? (
+            <ErroCarregar erro={error} onTentar={recarregar} />
+          ) : view === 'semana' ? (
             <WeekView anchor={anchor} events={weekEvents} now={now} onSelect={abrirEvento} onVerMais={modal.abrirLista} />
           ) : (
             <Placeholder

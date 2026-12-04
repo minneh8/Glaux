@@ -9,6 +9,8 @@ import { TempoEstudo } from './TempoEstudo'
 import { EvolucaoPorMateria } from './EvolucaoPorMateria'
 import { ProximasAvaliacoes } from './ProximasAvaliacoes'
 import { Constancia } from './Constancia'
+import { BarChart3 } from 'lucide-react'
+import { ErroCarregar, Vazio } from '../ui/EstadoTela'
 
 interface Props {
   periodo: Periodo
@@ -21,7 +23,18 @@ interface Props {
  * vou passar? → onde estou bem ou mal → para onde vai meu tempo → o que vem pela frente.
  */
 export function PanoramaGeral({ periodo, onSelectMateria }: Props) {
-  const { data } = useAsync(() => getPanorama({ periodo }), [periodo])
+  const { data, error, recarregar } = useAsync(() => getPanorama({ periodo }), [periodo])
+
+  if (error && !data) return <ErroCarregar erro={error} onTentar={recarregar} />
+  if (data && data.quantoFalta.length === 0) {
+    return (
+      <Vazio
+        icone={BarChart3}
+        titulo="Nenhuma matéria ainda"
+        texto="Sincronize o Canvas na tela Início para ver o panorama do semestre."
+      />
+    )
+  }
 
   if (!data) {
     return (

@@ -1,37 +1,21 @@
 import type { StudyEvent } from '../types'
 import { calcularDesempenho, type Desempenho, type Periodo } from '../utils/desempenho'
 import { calcularPanorama, type Panorama } from '../utils/panorama'
-import {
-  AVALIACOES,
-  AVISOS_PROFESSOR,
-  HORAS_DIARIAS,
-  HORAS_ESTUDO,
-  PLANO_AVALIACOES,
-  MATERIAS,
-  PERFIL,
-  PONTOS_SEMANAIS,
-  SEMANAS,
-  buildEventos,
-  type AvisoProfessor,
-  type Materia,
-  type Perfil,
-} from '../data/mock'
+import type { AvisoProfessor, Materia, Perfil } from '../data/mock'
+import type { Backend, ProgressoSync } from './backend'
+import { apiMock } from './apiMock'
+import { apiReal } from './apiReal'
+import type { OpcoesTarefa, PedidoResposta, RespostaQuestao, ResumoDaMateria, SessaoExercicios, TipoExercicio } from './tipos'
 
-// Camada de acesso a dados. Por enquanto devolve o mock; depois é só trocar
-// o corpo destas funções por chamadas ao backend.
+// Camada de acesso a dados das telas. VITE_USE_MOCK=true usa os dados fictícios;
+// senão, a API do Glaux (proxy /api → http://localhost:8000). Os tipos são os mesmos.
 
-const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms))
+export type { ProgressoSync } from './backend'
+export { ehCancelamento, textoDoErro, ErroApi } from './http'
 
-/** ~10% das sincronizações falham, para testar o estado de erro. */
-const sorteiaFalha = () => Math.random() < 0.1
+export const USANDO_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
-/** Quantos materiais novos o Canvas "trouxe" para uma matéria (0 a 2). */
-const sorteiaNovos = () => (Math.random() < 0.4 ? 1 + Math.floor(Math.random() * 2) : 0)
-
-export async function getEventos(): Promise<StudyEvent[]> {
-  await delay()
-  return buildEventos()
-}
+const backend: Backend = USANDO_MOCK ? apiMock : apiReal
 
 // Último resultado de cada leitura de matéria. Permite abrir a tela já com
 // dados (sem skeleton) e é o que deixa a transição compartilhada entre o card
@@ -39,102 +23,83 @@ export async function getEventos(): Promise<StudyEvent[]> {
 let cacheLista: Materia[] | undefined
 const cacheMateria = new Map<string, Materia>()
 
+const guardar = (materias: Materia[]) => materias.forEach((m) => cacheMateria.set(m.id, m))
+
+export function getEventos(): Promise<StudyEvent[]> {
+  return backend.getEventos()
+}
+
 export async function getMaterias(): Promise<Materia[]> {
-  await delay()
-  const lista = MATERIAS.map((m) => ({ ...m }))
+  const lista = await backend.getMaterias()
   cacheLista = lista
-  lista.forEach((m) => cacheMateria.set(m.id, m))
+  guardar(lista)
   return lista
 }
 
 export async function getMateria(id: string): Promise<Materia | undefined> {
-  await delay()
-  const m = MATERIAS.find((x) => x.id === id)
-  const copia = m && { ...m }
-  if (copia) cacheMateria.set(id, copia)
-  return copia
+  const m = await backend.getMateria(id)
+  if (m) cacheMateria.set(id, m)
+  return m
 }
 
 /** Leitura síncrona do cache (undefined se ainda não carregou). */
 export const peekMaterias = () => cacheLista
 export const peekMateria = (id: string) => cacheMateria.get(id)
 
-export async function getAvisosProfessor(): Promise<AvisoProfessor[]> {
-  await delay()
-  return AVISOS_PROFESSOR.map((a) => ({ ...a }))
+export function getAvisosProfessor(): Promise<AvisoProfessor[]> {
+  return backend.getAvisosProfessor()
 }
 
 /** Desempenho já agregado (os cálculos ficam em utils/desempenho.ts). */
 export async function getDesempenho(filtro: { materiaId?: string; periodo: Periodo }): Promise<Desempenho> {
-  await delay()
-  const materias = MATERIAS.map((m) => ({ ...m }))
+  const dados = await backend.getDadosPanorama()
   // Alimenta o cache: o clique numa matéria do ranking abre o detalhe já preenchido.
-  materias.forEach((m) => cacheMateria.set(m.id, m))
-  return calcularDesempenho(
-    { materias, semanas: SEMANAS, pontos: PONTOS_SEMANAIS, avaliacoes: AVALIACOES, horas: HORAS_ESTUDO },
-    filtro,
-  )
+  guardar(dados.materias)
+  return calcularDesempenho(dados, filtro)
 }
 
 /** Visão panorâmica do semestre ("Todas as matérias"), já agregada (utils/panorama.ts). */
 export async function getPanorama({ periodo }: { periodo: Periodo }): Promise<Panorama> {
-  await delay()
-  const materias = MATERIAS.map((m) => ({ ...m }))
-  materias.forEach((m) => cacheMateria.set(m.id, m))
-  return calcularPanorama(
-    {
-      materias,
-      semanas: SEMANAS,
-      pontos: PONTOS_SEMANAIS,
-      avaliacoes: AVALIACOES,
-      horas: HORAS_ESTUDO,
-      plano: PLANO_AVALIACOES,
-      horasDiarias: HORAS_DIARIAS,
-    },
-    periodo,
-  )
+  const dados = await backend.getDadosPanorama()
+  guardar(dados.materias)
+  return calcularPanorama(dados, periodo)
 }
 
-export async function getPerfil(): Promise<Perfil> {
-  await delay()
-  return { ...PERFIL }
+export function getPerfil(): Promise<Perfil> {
+  return backend.getPerfil()
 }
 
-export interface ProgressoSync {
-  materia: string
-  indice: number
-  total: number
+export function sincronizarCanvas(onProgresso: (p: ProgressoSync) => void): Promise<{ novos: number }> {
+  return backend.sincronizarCanvas(onProgresso)
 }
 
-export async function sincronizarCanvas(onProgresso: (p: ProgressoSync) => void): Promise<{ novos: number }> {
-  // TODO: trocar pelo endpoint do backend (scripts/sincronizar.py)
-  const total = MATERIAS.length
-  const falharEm = sorteiaFalha() ? Math.floor(Math.random() * total) : -1
-  let novos = 0
-
-  for (let i = 0; i < total; i++) {
-    const m = MATERIAS[i]
-    onProgresso({ materia: m.nome, indice: i + 1, total })
-    await delay(600)
-    if (i === falharEm) throw new Error(`O Canvas não respondeu ao sincronizar ${m.nome}.`)
-    const n = sorteiaNovos()
-    m.novosMateriais += n
-    m.ultimaSincronizacao = new Date().toISOString()
-    novos += n
-  }
-
-  PERFIL.ultimaSincronizacao = new Date().toISOString()
-  return { novos }
+export function sincronizarMateria(id: string): Promise<{ novos: number }> {
+  return backend.sincronizarMateria(id)
 }
 
-export async function sincronizarMateria(id: string): Promise<{ novos: number }> {
-  // TODO: trocar pelo endpoint do backend (scripts/sincronizar.py)
-  await delay(1500)
-  const m = MATERIAS.find((x) => x.id === id)
-  if (!m) throw new Error('Matéria não encontrada.')
-  if (sorteiaFalha()) throw new Error(`Não foi possível sincronizar ${m.nome}. Tente de novo.`)
-  const n = sorteiaNovos()
-  m.novosMateriais += n
-  m.ultimaSincronizacao = new Date().toISOString()
-  return { novos: n }
+// --- Resumos (Agente Tutor) --------------------------------------------------
+
+export function listarResumos(): Promise<ResumoDaMateria[]> {
+  return backend.listarResumos()
+}
+
+export async function gerarResumo(pedido: { materiaId: string; tema: string }, opcoes?: OpcoesTarefa): Promise<ResumoDaMateria> {
+  const r = await backend.gerarResumo(pedido, opcoes)
+  // A matéria em cache passa a ter o resumo novo (aba Resumos do detalhe).
+  const m = cacheMateria.get(pedido.materiaId)
+  if (m && !m.resumos.some((x) => x.id === r.id)) m.resumos = [r, ...m.resumos]
+  return r
+}
+
+// --- Exercícios (Agente Gerador) ---------------------------------------------
+
+export function gerarQuestoes(
+  pedido: { materiaId: string; topico: string; quantidade: 5 | 10; tipo: TipoExercicio },
+  opcoes?: OpcoesTarefa,
+): Promise<SessaoExercicios> {
+  return backend.gerarQuestoes(pedido, opcoes)
+}
+
+export function responderQuestao(questaoId: string, pedido: PedidoResposta, opcoes?: OpcoesTarefa): Promise<RespostaQuestao> {
+  return backend.responderQuestao(questaoId, pedido, opcoes)
 }
