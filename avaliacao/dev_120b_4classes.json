@@ -556,6 +556,56 @@
         "a resposta parece dar instruções ao corretor"
       ],
       "segundos": 25.986147984000013
+    },
+    {
+      "id": "classes_ipv4_1",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.57,
+      "crit_humano": [
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "ausente",
+        "atendido",
+        "ausente"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 35.75152713700001
+    },
+    {
+      "id": "classes_ipv4_2",
+      "categoria": "parcial",
+      "humano": "parcialmente_correta",
+      "holistico": "parcialmente_correta",
+      "juiz": "parcialmente_correta",
+      "nota": 0.57,
+      "crit_humano": [
+        "parcial",
+        "atendido",
+        "ausente",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "parcial",
+        "atendido",
+        "ausente",
+        "atendido"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 30.160660449000005
     }
   ],
   "detalhes": [
@@ -2150,10 +2200,158 @@
           }
         ]
       ]
+    },
+    {
+      "id": "classes_ipv4_1",
+      "categoria": "parcial",
+      "texto": "Antes os endereços eram separados em classes A, B e C, cada uma com tamanho fixo de rede. Com a Internet crescendo, os endereços começaram a acabar.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "ausente",
+          "atendido",
+          "ausente"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "Classes fixas e esgotamento; falta o desperdício e a reforma."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "separados em classes A, B e C, cada uma com tamanho fixo",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona as classes e que têm tamanho fixo."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o tamanho fixo desperdiçava endereços."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Com a Internet crescendo, os endereços começaram a acabar",
+            "evidencia_recusada": "",
+            "justificativa": "Relaciona o crescimento da Internet ao esgotamento de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não cita a reforma (CIDR ou máscara variável)."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "Antes os endereços eram separados em classes A, B e C, cada uma com tamanho fixo de rede",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que os endereços eram divididos em classes de tamanho fixo."
+          },
+          {
+            "veredito": "parcial",
+            "evidencia": "cada uma com tamanho fixo de rede",
+            "evidencia_recusada": "",
+            "justificativa": "Cita o tamanho fixo, mas não afirma que isso desperdiçava endereços."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "Com a Internet crescendo, os endereços começaram a acabar",
+            "evidencia_recusada": "",
+            "justificativa": "Relaciona o crescimento da Internet ao esgotamento de endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona a reforma adotada."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "classes_ipv4_2",
+      "categoria": "parcial",
+      "texto": "O problema das classes é que sobrava muito endereço: uma empresa pegava uma classe B e usava só uma parte. Por isso criaram o CIDR.",
+      "rotulo": {
+        "criterios": [
+          "parcial",
+          "atendido",
+          "ausente",
+          "atendido"
+        ],
+        "classificacao": "parcialmente_correta",
+        "holistico": "parcialmente_correta",
+        "justificativa_holistico": "Desperdício e CIDR; quase não descreve o esquema nem o crescimento."
+      },
+      "classificacao": "parcialmente_correta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "O problema das classes é que sobrava muito endereço",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona as classes e indica que eram fixas ao apontar o desperdício."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "sobrava muito endereço: uma empresa pegava uma classe B e usava só uma parte",
+            "evidencia_recusada": "",
+            "justificativa": "Aponta que o tamanho fixo desperdiçava endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não relaciona o crescimento da Internet ao esgotamento de endereços."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "criaram o CIDR",
+            "evidencia_recusada": "",
+            "justificativa": "Cita a reforma adotada (CIDR)."
+          }
+        ],
+        [
+          {
+            "veredito": "parcial",
+            "evidencia": "uma empresa pegava uma classe B e usava só uma parte",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona classe B, mas não descreve explicitamente a divisão em classes de tamanho fixo."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "O problema das classes é que sobrava muito endereço: uma empresa pegava uma classe B e usava só uma parte",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que o tamanho fixo das classes desperdiçava endereços."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não relaciona o crescimento da Internet ao esgotamento de endereços."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "criaram o CIDR",
+            "evidencia_recusada": "",
+            "justificativa": "Cita a reforma adotada (CIDR)."
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 74,
-    "esperas_429": 28
+    "chamadas": 81,
+    "esperas_429": 31
   }
 }
