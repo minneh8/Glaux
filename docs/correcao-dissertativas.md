@@ -345,6 +345,32 @@ humanos, a regra acerta 29/32 no dev e 38/40 no teste (antes 28 e 37). **Parte
 disso é circular**: a regra e os rótulos são meus. A medida que vale é o juiz
 rodado com o prompt novo e a rotulagem por outra pessoa.
 
+#### Resultado do juiz 120b com "errado" no dev (07/12)
+
+Mesma rodada de antes (`dev_120b_4classes.json`) contra a nova
+(`dev_120b_errado.json`), em `avaliacao/comparacao_errado_dev.md`:
+
+| | antes | com "errado" |
+|---|---|---|
+| Acertos contra o holístico | 28/32 | 28/32 |
+| Incorretas aprovadas | 0 | 0 |
+| Critérios iguais ao humano | 91/116 (78%) | 99/116 (85%) |
+| "Errado" do humano que o juiz também deu | 0 de 16 | 8 de 16 |
+| "Errado" que o juiz deu e o humano não | - | 1 |
+| Parcialmente incorretas acertadas | **0 de 3** | **0 de 3** |
+| Correções com baixa confiança | 41% | 53% |
+
+- **O juiz usa o veredito**: metade dos "errado" humanos, com 1 falso.
+  A concordância por critério subiu 7 pontos.
+- **Não resolveu a classe parcialmente incorreta no dev**: as 3 continuam
+  erradas. Em `falhas_desempenho_3` o juiz chamou de "ausente" o critério que o
+  humano marcou como "errado", e a regra não disparou; `criptografia_chave_3`
+  foi de incorreta para parcialmente correta.
+- **Custo**: a baixa confiança subiu de 41% para 53%, porque "ausente" ×
+  "errado" entre as rodadas conta como divergência.
+- O ganho por critério é real; a classe só melhora se o juiz pegar mais
+  "errado". Próximo passo: medir nas respostas reais antes de mexer mais.
+
 ## Desempate entre limiares (03/12)
 
 Candidatos: **0,15 / 0,30 / 0,80** (em uso), **0,20 / 0,40 / 0,80** e
