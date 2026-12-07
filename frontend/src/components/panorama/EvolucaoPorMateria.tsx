@@ -5,7 +5,7 @@ import { Line, LineChart, ReferenceLine, ResponsiveContainer, YAxis } from 'rech
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { FONTE_INFO, useCoresDesempenho } from '../../lib/fontes'
 import { useMotionPresets, useReduzirMovimento } from '../../lib/motion'
-import { fmtNota, MEDIA_APROVACAO } from '../../utils/desempenho'
+import { fmtNota } from '../../utils/desempenho'
 import type { MiniEvolucao, Panorama } from '../../utils/panorama'
 import { GraficoEvolucao } from '../desempenho/GraficoEvolucao'
 import { cardSolido, linkDiscreto } from '../ui/estilos'
@@ -14,10 +14,12 @@ interface Props {
   evolucao: MiniEvolucao[]
   geral: Panorama['evolucaoGeral']
   onSelect: (materiaId: string) => void
+  /** Média de aprovação (linha tracejada). */
+  media: number
 }
 
 /** Um mini gráfico por matéria (Glaux e professor) e, sob demanda, a evolução geral. */
-export function EvolucaoPorMateria({ evolucao, geral, onSelect }: Props) {
+export function EvolucaoPorMateria({ evolucao, geral, onSelect, media }: Props) {
   const { collapse } = useMotionPresets()
   const [aberto, setAberto] = useState(false)
 
@@ -29,7 +31,7 @@ export function EvolucaoPorMateria({ evolucao, geral, onSelect }: Props) {
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {evolucao.map((e) => (
           <li key={e.materia.id}>
-            <MiniCard evolucao={e} onSelect={onSelect} />
+            <MiniCard evolucao={e} onSelect={onSelect} media={media} />
           </li>
         ))}
       </ul>
@@ -43,7 +45,7 @@ export function EvolucaoPorMateria({ evolucao, geral, onSelect }: Props) {
           {aberto && (
             <motion.div id="evolucao-geral" key="geral" variants={collapse} initial="closed" animate="open" exit="closed" className="overflow-hidden">
               <div className="pt-4">
-                <GraficoEvolucao serie={geral.serieEvolucao} subtitulo={`Média de todas as matérias. ${geral.subtitulo}`} />
+                <GraficoEvolucao serie={geral.serieEvolucao} media={media} subtitulo={`Média de todas as matérias. ${geral.subtitulo}`} />
               </div>
             </motion.div>
           )}
@@ -53,7 +55,7 @@ export function EvolucaoPorMateria({ evolucao, geral, onSelect }: Props) {
   )
 }
 
-function MiniCard({ evolucao, onSelect }: { evolucao: MiniEvolucao; onSelect: (id: string) => void }) {
+function MiniCard({ evolucao, onSelect, media }: { evolucao: MiniEvolucao; onSelect: (id: string) => void; media: number }) {
   const cores = useCoresDesempenho()
   const { hoverLift } = useMotionPresets()
   const reduzir = useReduzirMovimento()
@@ -83,7 +85,7 @@ function MiniCard({ evolucao, onSelect }: { evolucao: MiniEvolucao; onSelect: (i
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={serie} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
             <YAxis hide domain={[0, 10]} />
-            <ReferenceLine y={MEDIA_APROVACAO} stroke={cores.aprovacao} strokeOpacity={0.35} strokeDasharray="3 3" />
+            <ReferenceLine y={media} stroke={cores.aprovacao} strokeOpacity={0.35} strokeDasharray="3 3" />
             <Line type="monotone" dataKey="glaux" stroke={cores.glaux.linha} strokeWidth={2} dot={false} isAnimationActive={!reduzir} animationDuration={800} />
             <Line
               type="monotone"

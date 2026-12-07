@@ -4,13 +4,15 @@ import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChar
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { useCoresDesempenho } from '../../lib/fontes'
 import { useMotionPresets } from '../../lib/motion'
-import { fmtNota, MEDIA_APROVACAO } from '../../utils/desempenho'
-import { QUADRANTE_INFO, type PontoMapa } from '../../utils/panorama'
+import { fmtNota } from '../../utils/desempenho'
+import { CORTE_GLAUX, QUADRANTE_INFO, type PontoMapa } from '../../utils/panorama'
 import { GlassPanel } from '../ui/GlassPanel'
 
 interface Props {
   pontos: PontoMapa[]
   onSelect: (materiaId: string) => void
+  /** Média de aprovação (linha do eixo da nota do professor). */
+  media: number
 }
 
 /** Raio das bolhas: menor em telas estreitas, para não se sobreporem. */
@@ -30,7 +32,7 @@ function useTelaLarga() {
 }
 
 /** Onde estou bem ou mal: Glaux (x) × professor (y), bolha do tamanho das horas de estudo. */
-export function MapaMaterias({ pontos, onSelect }: Props) {
+export function MapaMaterias({ pontos, onSelect, media }: Props) {
   const cores = useCoresDesempenho()
   const maxHoras = Math.max(1, ...pontos.map((p) => p.horas))
   const [rMin, rMax] = RAIOS[useTelaLarga() ? 'largo' : 'estreito']
@@ -71,8 +73,8 @@ export function MapaMaterias({ pontos, onSelect }: Props) {
               name="Professor"
               label={{ value: 'Professor', angle: -90, position: 'insideLeft', offset: 18, fill: cores.professor.texto, fontSize: 11, fontWeight: 600 }}
             />
-            <ReferenceLine x={MEDIA_APROVACAO} stroke={cores.aprovacao} strokeDasharray="6 4" />
-            <ReferenceLine y={MEDIA_APROVACAO} stroke={cores.aprovacao} strokeDasharray="6 4" />
+            <ReferenceLine x={CORTE_GLAUX} stroke={cores.aprovacao} strokeDasharray="6 4" />
+            <ReferenceLine y={media} stroke={cores.aprovacao} strokeDasharray="6 4" />
             <Tooltip cursor={false} content={(p) => <TooltipMapa ponto={(p.payload?.[0]?.payload as PontoMapa | undefined) ?? null} active={p.active} />} />
             <Scatter
               data={pontos}

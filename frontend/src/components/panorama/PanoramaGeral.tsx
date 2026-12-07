@@ -48,16 +48,16 @@ export function PanoramaGeral({ periodo, onSelectMateria }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <SituacaoSemestre situacao={data.situacao} />
-      <QuantoFalta linhas={data.quantoFalta} />
+      <QuantoFalta linhas={data.quantoFalta} media={data.mediaAprovacao} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7">
-          <MapaMaterias pontos={data.mapa} onSelect={onSelectMateria} />
+          <MapaMaterias pontos={data.mapa} onSelect={onSelectMateria} media={data.mediaAprovacao} />
         </div>
         <div className="min-w-0 lg:col-span-5">
           <TempoEstudo tempo={data.tempo} />
         </div>
       </div>
-      <EvolucaoPorMateria evolucao={data.evolucao} geral={data.evolucaoGeral} onSelect={onSelectMateria} />
+      <EvolucaoPorMateria evolucao={data.evolucao} geral={data.evolucaoGeral} onSelect={onSelectMateria} media={data.mediaAprovacao} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-6">
           <ProximasAvaliacoes avaliacoes={data.proximas} />

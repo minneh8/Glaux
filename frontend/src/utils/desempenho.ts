@@ -16,8 +16,11 @@ export const PERIODOS: { id: Periodo; label: string }[] = [
 /** Quantas semanas cada período cobre. */
 const SEMANAS_POR_PERIODO: Record<Periodo, number> = { '4s': 4, '3m': 13, semestre: 16 }
 
-/** Média de aprovação. */
-export const MEDIA_APROVACAO = 6
+/**
+ * Média de aprovação quando o perfil ainda não informou outra. O valor de verdade
+ * vem do perfil do aluno (Configurações → Perfil e rotina), em `dados.mediaAprovacao`.
+ */
+export const MEDIA_APROVACAO_PADRAO = 5
 
 export type Dificuldade = 'dificil' | 'atencao' | 'tranquila'
 
@@ -27,8 +30,9 @@ export const DIFICULDADE_INFO: Record<Dificuldade, { label: string; tone: 'verme
   tranquila: { label: 'Tranquila', tone: 'verde' },
 }
 
-/** Difícil (< 6), Atenção (6–7), Tranquila (≥ 7). */
-export const dificuldade = (media: number): Dificuldade => (media < 6 ? 'dificil' : media < 7 ? 'atencao' : 'tranquila')
+/** Difícil (abaixo da média), Atenção (até a média + 1), Tranquila (acima disso). */
+export const dificuldade = (media: number, meta = MEDIA_APROVACAO_PADRAO): Dificuldade =>
+  media < meta ? 'dificil' : media <= meta + 1 ? 'atencao' : 'tranquila'
 
 // ---------------------------------------------------------------------------
 // Tipos do resultado
@@ -89,6 +93,8 @@ export interface Insight {
 }
 
 export interface Desempenho {
+  /** Média de aprovação usada nos cálculos (do perfil). */
+  mediaAprovacao: number
   serieEvolucao: PontoEvolucao[]
   subtitulo: string
   resumo: Resumo
@@ -103,7 +109,12 @@ export interface DadosDesempenho {
   pontos: PontoSemanal[]
   avaliacoes: Avaliacao[]
   horas: HorasEstudo[]
+  /** Média de aprovação do perfil (padrão 5,0). */
+  mediaAprovacao?: number
 }
+
+/** Média de aprovação dos dados, ou o padrão. */
+export const mediaDe = (dados: Pick<DadosDesempenho, 'mediaAprovacao'>) => dados.mediaAprovacao ?? MEDIA_APROVACAO_PADRAO
 
 // ---------------------------------------------------------------------------
 // Utilitários
@@ -147,6 +158,7 @@ export function calcularDesempenho(
 ): Desempenho {
   const materias = filtro.materiaId ? dados.materias.filter((m) => m.id === filtro.materiaId) : dados.materias
   const ids = new Set(materias.map((m) => m.id))
+  const meta = mediaDe(dados)
 
   const n = SEMANAS_POR_PERIODO[filtro.periodo]
   const semanasPeriodo = dados.semanas.slice(-n)
@@ -218,7 +230,7 @@ export function calcularDesempenho(
         glaux,
         professor,
         media: arred1(med),
-        dificuldade: dificuldade(med),
+        dificuldade: dificuldade(med, meta),
         tendencia: medAnt === null ? null : arred1(med - medAnt),
       }
     })
@@ -242,6 +254,7 @@ export function calcularDesempenho(
   }
 
   return {
+    mediaAprovacao: meta,
     serieEvolucao,
     subtitulo: gerarSubtitulo(serieEvolucao),
     resumo: {
@@ -255,7 +268,7 @@ export function calcularDesempenho(
     },
     rankingMaterias,
     topicosRevisar,
-    insights: gerarInsights({ materias, semanas: dados.semanas, pontos, avaliacoes }, agora),
+    insights: gerarInsights({ materias, semanas: dados.semanas, pontos, avaliacoes, mediaAprovacao: meta }, agora),
   }
 }
 
@@ -304,9 +317,10 @@ const TOPICO_DIFICIL = 60
  * Usa sempre as últimas semanas (independe do período escolhido).
  */
 export function gerarInsights(
-  dados: Pick<DadosDesempenho, 'materias' | 'semanas' | 'pontos' | 'avaliacoes'>,
+  dados: Pick<DadosDesempenho, 'materias' | 'semanas' | 'pontos' | 'avaliacoes' | 'mediaAprovacao'>,
   agora: Date = new Date(),
 ): Insight[] {
+  const meta = mediaDe(dados)
   const porTipo: Record<Insight['tipo'], Insight[]> = {
     'prova-proxima': [],
     'glaux-alto-professor-baixo': [],
@@ -342,7 +356,9 @@ export function gerarInsights(
         id: `gap-${m.id}`,
         tipo: 'glaux-alto-professor-baixo',
         materia: m,
-        texto: `Em ${m.nome} você acerta ${Math.round(glauxRecente)}% no Glaux, mas tirou ${fmtNota(ultimaNota.nota)} na ${ultimaNota.nome}. Vale treinar com questões mais difíceis.`,
+        texto: `Em ${m.nome} você acerta ${Math.round(glauxRecente)}% no Glaux, mas tirou ${fmtNota(ultimaNota.nota)} na ${ultimaNota.nome}${
+          ultimaNota.nota < meta ? `, abaixo da média ${fmtNota(meta)}` : ''
+        }. Vale treinar com questões mais difíceis.`,
       })
     }
 

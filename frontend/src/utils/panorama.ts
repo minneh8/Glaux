@@ -1,10 +1,11 @@
-import { PESOS, type Avaliacao, type HorasDia, type ItemPlano, type Materia } from '../data/mock'
+import { PESOS, type Avaliacao, type HorasDia, type ItemPlano, type Materia, type MediaPublicada } from '../data/mock'
 import { diasAte } from '../lib/materias'
 import { fmtPt } from '../lib/time'
 import {
   calcularDesempenho,
   fmtNota,
-  MEDIA_APROVACAO,
+  MEDIA_APROVACAO_PADRAO,
+  mediaDe,
   type DadosDesempenho,
   type Desempenho,
   type Dificuldade,
@@ -20,8 +21,8 @@ const DIAS_POR_PERIODO: Record<Periodo, number> = { '4s': 28, '3m': 84, semestre
 export const JANELA_AVALIACOES = 14
 /** Abaixo disso (% de acertos nos tópicos), o preparo é considerado baixo. */
 export const PREPARO_BAIXO = 60
-/** Matéria em risco: precisa de mais que 8 no que falta ou está com média atual abaixo de 5. */
-const MEDIA_RISCO = 5
+/** Corte do Glaux no Mapa das matérias (60% de acertos = 6 na escala 0–10). Não muda com a média de aprovação. */
+export const CORTE_GLAUX = PREPARO_BAIXO / 10
 
 const media = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
 const arred1 = (n: number) => Math.round(n * 10) / 10
@@ -30,31 +31,49 @@ const arred1 = (n: number) => Math.round(n * 10) / 10
 // Quanto falta para passar
 // ---------------------------------------------------------------------------
 
-export type FaixaNecessaria = 'garantido' | 'tranquilo' | 'atencao' | 'dificil'
+/**
+ * - garantido / tranquilo / atencao / dificil: há nota e ainda falta avaliação.
+ * - impossivel: precisaria de mais de 10 no que falta.
+ * - publicada: o professor já lançou a média final (sem cálculo).
+ * - sem-notas: nenhuma nota lançada ainda.
+ * - so-media: tem nota, mas não falta nada com peso (mostra só a média atual).
+ */
+export type FaixaNecessaria = 'garantido' | 'tranquilo' | 'atencao' | 'dificil' | 'impossivel' | 'publicada' | 'sem-notas' | 'so-media'
 
 export interface NotaNecessaria {
-  /** Média atual, ponderada só pelas avaliações já feitas (0–10). */
+  /** Média atual (0–10): a publicada pelo professor ou a ponderada pelas notas lançadas. */
   mediaAtual: number | null
-  /** Nota média necessária nas avaliações que faltam para fechar com 6,0 (null = já garantido). */
+  /** Nota média necessária nas avaliações que faltam para fechar com a média de aprovação (null quando não se aplica). */
   necessaria: number | null
   faixa: FaixaNecessaria
   /** Peso que ainda falta (0–1). */
   pesoRestante: number
+  /** Maior média final possível tirando 10 em tudo o que falta (0–10). */
+  maximoPossivel: number | null
+  /** Média final publicada pelo professor (faixa "publicada"). */
+  publicada?: MediaPublicada
 }
 
-/** Peso de cada item: P1 e P2 têm o peso cheio; as listas dividem o peso delas igualmente. */
+/** Peso real do Canvas; sem ele (mock), P1 e P2 têm o peso cheio e as listas dividem o delas. */
 function pesoDoItem(item: ItemPlano, plano: ItemPlano[]) {
+  if (item.peso !== undefined) return item.peso
   if (item.grupo !== 'listas') return PESOS[item.grupo]
   const listas = plano.filter((p) => p.materiaId === item.materiaId && p.grupo === 'listas').length
   return PESOS.listas / Math.max(1, listas)
 }
 
 /**
- * Média atual e nota necessária para fechar o semestre com 6,0.
- * Média final = Σ(nota × peso). Já feito: Σ das notas lançadas. Falta: 6,0 − feito,
- * dividido pelo peso que ainda não tem nota.
+ * Média atual e nota necessária para fechar o semestre com a média de aprovação (meta, do perfil).
+ * Média final = Σ(nota × peso), com notas em 0–10 e pesos somando 1. Já feito: Σ das
+ * notas lançadas. Falta: meta − feito, dividido pelo peso que ainda não tem nota.
  */
-export function notaNecessaria(materia: Materia, plano: ItemPlano[], avaliacoes: Avaliacao[], meta = MEDIA_APROVACAO): NotaNecessaria {
+export function notaNecessaria(
+  materia: Materia,
+  plano: ItemPlano[],
+  avaliacoes: Avaliacao[],
+  meta = MEDIA_APROVACAO_PADRAO,
+  medias: MediaPublicada[] = [],
+): NotaNecessaria {
   const itens = plano.filter((p) => p.materiaId === materia.id)
   let feito = 0
   let pesoFeito = 0
@@ -68,14 +87,21 @@ export function notaNecessaria(materia: Materia, plano: ItemPlano[], avaliacoes:
       pesoFeito += peso
     }
   }
-  const mediaAtual = pesoFeito > 0 ? arred1(feito / pesoFeito) : null
-  const falta = meta - feito
-  if (falta <= 0 || pesoRestante === 0) {
-    return { mediaAtual, necessaria: null, faixa: falta <= 0 ? 'garantido' : 'dificil', pesoRestante }
+  const publicada = medias.find((m) => m.materiaId === materia.id)
+  if (publicada) {
+    return { mediaAtual: arred1(publicada.nota), necessaria: null, faixa: 'publicada', pesoRestante, maximoPossivel: null, publicada }
   }
+  if (pesoFeito === 0) return { mediaAtual: null, necessaria: null, faixa: 'sem-notas', pesoRestante, maximoPossivel: null }
+
+  const mediaAtual = arred1(feito / pesoFeito)
+  const maximoPossivel = arred1(feito + 10 * pesoRestante)
+  const falta = meta - feito
+  if (falta <= 0) return { mediaAtual, necessaria: null, faixa: 'garantido', pesoRestante, maximoPossivel }
+  if (pesoRestante <= 1e-6) return { mediaAtual, necessaria: null, faixa: 'so-media', pesoRestante: 0, maximoPossivel }
   const necessaria = arred1(falta / pesoRestante)
+  if (necessaria > 10) return { mediaAtual, necessaria, faixa: 'impossivel', pesoRestante, maximoPossivel }
   const faixa: FaixaNecessaria = necessaria <= 5 ? 'tranquilo' : necessaria <= 8 ? 'atencao' : 'dificil'
-  return { mediaAtual, necessaria, faixa, pesoRestante }
+  return { mediaAtual, necessaria, faixa, pesoRestante, maximoPossivel }
 }
 
 // ---------------------------------------------------------------------------
@@ -91,10 +117,10 @@ export const QUADRANTE_INFO: Record<Quadrante, string> = {
   prioridade: 'Prioridade',
 }
 
-/** x = acertos no Glaux (0–10), y = nota do professor (0–10); corte em 6. */
-export function quadrante(x: number, y: number, corte = MEDIA_APROVACAO): Quadrante {
-  if (x >= corte) return y >= corte ? 'dominando' : 'treinar-dificeis'
-  return y >= corte ? 'praticar-glaux' : 'prioridade'
+/** x = acertos no Glaux (0–10, corte em 6 = 60%), y = nota do professor (0–10, corte na média de aprovação). */
+export function quadrante(x: number, y: number, meta = MEDIA_APROVACAO_PADRAO): Quadrante {
+  if (x >= CORTE_GLAUX) return y >= meta ? 'dominando' : 'treinar-dificeis'
+  return y >= meta ? 'praticar-glaux' : 'prioridade'
 }
 
 // ---------------------------------------------------------------------------
@@ -206,6 +232,8 @@ export interface DiaHeatmap {
 }
 
 export interface Panorama {
+  /** Média de aprovação usada nos cálculos (do perfil). */
+  mediaAprovacao: number
   situacao: {
     frase: string
     mediaGeral: number | null
@@ -226,12 +254,18 @@ export interface Panorama {
 export interface DadosPanorama extends DadosDesempenho {
   plano: ItemPlano[]
   horasDiarias: HorasDia[]
+  /** Médias finais publicadas pelo professor (notas consolidadas do Canvas). */
+  mediasPublicadas?: MediaPublicada[]
+  /** De onde vêm os pesos de cada matéria: grupos do Canvas ou pesos iguais. */
+  pesosFonte?: Record<string, 'canvas' | 'igual'>
 }
 
 const diaIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: Date = new Date()): Panorama {
   const { materias, plano, avaliacoes } = dados
+  const medias = dados.mediasPublicadas ?? []
+  const meta = mediaDe(dados)
   const porId = new Map(materias.map((m) => [m.id, m]))
 
   // Desempenho de cada matéria no período (Glaux, tendência, série semanal).
@@ -242,24 +276,33 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
   const quantoFalta: LinhaFalta[] = materias
     .map((m) => {
       const prox = plano
-        .filter((p) => p.materiaId === m.id && new Date(p.data) > agora)
+        .filter((p): p is ItemPlano & { data: string } => p.materiaId === m.id && p.data !== null && new Date(p.data) > agora)
         .sort((a, b) => a.data.localeCompare(b.data))[0]
-      return { materia: m, nota: notaNecessaria(m, plano, avaliacoes), proxima: prox ? { nome: prox.nome, data: prox.data } : null }
+      return {
+        materia: m,
+        nota: notaNecessaria(m, plano, avaliacoes, meta, medias),
+        proxima: prox ? { nome: prox.nome, data: prox.data } : null,
+      }
     })
-    // Maior necessidade primeiro; "já garantido" por último.
+    // Maior necessidade primeiro; "sem notas" e "já garantido" por último.
     .sort((a, b) => (b.nota.necessaria ?? -1) - (a.nota.necessaria ?? -1))
 
   // Média geral: média das médias atuais. Variação: contra as notas lançadas até o início do período.
   const inicioPeriodo = new Date(agora.getTime() - DIAS_POR_PERIODO[periodo] * 86_400_000)
-  const mediaDe = (avs: Avaliacao[]) =>
-    media(materias.map((m) => notaNecessaria(m, plano, avs).mediaAtual).filter((x): x is number => x !== null))
-  const mediaGeral = mediaDe(avaliacoes)
-  const mediaAntes = mediaDe(avaliacoes.filter((a) => new Date(a.data) < inicioPeriodo))
+  const mediaGeralDe = (avs: Avaliacao[], meds: MediaPublicada[]) =>
+    media(materias.map((m) => notaNecessaria(m, plano, avs, meta, meds).mediaAtual).filter((x): x is number => x !== null))
+  const mediaGeral = mediaGeralDe(avaliacoes, medias)
+  const mediaAntes = mediaGeralDe(
+    avaliacoes.filter((a) => new Date(a.data) < inicioPeriodo),
+    medias.filter((m) => new Date(m.data) < inicioPeriodo),
+  )
   const variacaoMedia: Variacao | null =
     mediaGeral === null || mediaAntes === null ? null : { valor: arred1(mediaGeral - mediaAntes), texto: fmtNota(Math.abs(arred1(mediaGeral - mediaAntes))) }
 
-  const acima = quantoFalta.filter((l) => (l.nota.mediaAtual ?? 0) >= MEDIA_APROVACAO).length
-  const emRisco = quantoFalta.filter((l) => l.nota.faixa === 'dificil' || (l.nota.mediaAtual !== null && l.nota.mediaAtual < MEDIA_RISCO)).length
+  const acima = quantoFalta.filter((l) => (l.nota.mediaAtual ?? 0) >= meta).length
+  const emRisco = quantoFalta.filter(
+    (l) => l.nota.faixa === 'dificil' || l.nota.faixa === 'impossivel' || (l.nota.mediaAtual !== null && l.nota.mediaAtual < meta),
+  ).length
 
   // --- Horas ------------------------------------------------------------------
   const hoje = diaIso(agora)
@@ -275,7 +318,7 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
       const glauxPct = porMateria.get(l.materia.id)!.resumo.acertosGlaux.valor!
       const x = arred1(glauxPct / 10)
       const y = l.nota.mediaAtual!
-      return { materia: l.materia, x, y, glauxPct, horas: horasDe(l.materia.id), quadrante: quadrante(x, y) }
+      return { materia: l.materia, x, y, glauxPct, horas: horasDe(l.materia.id), quadrante: quadrante(x, y, meta) }
     })
 
   // --- Tempo ------------------------------------------------------------------
@@ -302,7 +345,8 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
 
   // --- Próximas avaliações -----------------------------------------------------
   const proximas: ProximaAvaliacao[] = plano
-    .filter((p) => {
+    .filter((p): p is ItemPlano & { data: string } => {
+      if (p.data === null) return false
       const t = new Date(p.data).getTime()
       return t > agora.getTime() && t <= agora.getTime() + JANELA_AVALIACOES * 86_400_000
     })
@@ -336,6 +380,7 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
   const ranking = diasMaisProdutivos(porDia, ultimos84)
 
   return {
+    mediaAprovacao: meta,
     situacao: {
       frase: `Você está acima da média em ${acima} de ${materias.length} ${materias.length === 1 ? 'matéria' : 'matérias'}`,
       mediaGeral: mediaGeral === null ? null : arred1(mediaGeral),

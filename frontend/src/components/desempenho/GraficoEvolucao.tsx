@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { LineChart as IconeGrafico } from 'lucide-react'
 import { FONTE_INFO, useCoresDesempenho, type Fonte } from '../../lib/fontes'
-import { MEDIA_APROVACAO, type PontoEvolucao } from '../../utils/desempenho'
+import type { PontoEvolucao } from '../../utils/desempenho'
 import { useReduzirMovimento } from '../../lib/motion'
 import { GlassPanel } from '../ui/GlassPanel'
 import { TooltipEvolucao } from './TooltipEvolucao'
@@ -10,10 +10,12 @@ import { TooltipEvolucao } from './TooltipEvolucao'
 interface Props {
   serie: PontoEvolucao[]
   subtitulo: string
+  /** Média de aprovação do perfil (linha tracejada). */
+  media: number
 }
 
 /** Destaque da tela: Glaux (área azul clara) e Professor (pontos amarelos ligados), em 0–10. */
-export function GraficoEvolucao({ serie, subtitulo }: Props) {
+export function GraficoEvolucao({ serie, subtitulo, media }: Props) {
   const cores = useCoresDesempenho()
   const reduzir = useReduzirMovimento()
   const [visivel, setVisivel] = useState({ glaux: true, professor: true })
@@ -84,7 +86,7 @@ export function GraficoEvolucao({ serie, subtitulo }: Props) {
               />
               <YAxis domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tick={{ fill: cores.eixo, fontSize: 12 }} tickLine={false} axisLine={false} />
               <ReferenceLine
-                y={MEDIA_APROVACAO}
+                y={media}
                 stroke={cores.aprovacao}
                 strokeDasharray="6 4"
                 label={{ value: 'Média para aprovação', position: 'insideBottomRight', fill: cores.eixo, fontSize: 11 }}

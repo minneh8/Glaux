@@ -66,7 +66,7 @@ export function DesempenhoPage() {
               ) : (
                 <div className="flex flex-col gap-6">
                   <CardsResumo resumo={data.resumo} />
-                  <GraficoEvolucao serie={data.serieEvolucao} subtitulo={data.subtitulo} />
+                  <GraficoEvolucao serie={data.serieEvolucao} subtitulo={data.subtitulo} media={data.mediaAprovacao} />
                   <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                     <div className="min-w-0 lg:col-span-7">
                       <RankingMaterias linhas={data.rankingMaterias} />
