@@ -287,6 +287,36 @@ de uma regra: tem crédito > 0 **e** algum critério "errado". Nos dados atuais
 isso pegaria 2 das 5 (`modem_codec_4`, `falhas_desempenho_3`). Exige rótulos
 novos por critério e uma rodada do juiz para medir.
 
+### 20b × 120b no dev, mesmo prompt (07/12)
+
+Os dois juízes no conjunto de desenvolvimento (32), com o mesmo prompt (o de
+antes do veredito "errado"), via `scripts/comparar_juizes.py`
+(`avaliacao/comparacao_juizes_dev.md`):
+
+| | 20b | 120b |
+|---|---|---|
+| Acertos contra o holístico | 27/32 (84%) | 28/32 (88%) |
+| Kappa ponderado quadrático | 0,95 | 0,96 |
+| Incorretas aprovadas | 0 | 0 |
+| Erros para cima / para baixo | 1 / 4 | 1 / 3 |
+| Critérios mais brandos / mais rígidos | 0 / 11 | 1 / 9 |
+| Erros sinalizados com baixa confiança | 4/5 | 2/4 |
+| Chamadas / esperas por 429 | 106 / 44 | 102 / 40 |
+
+- **Empate na prática.** Os juízes discordam em uma resposta só
+  (`classes_ipv4_2`, o 120b acerta); teste do sinal p = 1,00.
+- **O 20b é um pouco mais rígido** (11 critérios abaixo do humano, contra 9),
+  mas bem menos do que no conjunto de desempate (7 de 8 erros para baixo, com o
+  prompt mais antigo). A rigidez de antes vinha em parte do prompt.
+- **A baixa confiança pegou mais erros do 20b** (4 de 5): os erros dele caem em
+  respostas que as rodadas divergem.
+- "Critérios iguais ao humano" ficou em 77-78% nos dois porque os rótulos já
+  têm "errado" e os juízes rodaram sem esse veredito: ausente × errado conta
+  como diferente. A comparação entre os dois não é afetada.
+- **Decisão:** o juiz padrão continua o 120b (1 acerto a mais, sem
+  significância), mas o 20b é uma alternativa válida quando a cota do 120b
+  acabar. Reavaliar com as respostas reais.
+
 ### Veredito "errado" (07/12)
 
 O juiz passou a ter quatro vereditos: **atendido**, **parcial**, **ausente** (a
