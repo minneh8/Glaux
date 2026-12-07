@@ -300,7 +300,10 @@ def test_rodada_invertida_mantem_os_numeros():
 
 def test_exemplo_do_prompt_e_json_valido_e_ensina_a_dar_atendido():
     resposta = json.loads(PROMPT_SISTEMA_CORRETOR.split("Resposta:\n", 1)[1])
-    assert [c["veredito"] for c in resposta["criterios"]] == ["atendido", "atendido", "ausente"]
+    assert [c["veredito"] for c in resposta["criterios"]] == ["atendido", "atendido", "errado"]
+    # a evidência do "errado" está mesmo na resposta do exemplo
+    aluno = PROMPT_SISTEMA_CORRETOR.split("<resposta_aluno>", 1)[1].split("</resposta_aluno>")[0]
+    assert resposta["criterios"][2]["evidencia"] in aluno
 
 
 # --- validar_saida -----------------------------------------------------------------------
@@ -661,3 +664,51 @@ def test_lista_de_termos_marca_baixa_confianca():
     resultado = corrigir_dissertativa(dissertativa(), resposta, chamar_llm=llm)
     assert MOTIVO_LISTA_DE_TERMOS in resultado.motivos
     assert resultado.baixa_confianca
+
+
+# --- veredito "errado" -------------------------------------------------------------------
+
+
+def test_errado_em_ideia_importante_limita_a_parcialmente_incorreta():
+    # nota 0,67 levaria a "parcialmente correta"
+    a = avaliacoes([2, 2, 1, 1], ["atendido", "errado", "atendido", "atendido"])
+    assert calcular_nota(a) == 0.67
+    assert classificar_avaliacoes(a) == "parcialmente_incorreta"
+
+
+def test_errado_em_detalhe_nao_rebaixa():
+    a = avaliacoes([2, 2, 1], ["atendido", "atendido", "errado"])
+    assert classificar_avaliacoes(a) == classificar(calcular_nota(a)) == "correta"
+
+
+def test_errado_sem_credito_acima_de_detalhe_continua_incorreta():
+    a = avaliacoes([3, 2, 1], ["errado", "ausente", "atendido"])
+    assert classificar_avaliacoes(a) == "incorreta"  # porta do só detalhe
+
+
+def test_errado_nao_sobe_classe_baixa():
+    a = avaliacoes([3, 2, 1, 1, 1, 1], ["ausente", "errado", "parcial", "ausente", "ausente", "ausente"])
+    assert classificar_avaliacoes(a) == "incorreta"
+
+
+def test_rodadas_ausente_e_errado_ficam_com_errado_e_divergentes():
+    r1 = avaliacoes([2, 1], ["ausente", "atendido"])
+    r2 = avaliacoes([2, 1], ["errado", "atendido"])
+    combinadas = correcao.combinar_rodadas([r1, r2])
+    assert combinadas[0].veredito == "errado" and combinadas[0].divergente
+    assert not combinadas[1].divergente
+
+
+def test_errado_exige_evidencia_da_resposta():
+    sem_prova = saida(item(1, "errado", "frase que não existe"), item(2, "ausente"), item(3, "ausente"))
+    a = validar_saida(sem_prova, dissertativa(), RESPOSTA_ALUNO)
+    assert a[0].veredito == "ausente" and a[0].evidencia_invalida
+    com_prova = saida(item(1, "errado", "reenvia segmentos perdidos"), item(2, "ausente"),
+                      item(3, "ausente"))
+    assert validar_saida(com_prova, dissertativa(), RESPOSTA_ALUNO)[0].veredito == "errado"
+
+
+def test_feedback_diz_o_que_esta_errado():
+    a = avaliacoes([2, 1], ["errado", "ausente"])
+    texto = montar_feedback("incorreta", a, "aula.pdf, p. 1", False)
+    assert "Está errado: c1." in texto and "Faltou: c2." in texto

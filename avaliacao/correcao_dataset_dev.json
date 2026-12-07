@@ -98,10 +98,10 @@
             "criterios": [
               "atendido",
               "atendido",
-              "ausente",
+              "errado",
               "ausente"
             ],
-            "classificacao": "parcialmente_correta",
+            "classificacao": "parcialmente_incorreta",
             "holistico": "parcialmente_incorreta",
             "justificativa_holistico": "Acerta que falhas gera alarmes; desempenho fica errado ('também trata de problemas')."
           }
@@ -112,10 +112,10 @@
           "texto": "A gerência de falhas mede o tráfego e a utilização dos links para planejar a capacidade, enquanto a de desempenho detecta, isola e corrige os equipamentos com defeito.",
           "rotulo": {
             "criterios": [
-              "ausente",
-              "ausente",
-              "ausente",
-              "ausente"
+              "errado",
+              "errado",
+              "errado",
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -212,10 +212,10 @@
           "texto": "O TCP/IP tem 7 camadas e é o modelo da ISO, o OSI é o modelo da IEEE com 4 camadas, e os dois são usados igualmente na Internet.",
           "rotulo": {
             "criterios": [
+              "errado",
               "ausente",
-              "ausente",
-              "ausente",
-              "ausente"
+              "errado",
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -419,7 +419,7 @@
           "texto": "Não repúdio é garantir que a mensagem não seja recusada pelo servidor de destino, ou seja, que ela sempre seja entregue.",
           "rotulo": {
             "criterios": [
-              "ausente",
+              "errado",
               "ausente",
               "ausente"
             ],
@@ -649,9 +649,9 @@
           "texto": "Use UDP quando precisar que os dados cheguem certinhos, porque ele confirma cada pacote, e TCP para streaming de vídeo, porque é mais rápido por não ter conexão.",
           "rotulo": {
             "criterios": [
-              "ausente",
-              "ausente",
-              "ausente",
+              "errado",
+              "errado",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",
@@ -765,10 +765,10 @@
           "texto": "As classes A, B e C eram usadas para separar os tipos de serviço (A para servidores, B para roteadores, C para clientes) e foram trocadas porque o IPv6 exige isso.",
           "rotulo": {
             "criterios": [
+              "errado",
               "ausente",
               "ausente",
-              "ausente",
-              "ausente"
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -858,8 +858,8 @@
           "texto": "As áreas funcionais são as camadas do modelo OSI: física, enlace, rede, transporte, sessão, apresentação e aplicação, cada uma com uma função na gerência.",
           "rotulo": {
             "criterios": [
-              "ausente",
-              "ausente",
+              "errado",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",

@@ -59,6 +59,10 @@ def test_porta_igual_a_da_producao(cal):
         ([3, 2, 1], ["ausente", "ausente", "atendido"]),
         ([2, 1, 1], ["ausente", "atendido", "parcial"]),
         ([1, 1], ["ausente", "atendido"]),
+        ([2, 2, 1], ["atendido", "errado", "atendido"]),
+        ([3, 2, 1], ["errado", "atendido", "atendido"]),
+        ([2, 1, 1], ["atendido", "atendido", "errado"]),
+        ([3, 2, 1], ["errado", "errado", "atendido"]),
     ]:
         av = [
             AvaliacaoCriterio(numero=i, descricao="c", peso=p, veredito=v, evidencia="")

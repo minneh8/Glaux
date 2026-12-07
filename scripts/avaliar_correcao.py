@@ -268,7 +268,7 @@ def relatorio(modelo: str, rodadas: int, resultado: dict, dataset: Path = DATASE
         "| id | categoria | humano | juiz | nota | critérios (humano → juiz) | baixa confiança |",
         "|---|---|---|---|---|---|---|",
     ]
-    sigla = {"atendido": "A", "parcial": "P", "ausente": "X"}
+    sigla = {"atendido": "A", "parcial": "P", "ausente": "X", "errado": "E"}
     for x in linhas:
         criterios = "".join(sigla[v] for v in x["crit_humano"])
         criterios += " → " + ("".join(sigla[v] for v in x["crit_juiz"]) or "—")
@@ -279,7 +279,7 @@ def relatorio(modelo: str, rodadas: int, resultado: dict, dataset: Path = DATASE
             f"| {x['id']} | {x['categoria']} | {x['humano']} | {x['juiz']}{marca} | {nota} "
             f"| {criterios} | {baixa} |"
         )
-    saida += ["", "Critérios: A atendido, P parcial, X ausente.", ""]
+    saida += ["", "Critérios: A atendido, P parcial, X ausente, E errado.", ""]
     return "\n".join(saida)
 
 

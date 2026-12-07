@@ -132,7 +132,8 @@ class ResultadoGeracao(BaseModel):
 
 # --- Correção (ver correcao.py) ---
 
-Veredito = Literal["atendido", "parcial", "ausente"]
+# "errado": a resposta afirma algo falso sobre a ideia; "ausente": não traz a ideia.
+Veredito = Literal["atendido", "parcial", "ausente", "errado"]
 # Múltipla escolha só usa "correta" e "incorreta".
 Classificacao = Literal["correta", "parcialmente_correta", "parcialmente_incorreta", "incorreta"]
 

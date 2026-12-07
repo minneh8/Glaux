@@ -4,9 +4,9 @@ Vereditos: humanos. Alvo: `rotulo.holistico`. 115 respostas.
 
 | conjunto | respostas | 0,15 / 0,30 / 0,80 | 0,20 / 0,40 / 0,80 | 0,20 / 0,35 / 0,80 |
 |---|---|---|---|---|
-| todos | 115 | 96 (kq 0.94) | 101 (kq 0.96) | 97 (kq 0.95) |
-| correcao_dataset | 40 | 37 (kq 0.98) | 38 (kq 0.99) | 38 (kq 0.99) |
-| correcao_dataset_dev | 32 | 28 (kq 0.96) | 28 (kq 0.96) | 28 (kq 0.96) |
+| todos | 115 | 98 (kq 0.95) | 103 (kq 0.96) | 99 (kq 0.95) |
+| correcao_dataset | 40 | 38 (kq 0.99) | 39 (kq 0.99) | 39 (kq 0.99) |
+| correcao_dataset_dev | 32 | 29 (kq 0.97) | 29 (kq 0.97) | 29 (kq 0.97) |
 | correcao_dataset_limiares | 43 | 31 (kq 0.87) | 35 (kq 0.91) | 31 (kq 0.87) |
 
 ## Respostas em que os trios discordam (9)

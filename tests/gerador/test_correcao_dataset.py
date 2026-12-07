@@ -168,3 +168,19 @@ def test_listas_de_termos_sao_sinalizadas_com_poucos_falsos_positivos():
         if r["categoria"] != "palavras_soltas" and parece_lista_de_termos(r["texto"])
     ]
     assert len(falsos) <= 0.05 * len(RESPOSTAS), falsos
+
+
+def test_respostas_plausiveis_e_erradas_tem_criterio_errado():
+    # "plausível, mas errada" afirma algo falso: algum critério tem de ser "errado"
+    sem = [
+        r["id"]
+        for _, _, r in RESPOSTAS
+        if r["categoria"] == "plausivel_errada" and "errado" not in r["rotulo"]["criterios"]
+    ]
+    assert sem == []
+
+
+def test_errado_so_em_resposta_com_texto():
+    for _, _, r in RESPOSTAS:
+        if r["categoria"] in ("em_branco", "nao_sei", "correta"):
+            assert "errado" not in r["rotulo"]["criterios"], r["id"]

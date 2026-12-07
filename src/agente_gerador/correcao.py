@@ -57,7 +57,10 @@ ESFORCO_JUIZ = "medium"
 RODADAS = 2
 TENTATIVAS = 2  # por rodada: a primeira chamada e uma nova tentativa
 
-CREDITO: dict[str, float] = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0}
+CREDITO: dict[str, float] = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0, "errado": 0.0}
+# Ordem para combinar rodadas e desempatar: "errado" fica abaixo de "ausente" (mesmo
+# crédito, mas pode rebaixar a classe).
+ORDEM_VEREDITO: dict[str, int] = {"errado": 0, "ausente": 1, "parcial": 2, "atendido": 3}
 # Limiares da classificação, calibrados por scripts/calibrar_limiares.py contra
 # rótulos holísticos (dados lendo a resposta inteira, sem olhar a nota) do conjunto
 # de desenvolvimento. Com pesos 3/2/1, faltar só o detalhe (peso 1) ainda dá
@@ -215,13 +218,19 @@ def classificar(nota: float) -> str:
 
 
 def so_detalhe(avaliacoes: Sequence[AvaliacaoCriterio]) -> bool:
-    """True se todo critério acima de peso 1 (ideia central ou importante) ficou ausente.
+    """True se nenhum critério acima de peso 1 (ideia central ou importante) teve crédito.
 
-    Com pesos todos iguais não há detalhe para separar, e a função devolve False.
+    Sem crédito = "ausente" ou "errado". Com pesos todos iguais não há detalhe para
+    separar, e a função devolve False.
     """
     if max(a.peso for a in avaliacoes) == 1:
         return False
-    return all(a.veredito == "ausente" for a in avaliacoes if a.peso > 1)
+    return all(CREDITO[a.veredito] == 0 for a in avaliacoes if a.peso > 1)
+
+
+def errado_em_ideia_importante(avaliacoes: Sequence[AvaliacaoCriterio]) -> bool:
+    """True se algum critério de peso 2 ou mais foi julgado "errado"."""
+    return any(a.veredito == "errado" and a.peso >= 2 for a in avaliacoes)
 
 
 def classificar_avaliacoes(avaliacoes: Sequence[AvaliacaoCriterio]) -> str:
@@ -232,10 +241,21 @@ def classificar_avaliacoes(avaliacoes: Sequence[AvaliacaoCriterio]) -> str:
     peso 2 continua pelos limiares. Sem a porta, um detalhe certo numa resposta errada
     levava a "parcialmente incorreta" e, às vezes, a "parcialmente correta".
     A nota continua a mesma; só a classe muda.
+
+    Regra do "errado" (decidida em 07/12): com crédito em alguma ideia acima de
+    detalhe e algum critério de peso 2 ou mais "errado", a classe é no máximo
+    "parcialmente_incorreta": a resposta mistura acerto com afirmação falsa numa
+    ideia importante. Erro em detalhe (peso 1) não rebaixa; só aparece no feedback.
     """
     if so_detalhe(avaliacoes):
         return "incorreta"
-    return classificar(calcular_nota(avaliacoes))
+    classe = classificar(calcular_nota(avaliacoes))
+    if errado_em_ideia_importante(avaliacoes) and classe in (
+        "correta",
+        "parcialmente_correta",
+    ):
+        return "parcialmente_incorreta"
+    return classe
 
 
 def motivos_da_nota(avaliacoes: Sequence[AvaliacaoCriterio], nota: float) -> list[str]:
@@ -340,7 +360,7 @@ def combinar_rodadas(rodadas: Sequence[list[AvaliacaoCriterio]]) -> list[Avaliac
     """Junta as rodadas critério a critério: vale o menor crédito; diferença marca divergente."""
     combinadas = []
     for versoes in zip(*rodadas, strict=True):
-        menor = min(versoes, key=lambda a: CREDITO[a.veredito])
+        menor = min(versoes, key=lambda a: ORDEM_VEREDITO[a.veredito])
         divergente = len({a.veredito for a in versoes}) > 1
         invalida = any(a.evidencia_invalida for a in versoes)
         combinadas.append(
@@ -359,13 +379,16 @@ def montar_feedback(
         "parcialmente_incorreta": ["Resposta parcialmente incorreta."],
         "incorreta": ["Resposta incorreta."],
     }[classificacao]
+    errado = [a.descricao for a in avaliacoes if a.veredito == "errado"]
     faltou = [a.descricao for a in avaliacoes if a.veredito == "ausente"]
     incompleto = [a.descricao for a in avaliacoes if a.veredito == "parcial"]
+    if errado:
+        linhas.append("Está errado: " + "; ".join(errado) + ".")
     if faltou:
         linhas.append("Faltou: " + "; ".join(faltou) + ".")
     if incompleto:
         linhas.append("Ficou incompleto: " + "; ".join(incompleto) + ".")
-    if faltou or incompleto:
+    if errado or faltou or incompleto:
         linhas.append(f"Revise: {revisar}.")
     if baixa:
         linhas.append(AVISO_BAIXA_CONFIANCA)

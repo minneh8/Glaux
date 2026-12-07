@@ -46,7 +46,7 @@ TESTE = RAIZ / "avaliacao" / "correcao_dataset.json"
 
 # Da pior para a melhor: a posição é a distância usada no kappa ponderado.
 CLASSES = ("incorreta", "parcialmente_incorreta", "parcialmente_correta", "correta")
-CREDITO = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0}
+CREDITO = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0, "errado": 0.0}
 TETO_CORRETA = 0.90
 # A produção usa a porta (correcao.classificar_avaliacoes).
 PORTA = True
@@ -78,10 +78,13 @@ def classe(caso: dict, limiares: tuple[float, float, float], esquema: str, porta
     """limiares: (parcialmente_incorreta, parcialmente_correta, correta), crescentes."""
     n = nota(caso["pesos"], caso["vereditos"], esquema)
     posicao = sum(n >= limiar for limiar in limiares)
-    # mesma porta de correcao.classificar_avaliacoes: só detalhe (peso 1) certo -> incorreta
-    pares = zip(caso["pesos"], caso["vereditos"], strict=True)
-    if porta and max(caso["pesos"]) > 1 and all(v == "ausente" for p, v in pares if p > 1):
+    # mesmas regras de correcao.classificar_avaliacoes:
+    # só detalhe (peso 1) com crédito -> incorreta; "errado" em peso >= 2 -> no máximo PI
+    pares = list(zip(caso["pesos"], caso["vereditos"], strict=True))
+    if porta and max(caso["pesos"]) > 1 and all(CREDITO[v] == 0 for p, v in pares if p > 1):
         posicao = 0
+    elif porta and any(v == "errado" and p >= 2 for p, v in pares):
+        posicao = min(posicao, 1)
     return CLASSES[posicao]
 
 

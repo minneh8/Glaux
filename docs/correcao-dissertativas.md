@@ -287,6 +287,34 @@ de uma regra: tem crédito > 0 **e** algum critério "errado". Nos dados atuais
 isso pegaria 2 das 5 (`modem_codec_4`, `falhas_desempenho_3`). Exige rótulos
 novos por critério e uma rodada do juiz para medir.
 
+### Veredito "errado" (07/12)
+
+O juiz passou a ter quatro vereditos: **atendido**, **parcial**, **ausente** (a
+resposta não traz a ideia) e **errado** (a resposta afirma algo falso sobre a
+ideia, inclusive troca de conceitos). "Errado" vale 0 de crédito, como
+"ausente", e exige evidência: a afirmação falsa, copiada da resposta.
+
+Regra de classe (decisão do usuário), em `classificar_avaliacoes`:
+
+1. porta do "só detalhe": nenhum crédito acima de peso 1 → **incorreta**;
+2. há crédito e algum critério de **peso 2 ou 3** está "errado" → no máximo
+   **parcialmente incorreta**;
+3. senão, os limiares.
+
+Erro num detalhe (peso 1) não rebaixa a classe; aparece no feedback ("Está
+errado: ..."). Entre duas rodadas, "errado" ganha de "ausente" e a divergência
+marca baixa confiança.
+
+Rótulos: 51 critérios de 25 respostas passaram de "ausente" para "errado" (todas
+as respostas "plausível, mas errada" e as parciais com afirmação falsa). Classe
+derivada mudou em 3: `falhas_desempenho_3` e `modem_codec_4` (as duas que a seção
+acima previa) e `assinatura_assimetrica_5`, cujo holístico também mudou de
+parcialmente correta para parcialmente incorreta pela definição nova ("acerta a
+ideia central, mas afirma algo falso numa ideia importante"). Com os vereditos
+humanos, a regra acerta 29/32 no dev e 38/40 no teste (antes 28 e 37). **Parte
+disso é circular**: a regra e os rótulos são meus. A medida que vale é o juiz
+rodado com o prompt novo e a rotulagem por outra pessoa.
+
 ## Desempate entre limiares (03/12)
 
 Candidatos: **0,15 / 0,30 / 0,80** (em uso), **0,20 / 0,40 / 0,80** e

@@ -52,7 +52,8 @@ DEFINICOES = {
     "correta": "Responde o que foi pedido; pode faltar um detalhe secundário.",
     "parcialmente_correta": "A ideia central está certa, mas falta uma parte importante.",
     "parcialmente_incorreta": (
-        "Acerta uma ideia importante, mas a ideia central falta ou está errada."
+        "Acerta uma ideia importante, mas a ideia central falta ou está errada, "
+        "ou afirma algo falso numa ideia importante."
     ),
     "incorreta": (
         "Nada do que foi pedido está certo (em branco, fora do tema, conceitos trocados), "

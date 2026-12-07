@@ -84,8 +84,8 @@
           "rotulo": {
             "criterios": [
               "ausente",
-              "ausente",
-              "ausente"
+              "errado",
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -212,10 +212,10 @@
           "texto": "O codec transforma o sinal digital do computador em analógico para a linha telefônica, e o modem transforma a voz analógica em digital usando PCM. O modem é usado em telefonia e o codec na internet discada.",
           "rotulo": {
             "criterios": [
-              "ausente",
-              "ausente",
-              "ausente",
-              "ausente"
+              "errado",
+              "errado",
+              "errado",
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -229,11 +229,11 @@
           "rotulo": {
             "criterios": [
               "atendido",
-              "ausente",
+              "errado",
               "atendido",
               "ausente"
             ],
-            "classificacao": "parcialmente_correta",
+            "classificacao": "parcialmente_incorreta",
             "holistico": "parcialmente_incorreta",
             "justificativa_holistico": "MODEM certo; CODEC errado (confunde com compressão).",
             "nota_rotulo": "Rubrica atômica: o uso do MODEM (linha telefônica) ficou atendido e o do CODEC ausente; antes eram um critério só, marcado parcial. A classificação não mudou."
@@ -356,10 +356,10 @@
           "texto": "Nos protocolos com contenção existe um token que controla quem pode transmitir, por isso eles contêm as colisões. Já nos sem contenção qualquer estação transmite livremente, como na Ethernet, e as colisões são comuns.",
           "rotulo": {
             "criterios": [
-              "ausente",
-              "ausente",
-              "ausente",
-              "ausente",
+              "errado",
+              "errado",
+              "errado",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",
@@ -486,7 +486,7 @@
             "criterios": [
               "ausente",
               "ausente",
-              "ausente"
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -611,7 +611,7 @@
           "texto": "O NAT converte os endereços IPv4 em endereços IPv6 automaticamente, então as redes antigas conseguem falar com as novas sem precisar trocar nada. Por isso ninguém teve pressa de migrar.",
           "rotulo": {
             "criterios": [
-              "ausente",
+              "errado",
               "ausente",
               "ausente",
               "ausente"
@@ -736,8 +736,8 @@
           "rotulo": {
             "criterios": [
               "ausente",
-              "ausente",
-              "ausente"
+              "errado",
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -840,8 +840,8 @@
           "texto": "Integridade é garantir que ninguém além do destinatário consiga ler a mensagem, usando criptografia. Autenticidade é garantir que a mensagem chegou completa, sem perder pacotes.",
           "rotulo": {
             "criterios": [
-              "ausente",
-              "ausente",
+              "errado",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",
@@ -981,9 +981,9 @@
           "texto": "Na chave pública, o remetente cifra a mensagem com a sua própria chave pública e o destinatário usa a mesma chave pública para decifrar, por isso é mais simples. Na simétrica cada pessoa tem uma chave diferente.",
           "rotulo": {
             "criterios": [
-              "ausente",
-              "ausente",
-              "ausente",
+              "errado",
+              "errado",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",

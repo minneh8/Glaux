@@ -139,7 +139,7 @@
           "texto": "CIDR é o protocolo que distribui endereços IP automaticamente para os computadores quando eles entram na rede.",
           "rotulo": {
             "criterios": [
-              "ausente",
+              "errado",
               "ausente",
               "ausente",
               "ausente"
@@ -277,7 +277,7 @@
               "ausente",
               "ausente",
               "atendido",
-              "ausente",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",
@@ -295,7 +295,7 @@
               "parcial",
               "ausente",
               "atendido",
-              "ausente"
+              "errado"
             ],
             "classificacao": "parcialmente_correta",
             "holistico": "parcialmente_incorreta",
@@ -308,11 +308,11 @@
           "texto": "O DNS distribui endereços IP automaticamente e o NAT é o firewall que bloqueia ataques vindos de fora. No IPv6 os dois são obrigatórios.",
           "rotulo": {
             "criterios": [
+              "errado",
+              "errado",
               "ausente",
               "ausente",
-              "ausente",
-              "ausente",
-              "ausente"
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -481,10 +481,10 @@
           "rotulo": {
             "criterios": [
               "ausente",
+              "errado",
+              "errado",
               "ausente",
-              "ausente",
-              "ausente",
-              "ausente"
+              "errado"
             ],
             "classificacao": "incorreta",
             "holistico": "incorreta",
@@ -623,13 +623,13 @@
           "rotulo": {
             "criterios": [
               "atendido",
-              "ausente",
+              "errado",
               "ausente",
               "ausente"
             ],
-            "classificacao": "parcialmente_correta",
-            "holistico": "parcialmente_correta",
-            "justificativa_holistico": "O porquê certo; o mecanismo está errado."
+            "classificacao": "parcialmente_incorreta",
+            "holistico": "parcialmente_incorreta",
+            "justificativa_holistico": "Definição de 07/12: acerta a ideia central (prova a autoria), mas afirma algo falso numa ideia importante (assina com a chave pública do destinatário). Rótulo anterior: parcialmente_correta. O porquê certo; o mecanismo está errado."
           }
         },
         {
@@ -638,7 +638,7 @@
           "texto": "Usa-se assinatura digital para deixar a mensagem secreta, para que ninguém além do destinatário consiga ler.",
           "rotulo": {
             "criterios": [
-              "ausente",
+              "errado",
               "ausente",
               "ausente",
               "ausente"
@@ -776,8 +776,8 @@
           "rotulo": {
             "criterios": [
               "parcial",
-              "ausente",
-              "ausente",
+              "errado",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",
@@ -964,9 +964,9 @@
           "texto": "O transmissor cifra com a chave pública do receptor e o receptor decifra com a sua chave privada.",
           "rotulo": {
             "criterios": [
+              "errado",
               "ausente",
-              "ausente",
-              "ausente",
+              "errado",
               "ausente"
             ],
             "classificacao": "incorreta",
