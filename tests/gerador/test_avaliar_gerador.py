@@ -59,8 +59,12 @@ def rodar(argumentos, llm):
 def test_mede_status_chamadas_falhas_e_letras(capsys, caplog, tmp_path):
     # Como no uso real: o logging da raiz em ERROR não pode esconder os avisos das falhas.
     caplog.set_level(logging.ERROR)
-    so_uma = resposta(questao_multipla(1, TRECHOS[0], correta="B"))  # pedido era 2
-    llm = LLMFalso(duas_questoes(), so_uma, duas_questoes(), SEM_MATERIAL)
+    sobrou = resposta(  # 3 questões, o pedido era 2
+        questao_multipla(1, TRECHOS[0], correta="B"),
+        questao_dissertativa(2, TRECHOS[1]),
+        questao_multipla(3, TRECHOS[0], correta="B"),
+    )
+    llm = LLMFalso(duas_questoes(), sobrou, duas_questoes(), SEM_MATERIAL)
     saida = tmp_path / "avaliacao" / "resultado.md"
     argumentos = [
         "--curso", "42", "--quantidade", "2", "--pausa", "5",

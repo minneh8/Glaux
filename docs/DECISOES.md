@@ -58,3 +58,28 @@
 - **Limitação conhecida:** perguntas de paráfrase, que não usam os termos do
   material (HitRate@5 de 0,714 em A, contra 1,000 nas diretas, na avaliação
   com aula00 a aula04).
+
+## Gerador de questões: tema opcional e geração parcial (07/12)
+
+- **Tema vazio = todo o material.** Sem tema, o gerador não busca por
+  similaridade: `amostrar_para_gerador` (`src/rag/busca.py`) pega até k
+  trechos de slides, listas e livros em rodízio entre os arquivos, com
+  páginas espalhadas (meio, quartos, oitavos...), para não ficar preso ao
+  começo do primeiro PDF. O LLM recebe o tema "conteúdo geral da disciplina".
+- **Sugestões = arquivos do curso, sem LLM** (escolha do usuário: grátis e
+  instantâneo). Um nome de arquivo usado como texto de busca recupera mal, então
+  a sugestão escolhida **restringe a amostra àquele arquivo**. O filtro usa
+  `nome_local` do catálogo, que é o nome gravado no RAG (pode ter o sufixo
+  `_<file_id>`); o rótulo mostra o nome do Canvas.
+- **Geração parcial.** A regra 4 do prompt deixou de ser "tudo ou nada": se o
+  material sustenta menos que o pedido, o LLM cria só as que ele sustenta, e a
+  interface avisa "só sustenta X de N questões: não há material para mais Y".
+  `sem_material` fica para quando não sai nenhuma. Mais que o pedido continua
+  sendo saída inválida.
+- **k** passou de `max(10, quantidade)` para `max(10, 2 x quantidade)`, até 20:
+  10 questões com 10 trechos deduplicados por página era o que mais levava à
+  recusa. Não medido com o Groq ainda: a quantidade de tokens do prompt cresce
+  com k.
+- **Risco:** sem o "tudo ou nada", o LLM pode entregar menos que o pedido
+  mesmo quando o material sustentaria todas. O aviso deixa isso visível; medir
+  com `scripts/avaliar_gerador.py`.

@@ -11,19 +11,22 @@ from src.state import GlauxState
 
 from .service import TETO_QUESTOES, gerar_questoes
 
-MENSAGEM_SEM_ALVO = "Não consegui gerar questões: faltou escolher o tema ou a disciplina."
+MENSAGEM_SEM_ALVO = "Não consegui gerar questões: faltou escolher a disciplina."
 MENSAGEM_QUANTIDADE_INVALIDA = (
     f"Não consegui gerar questões: a quantidade deve ser um número de 1 a {TETO_QUESTOES}."
 )
 
 
 def gerador_questoes_node(state: GlauxState) -> dict[str, Any]:
-    """Gera state.quantidade_questoes questões sobre state.tema no curso state.curso_alvo.
+    """Gera até state.quantidade_questoes questões no curso state.curso_alvo.
+
+    Sobre state.tema; ou sobre os arquivos de state.arquivos_questoes; ou, sem
+    nenhum dos dois, sobre todo o material do curso.
 
     Sem quantidade_questoes (o aluno não pediu --questoes), devolve {}: o estado
     não muda e nem o RAG nem o LLM são chamados. Com a quantidade, grava
     generated_questions (lista de dicts), generation_status e generation_message.
-    Sem tema, sem curso ou com quantidade fora de 1 a TETO_QUESTOES, grava
+    Sem curso ou com quantidade fora de 1 a TETO_QUESTOES, grava
     "erro" e não chama nada. A CLI já barra a quantidade; esta conferência
     protege quem chama o nó por fora dela, sem derrubar a esteira.
     """
@@ -31,7 +34,7 @@ def gerador_questoes_node(state: GlauxState) -> dict[str, Any]:
         return {}
 
     tema = (state.tema or "").strip()
-    if not tema or state.curso_alvo is None:
+    if state.curso_alvo is None:
         return {
             "generated_questions": [],
             "generation_status": "erro",
@@ -46,7 +49,9 @@ def gerador_questoes_node(state: GlauxState) -> dict[str, Any]:
             "generation_message": MENSAGEM_QUANTIDADE_INVALIDA,
         }
 
-    resultado = gerar_questoes(tema, state.curso_alvo, quantidade)
+    resultado = gerar_questoes(
+        tema, state.curso_alvo, quantidade, arquivos=state.arquivos_questoes
+    )
     return {
         "generated_questions": [questao.model_dump() for questao in resultado.questoes],
         "generation_status": resultado.status,

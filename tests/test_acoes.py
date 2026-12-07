@@ -218,3 +218,24 @@ def test_erro_generico_sem_stack_trace(tmp_path):
         "SINCRONIZAR_CANVAS", 1, raw_dir=str(tmp_path), agentes=agentes)
     assert "algo inesperado" in res["erro"]
     assert res["erro"].startswith("Não foi possível concluir a ação")
+
+
+def test_sugerir_temas_usa_o_nome_no_disco(tmp_path):
+    import json
+
+    from src.interface import acoes as modulo
+
+    pasta = tmp_path / "42"
+    pasta.mkdir()
+    catalogo = {
+        "1": {"nome": "Aula 03 - Camada física.pdf", "nome_local": "Aula 03 - Camada física_1.pdf",
+              "categoria": "slides"},
+        "2": {"nome": "lista_01.pdf", "categoria": "listas"},
+        "3": {"nome": "roteiro.pdf", "nome_local": "roteiro.pdf", "categoria": "trabalho"},
+    }
+    (pasta / "_arquivos.json").write_text(json.dumps(catalogo), encoding="utf-8")
+    assert modulo.sugerir_temas(42, raw_dir=str(tmp_path)) == [
+        {"rotulo": "Aula 03 - Camada física", "arquivo": "Aula 03 - Camada física_1.pdf"},
+        {"rotulo": "lista 01", "arquivo": "lista_01.pdf"},
+    ]
+    assert modulo.sugerir_temas(99, raw_dir=str(tmp_path)) == []

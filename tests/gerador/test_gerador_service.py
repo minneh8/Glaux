@@ -202,7 +202,7 @@ def test_tipo_nao_pedido_gera_erro(buscar):
         RespostaLLM(conteudo="[]", finish_reason="stop"),
         RespostaLLM(conteudo='{"perguntas": []}', finish_reason="stop"),
         RespostaLLM(conteudo='{"questoes": ["q1", "q2"]}', finish_reason="stop"),
-        resposta(questao_multipla(1)),  # 1 questão, pedido de 2
+        RespostaLLM(conteudo='{"questoes": []}', finish_reason="stop"),  # nenhuma, sem sem_material
         resposta(questao_multipla(1), questao_dissertativa(2), questao_multipla(3)),  # 3
         resposta(questao_multipla(1), questao_dissertativa(2), finish_reason="content_filter"),
         resposta(questao_multipla(1), questao_dissertativa(2), finish_reason=None),
@@ -224,7 +224,7 @@ def test_tipo_nao_pedido_gera_erro(buscar):
         "lista-no-lugar-de-objeto",
         "chave-errada",
         "itens-que-nao-sao-objetos",
-        "faltou-questao",
+        "nenhuma-questao",
         "sobrou-questao",
         "content-filter",
         "sem-finish-reason",
@@ -244,8 +244,8 @@ def test_saidas_invalidas_sao_recusadas(saida):
 
 
 def test_invalida_na_primeira_e_valida_na_segunda(buscar):
-    faltou_uma = resposta(questao_multipla(1))
-    llm = LLMFalso(faltou_uma, resposta(questao_multipla(1), questao_dissertativa(2)))
+    sobrou_uma = resposta(questao_multipla(1), questao_dissertativa(2), questao_multipla(3))
+    llm = LLMFalso(sobrou_uma, resposta(questao_multipla(1), questao_dissertativa(2)))
     resultado = gerar(buscar, llm)
     assert resultado.status == "ok"
     assert len(llm.chamadas) == 2
@@ -406,7 +406,7 @@ def test_selecionar_trechos_tira_o_mesmo_texto_vindo_de_outro_arquivo():
     ]
 
 
-@pytest.mark.parametrize(("quantidade", "k"), [(1, 10), (5, 10), (10, 10)])
+@pytest.mark.parametrize(("quantidade", "k"), [(1, 10), (5, 10), (8, 16), (10, 20)])
 def test_k_do_rag_acompanha_a_quantidade(quantidade, k):
     buscar = BuscarFalso([])  # sem material: aqui só interessa a chamada ao RAG
     gerar(buscar, LLMFalso(), quantidade=quantidade)
@@ -419,8 +419,7 @@ def test_k_do_rag_acompanha_a_quantidade(quantidade, k):
 @pytest.mark.parametrize(
     "mudanca",
     [
-        {"tema": ""},
-        {"tema": "   "},
+        {"tema": 42},
         {"quantidade": 0},
         {"quantidade": 11},
         {"quantidade": 2.5},
@@ -616,3 +615,73 @@ def test_429_duas_vezes_seguidas_falha_depois_de_uma_espera(monkeypatch):
         service.chamar_groq([])
     assert esperas == [2.0]
     assert len(chamadas) == 2
+
+
+# --- Geração parcial, tema vazio e arquivo escolhido -------------------------------------
+
+
+class AmostrarFalso:
+    """Amostra falsa do RAG: anota a chamada e devolve os trechos (até k)."""
+
+    def __init__(self, trechos):
+        self.trechos = [dict(t) for t in trechos]
+        self.chamadas = []
+
+    def __call__(self, course_id, k, arquivos=None):
+        self.chamadas.append({"course_id": course_id, "k": k, "arquivos": arquivos})
+        return [dict(t) for t in self.trechos[:k]]
+
+
+def test_menos_questoes_que_o_pedido_viram_ok_com_aviso(buscar):
+    llm = LLMFalso(resposta(questao_multipla(1)))
+    resultado = gerar(buscar, llm, quantidade=3)
+    assert resultado.status == "ok"
+    assert len(resultado.questoes) == 1
+    assert resultado.mensagem == (
+        'O material sobre "overfitting" só sustenta 1 de 3 questões: '
+        "não há material para mais 2."
+    )
+    assert len(llm.chamadas) == 1  # parcial não é falha: sem nova tentativa
+
+
+def test_quantidade_completa_nao_traz_aviso(buscar):
+    llm = LLMFalso(resposta(questao_multipla(1), questao_dissertativa(2)))
+    assert gerar(buscar, llm).mensagem is None
+
+
+@pytest.mark.parametrize("tema", [None, "", "   "])
+def test_sem_tema_usa_todo_o_material(tema):
+    buscar, amostrar = BuscarFalso(TRECHOS), AmostrarFalso(TRECHOS_BONS)
+    llm = LLMFalso(resposta(questao_multipla(1), questao_dissertativa(2)))
+    resultado = gerar_questoes(tema, 42, 2, AMBOS, buscar=buscar, amostrar=amostrar,
+                               chamar_llm=llm)
+    assert resultado.status == "ok"
+    assert buscar.chamadas == []
+    assert amostrar.chamadas == [{"course_id": 42, "k": 10, "arquivos": None}]
+    assert f"<tema>{service.TEMA_TODO_MATERIAL}</tema>" in llm.chamadas[0][1]["content"]
+
+
+def test_arquivo_escolhido_amostra_so_dele():
+    buscar, amostrar = BuscarFalso(TRECHOS), AmostrarFalso(TRECHOS_BONS)
+    llm = LLMFalso(resposta(questao_multipla(1), questao_dissertativa(2)))
+    gerar_questoes(None, 42, 2, AMBOS, arquivos=["Aula_03_camada_fisica_123.pdf"],
+                   buscar=buscar, amostrar=amostrar, chamar_llm=llm)
+    assert buscar.chamadas == []
+    assert amostrar.chamadas[0]["arquivos"] == ["Aula_03_camada_fisica_123.pdf"]
+    assert "<tema>Aula 03 camada fisica 123</tema>" in llm.chamadas[0][1]["content"]
+
+
+def test_sem_material_no_arquivo_escolhido():
+    resultado = gerar_questoes(None, 42, 2, AMBOS, arquivos=["vazio.pdf"],
+                               buscar=BuscarFalso([]), amostrar=AmostrarFalso([]),
+                               chamar_llm=LLMFalso())
+    assert resultado.status == "sem_material"
+
+
+@pytest.mark.parametrize(
+    ("arquivo", "nome"),
+    [("Aula_03 - Camada_fisica.pdf", "Aula 03 - Camada fisica"), ("lista1.PDF", "lista1"),
+     ("sem extensao", "sem extensao")],
+)
+def test_nome_do_arquivo(arquivo, nome):
+    assert service.nome_do_arquivo(arquivo) == nome

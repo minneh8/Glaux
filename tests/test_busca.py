@@ -90,3 +90,57 @@ def test_k_limita_depois_do_filtro(colecao):
 def test_categorias_invalidas(colecao, categorias):
     with pytest.raises(ValueError):
         busca.buscar("pergunta", CURSO, k=3, categorias=categorias)
+
+
+# --- amostrar_material: trechos sem pergunta (tema vazio ou arquivo escolhido) ---------
+
+
+@pytest.fixture
+def material(monkeypatch):
+    import chromadb
+    from chromadb.config import Settings
+
+    cliente = chromadb.EphemeralClient(settings=Settings(anonymized_telemetry=False))
+    col = cliente.create_collection(f"amostra_{uuid.uuid4().hex}", embedding_function=None)
+    chunks = [(f"a{p}", "aula01.pdf", "slides", CURSO, p) for p in range(1, 9)]
+    chunks += [(f"l{p}", "lista01.pdf", "listas", CURSO, p) for p in range(1, 4)]
+    chunks += [("t1", "roteiro.pdf", "trabalho", CURSO, 1), ("x1", "outro.pdf", "slides", OUTRO_CURSO, 1)]
+    col.add(
+        ids=[c[0] for c in chunks],
+        embeddings=[[1.0, 0.0, 0.0]] * len(chunks),
+        documents=[f"texto {c[0]}" for c in chunks],
+        metadatas=[{"arquivo": c[1], "categoria": c[2], "course_id": c[3], "pagina": c[4],
+                    "pagina_fim": c[4]} for c in chunks],
+    )
+    monkeypatch.setattr(busca, "obter_colecao", lambda nome: col)
+    return col
+
+
+def test_amostra_alterna_entre_arquivos_e_respeita_k(material):
+    amostra = busca.amostrar_para_gerador(CURSO, 4)
+    assert [t["arquivo"] for t in amostra] == ["aula01.pdf", "lista01.pdf"] * 2
+    assert all(t["score"] == 1.0 and t["texto"] for t in amostra)
+
+
+def test_amostra_espalha_as_paginas(material):
+    paginas = [t["pagina"] for t in busca.amostrar_material(CURSO, 3, arquivos=["aula01.pdf"])]
+    assert paginas[0] == 5 and len(set(paginas)) == 3  # começa no meio, não na página 1
+
+
+def test_amostra_filtra_categoria_curso_e_arquivo(material):
+    todos = busca.amostrar_para_gerador(CURSO, 50)
+    assert {t["arquivo"] for t in todos} == {"aula01.pdf", "lista01.pdf"}  # sem trabalho
+    assert len(todos) == 11
+    assert busca.amostrar_para_gerador(CURSO, 5, arquivos=["nao_existe.pdf"]) == []
+    assert busca.amostrar_para_gerador(OUTRO_CURSO, 5, arquivos=["aula01.pdf"]) == []
+
+
+def test_amostra_sem_colecao(monkeypatch):
+    monkeypatch.setattr(busca, "obter_colecao", lambda nome: None)
+    assert busca.amostrar_material(CURSO, 5) == []
+
+
+@pytest.mark.parametrize("k", [0, -1, 2.5, True])
+def test_amostra_k_invalido(material, k):
+    with pytest.raises(ValueError):
+        busca.amostrar_material(CURSO, k)

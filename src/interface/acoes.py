@@ -213,6 +213,7 @@ def executar_acao(
     forcar: bool = False,
     *,
     course_name: Optional[str] = None,
+    arquivos: Optional[List[str]] = None,
     available_minutes: int = 120,
     raw_dir: str = "data/raw",
     agentes: Optional[Dict[str, Callable[[GlauxState], Dict[str, Any]]]] = None,
@@ -231,6 +232,7 @@ def executar_acao(
         curso_alvo=course_id,
         force_sync=forcar,
         quantidade_questoes=quantidade,
+        arquivos_questoes=arquivos or None,
         available_minutes=available_minutes,
     )
 
@@ -481,3 +483,31 @@ def respostas_para_o_tutor(
             acertou = correcao["classificacao"] in CLASSES_ACERTO_TUTOR
             respostas[qid] = "ACERTOU" if acertou else "ERROU"
     return respostas
+
+
+# Categorias que o gerador usa (as mesmas de buscar_para_gerador).
+CATEGORIAS_SUGESTAO = ("slides", "listas", "livros")
+
+
+def sugerir_temas(course_id: int, raw_dir: str = "data/raw") -> List[Dict[str, str]]:
+    """Sugestões de tema para a aba Questões: os arquivos de slides, listas e livros.
+
+    Cada item tem "rotulo" (nome legível, sem extensão) e "arquivo" (o nome do
+    PDF, como está nos metadados do RAG). Escolher um item faz o gerador usar só
+    os trechos daquele arquivo, em vez de buscar pelo nome, que recupera mal.
+    """
+    from src.agente_gerador.service import nome_do_arquivo
+
+    catalogo = ler_json(Path(raw_dir) / str(course_id) / "_arquivos.json", {})
+    sugestoes = []
+    for entrada in catalogo.values():
+        if entrada.get("categoria") not in CATEGORIAS_SUGESTAO:
+            continue
+        # O RAG grava o nome do arquivo no disco (nome_local), que pode ter o
+        # sufixo _<file_id>; o rótulo usa o nome do Canvas, mais legível.
+        arquivo = entrada.get("nome_local") or entrada.get("nome")
+        if arquivo:
+            rotulo = nome_do_arquivo(entrada.get("nome") or arquivo)
+            sugestoes.append({"rotulo": rotulo, "arquivo": Path(arquivo).name})
+    sugestoes.sort(key=lambda s: s["rotulo"].lower())
+    return sugestoes

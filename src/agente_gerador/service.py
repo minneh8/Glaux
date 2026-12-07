@@ -18,6 +18,7 @@ from prompts.agente_gerador_prompts import PROMPT_SISTEMA_GERADOR, montar_prompt
 from pydantic import TypeAdapter, ValidationError
 
 from src.performance_store import registrar_desempenho_simulado
+from src.rag.busca import amostrar_para_gerador as amostrar_no_rag
 from src.rag.busca import buscar_para_gerador as buscar_no_rag
 
 from .models import LETRAS, Questao, QuestaoMultiplaEscolha, ResultadoGeracao
@@ -27,6 +28,10 @@ logger = logging.getLogger(__name__)
 TETO_QUESTOES = 10
 SCORE_MINIMO = 0.80
 K_MINIMO = 10
+# Trechos pedidos: max(K_MINIMO, 2 x quantidade), até K_MAXIMO (limite de tokens do prompt).
+K_MAXIMO = 20
+# Tema mostrado ao LLM quando o aluno não escreve tema: questões sobre todo o material.
+TEMA_TODO_MATERIAL = "conteúdo geral da disciplina"
 TIPOS_VALIDOS = ("multipla_escolha", "dissertativa")
 TENTATIVAS = 2
 
@@ -55,6 +60,10 @@ MENSAGEM_LLM_RECUSOU = (
     'O material encontrado sobre "{tema}" não é suficiente para {quantidade} questões. '
     "Tente um tema mais específico ou peça menos questões."
 )
+MENSAGEM_PARCIAL = (
+    'O material sobre "{tema}" só sustenta {feitas} de {quantidade} questões: '
+    "não há material para mais {faltam}."
+)
 MENSAGEM_ERRO = "Não consegui gerar as questões agora. Tente de novo em alguns minutos."
 
 _validar_questao = TypeAdapter(Questao).validate_python
@@ -69,6 +78,7 @@ class RespostaLLM:
 
 ChamarLLM = Callable[[list[dict]], RespostaLLM]
 Buscar = Callable[..., list[dict]]
+Amostrar = Callable[..., list[dict]]
 
 
 class SaidaInvalida(Exception):
@@ -126,8 +136,9 @@ def validar_saida(
                 f'"sem_material" é true, mas vieram {len(itens)} questões (deve ser tudo ou nada)'
             )
         return None
-    if len(itens) != quantidade:
-        raise SaidaInvalida(f"vieram {len(itens)} questões, mas o pedido era {quantidade}")
+    # Menos que o pedido é aceito (o material pode não sustentar todas); mais, não.
+    if not 1 <= len(itens) <= quantidade:
+        raise SaidaInvalida(f"vieram {len(itens)} questões, mas o pedido era de 1 a {quantidade}")
 
     originais = {(t["arquivo"], t["pagina"]): t for t in trechos}
     questoes = []
@@ -243,19 +254,38 @@ def chamar_groq(
 
 
 def gerar_questoes(
-    tema: str,
+    tema: str | None,
     course_id: int,
     quantidade: int = 5,
     tipos: Sequence[str] = TIPOS_VALIDOS,
     *,
+    arquivos: Sequence[str] | None = None,
     buscar: Buscar = buscar_no_rag,
+    amostrar: Amostrar = amostrar_no_rag,
     chamar_llm: ChamarLLM = chamar_groq,
     rng: random.Random | None = None,
 ) -> ResultadoGeracao:
-    tipos = _validar_entrada(tema, course_id, quantidade, tipos)
-    tema = tema.strip()
+    """Gera até `quantidade` questões.
 
-    recuperados = buscar(tema, course_id, k=max(K_MINIMO, quantidade))
+    - tema escrito: busca no RAG os trechos mais próximos do tema;
+    - arquivos (sugestão escolhida na interface): amostra só desses arquivos;
+    - nem tema nem arquivos: amostra de todo o material (TEMA_TODO_MATERIAL).
+    Se o material sustenta menos questões que o pedido, devolve as que deu com
+    status "ok" e MENSAGEM_PARCIAL; nenhuma, "sem_material".
+    """
+    tipos = _validar_entrada(tema, course_id, quantidade, tipos)
+    tema = (tema or "").strip()
+    arquivos = [a for a in (arquivos or []) if str(a).strip()]
+    k = min(K_MAXIMO, max(K_MINIMO, 2 * quantidade))
+
+    if arquivos:
+        recuperados = amostrar(course_id, k, arquivos=arquivos)
+        tema = tema or ", ".join(nome_do_arquivo(a) for a in arquivos)
+    elif tema:
+        recuperados = buscar(tema, course_id, k=k)
+    else:
+        recuperados = amostrar(course_id, k)
+        tema = TEMA_TODO_MATERIAL
     if not recuperados:
         return ResultadoGeracao(status="sem_material", mensagem=MENSAGEM_RAG_VAZIO)
     trechos = selecionar_trechos(recuperados)
@@ -279,15 +309,29 @@ def gerar_questoes(
                 mensagem=MENSAGEM_LLM_RECUSOU.format(tema=tema, quantidade=quantidade),
             )
         questoes = embaralhar_alternativas(questoes, rng or random.Random())
-        return ResultadoGeracao(status="ok", questoes=questoes)
+        mensagem = None
+        if len(questoes) < quantidade:
+            mensagem = MENSAGEM_PARCIAL.format(
+                tema=tema,
+                feitas=len(questoes),
+                quantidade=quantidade,
+                faltam=quantidade - len(questoes),
+            )
+        return ResultadoGeracao(status="ok", questoes=questoes, mensagem=mensagem)
     return ResultadoGeracao(status="erro", mensagem=MENSAGEM_ERRO)
 
 
+def nome_do_arquivo(arquivo: str) -> str:
+    """Nome legível de um PDF: sem extensão e sem _ ou - repetidos."""
+    nome = re.sub(r"\.[A-Za-z0-9]{2,4}$", "", str(arquivo).strip())
+    return " ".join(re.sub(r"[_]+", " ", nome).split())
+
+
 def _validar_entrada(
-    tema: str, course_id: int, quantidade: int, tipos: Sequence[str]
+    tema: str | None, course_id: int, quantidade: int, tipos: Sequence[str]
 ) -> tuple[str, ...]:
-    if not isinstance(tema, str) or not tema.strip():
-        raise ValueError("O tema não pode ser vazio.")
+    if tema is not None and not isinstance(tema, str):
+        raise ValueError("O tema deve ser um texto (ou vazio, para todo o material).")
     if isinstance(course_id, bool) or not isinstance(course_id, int):
         raise ValueError("course_id deve ser um número inteiro.")
     if isinstance(quantidade, bool) or not isinstance(quantidade, int):

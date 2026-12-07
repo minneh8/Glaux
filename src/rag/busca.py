@@ -121,3 +121,73 @@ def buscar(pergunta: str, course_id: int, k: int = 5,
 def buscar_para_gerador(pergunta: str, course_id: int, k: int = 5) -> list[dict]:
     """Recupera listas de exercícios e material de estudo da disciplina."""
     return buscar(pergunta, course_id, k=k, categorias=["listas", "slides", "livros"])
+
+
+CATEGORIAS_GERADOR = ["listas", "slides", "livros"]
+
+
+def amostrar_material(course_id: int, k: int, arquivos: list[str] | None = None,
+                      categorias: list[str] | None = None, colecao: str = COLECAO_PADRAO,
+                      ) -> list[dict]:
+    """Trechos espalhados pelo material do curso, sem pergunta (sem embedding).
+
+    Para gerar questões sem tema (todo o material) ou sobre um arquivo escolhido.
+    Pega os chunks pelo filtro do Chroma e escolhe até k em rodízio entre os
+    arquivos, com páginas espaçadas dentro de cada arquivo, para a amostra não
+    ficar presa ao começo do primeiro PDF. Mesmo formato de buscar(), com
+    score 1.0 (não houve consulta). Determinístico: a mesma coleção dá a mesma
+    amostra.
+    """
+    if not isinstance(k, int) or isinstance(k, bool) or k < 1:
+        raise ValueError("k deve ser um inteiro maior que zero.")
+    col = obter_colecao(colecao)
+    if col is None:
+        logger.warning("Coleção %s não existe.", colecao)
+        return []
+    where = filtro_where(course_id, categorias)
+    if arquivos:
+        where = {"$and": [*where.get("$and", [where]), {"arquivo": {"$in": list(arquivos)}}]}
+    resultado = col.get(where=where, include=["documents", "metadatas"])
+    por_arquivo: dict[str, list[dict]] = {}
+    for texto, meta in zip(resultado["documents"], resultado["metadatas"], strict=True):
+        if not str(texto or "").strip():
+            continue
+        por_arquivo.setdefault(meta["arquivo"], []).append({
+            "texto": texto,
+            "arquivo": meta["arquivo"],
+            "pagina": meta["pagina"],
+            "pagina_fim": meta["pagina_fim"],
+            "score": 1.0,
+        })
+    filas = []
+    for nome in sorted(por_arquivo):
+        trechos = sorted(por_arquivo[nome], key=lambda t: t["pagina"])
+        filas.append(_espalhar(trechos))
+    amostra: list[dict] = []
+    while len(amostra) < k and any(filas):
+        for fila in filas:
+            if fila and len(amostra) < k:
+                amostra.append(fila.pop(0))
+    return amostra
+
+
+def _espalhar(trechos: list[dict]) -> list[dict]:
+    """Ordem que alterna entre partes distantes do arquivo: meio, quartos, oitavos..."""
+    ordem, vistos = [], set()
+    passo = len(trechos)
+    while passo >= 1:
+        for i in range(passo // 2, len(trechos), max(passo, 1)):
+            if i not in vistos:
+                vistos.add(i)
+                ordem.append(trechos[i])
+        if passo == 1:
+            break
+        passo //= 2
+    ordem += [t for i, t in enumerate(trechos) if i not in vistos]
+    return ordem
+
+
+def amostrar_para_gerador(course_id: int, k: int, arquivos: list[str] | None = None,
+                          ) -> list[dict]:
+    """Amostra só de listas, slides e livros, como buscar_para_gerador."""
+    return amostrar_material(course_id, k, arquivos=arquivos, categorias=CATEGORIAS_GERADOR)

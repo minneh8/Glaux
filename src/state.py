@@ -78,6 +78,8 @@ class GlauxState(BaseModel):
     # Dados do Agente Gerador
     tema: Optional[str] = None
     quantidade_questoes: Optional[int] = None
+    # Arquivos escolhidos nas sugestões da interface: as questões saem só deles.
+    arquivos_questoes: Optional[List[str]] = None
     generated_questions: List[Dict[str, Any]] = Field(default_factory=list)
     generation_status: Optional[str] = None
     generation_message: Optional[str] = None

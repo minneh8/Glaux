@@ -61,13 +61,11 @@ def test_no_grava_as_questoes_e_o_status(monkeypatch):
 @pytest.mark.parametrize(
     "campos",
     [
-        {"tema": None, "curso_alvo": 42},
-        {"tema": "   ", "curso_alvo": 42},
         {"tema": "overfitting", "curso_alvo": None},
         {},
     ],
 )
-def test_no_sem_tema_ou_disciplina_nao_chama_nada(monkeypatch, campos):
+def test_no_sem_disciplina_nao_chama_nada(monkeypatch, campos):
     buscar, llm = BuscarFalso(TRECHOS), LLMFalso()
     trocar_dependencias(monkeypatch, buscar, llm)
 
@@ -147,3 +145,23 @@ def test_no_funciona_dentro_de_um_grafo_langgraph(monkeypatch):
     assert final["generation_status"] == "ok"
     assert len(final["generated_questions"]) == 5
     assert final["tema"] == "overfitting"  # o resto do estado continua lá
+
+
+@pytest.mark.parametrize("arquivos", [None, ["aula01.pdf"]])
+def test_no_sem_tema_gera_sobre_o_material(monkeypatch, arquivos):
+    chamadas = []
+
+    def amostrar(course_id, k, arquivos=None):
+        chamadas.append(arquivos)
+        return [dict(t) for t in TRECHOS[:k]]
+
+    falso = partial(service.gerar_questoes, buscar=BuscarFalso([]), amostrar=amostrar,
+                    chamar_llm=LLMFalso(cinco_questoes()))
+    monkeypatch.setattr(node, "gerar_questoes", falso)
+
+    saida = node.gerador_questoes_node(
+        estado(curso_alvo=42, quantidade_questoes=5, arquivos_questoes=arquivos)
+    )
+
+    assert saida["generation_status"] == "ok"
+    assert chamadas == [arquivos]

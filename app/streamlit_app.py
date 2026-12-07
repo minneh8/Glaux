@@ -239,17 +239,23 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
     # de novo a cada clique, e sem isso elas sumiriam ao responder.
     st.session_state.setdefault("questoes", {})
     st.session_state.setdefault("correcoes", {})
-    tema = st.text_input("Tema das questões", key="tema_quest",
-                         placeholder="ex.: hipótese nula")
+    st.session_state.setdefault("avisos_quest", {})
+    sugestoes = acoes.sugerir_temas(curso_id)
+    todo = "Todo o material (ou o tema escrito abaixo)"
+    escolha = st.selectbox(
+        "Sugestões: arquivos do curso", [todo, *[s["rotulo"] for s in sugestoes]],
+        key=f"sugestao_quest_{curso_id}",
+        help="Escolha um arquivo para gerar questões só sobre ele.")
+    arquivos = [s["arquivo"] for s in sugestoes if s["rotulo"] == escolha]
+    tema = st.text_input("Tema das questões (opcional)", key="tema_quest",
+                         placeholder="vazio = todo o material; ex.: hipótese nula")
     quantidade = st.number_input("Quantidade", min_value=1, max_value=10, value=3, step=1)
     if st.button("Gerar questões", key="btn_quest"):
-        if not tema.strip():
-            st.warning("Escreva um tema para gerar as questões.")
-            return
         garantir_modelo()
         with st.spinner("O Gerador está montando as questões..."):
-            res = acoes.executar_acao("GERAR_QUESTOES", curso_id, tema=tema,
-                                      quantidade=int(quantidade), course_name=curso_nome)
+            res = acoes.executar_acao("GERAR_QUESTOES", curso_id, tema=tema.strip() or None,
+                                      quantidade=int(quantidade), course_name=curso_nome,
+                                      arquivos=arquivos or None)
         if res["erro"]:
             st.error(res["erro"])
             return
@@ -257,10 +263,15 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         if gerador.get("status") != "ok":
             st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
         st.session_state.questoes[curso_id] = gerador.get("questoes", [])
+        # Geração parcial: status "ok" com aviso de quantas faltaram.
+        st.session_state.avisos_quest[curso_id] = (
+            gerador.get("mensagem") if gerador.get("status") == "ok" else None)
         for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
             del st.session_state.correcoes[chave]
         rodape_execucao(res)
 
+    if st.session_state.avisos_quest.get(curso_id):
+        st.info(st.session_state.avisos_quest[curso_id])
     questoes = st.session_state.questoes.get(curso_id, [])
     for i, q in enumerate(questoes, start=1):
         st.markdown(f"**Questão {i} ({q.get('assunto', '')})**")

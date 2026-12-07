@@ -116,9 +116,12 @@ def _app_questoes():
     from src.interface import acoes
 
     def executar_falso(acao, curso_id, **kwargs):
+        # Sem tema: simula a geração parcial sobre todo o material.
+        aviso = "só sustenta 2 de 3 questões" if kwargs.get("tema") is None else None
         return {
             "erro": None,
-            "resultados": {"gerador": {"status": "ok", "questoes": [questao_multipla(), questao_dissertativa()]}},
+            "resultados": {"gerador": {"status": "ok", "mensagem": aviso,
+                                       "questoes": [questao_multipla(), questao_dissertativa()]}},
             "agentes": ["gerador"],
             "tempos": {"gerador": 0.1},
             "tempo_total": 0.1,
@@ -233,3 +236,14 @@ def test_respostas_para_o_tutor():
     }
     respostas = acoes.respostas_para_o_tutor(7, questoes, correcoes, {"resp_7_1": "C"})
     assert respostas == {"m": "C", "d1": "ACERTOU", "d2": "ERROU"}
+
+
+def test_tema_vazio_gera_e_mostra_aviso_parcial(app_test):
+    at = app_test
+    at.run()
+    assert at.selectbox(key="sugestao_quest_42").value.startswith("Todo o material")
+    at.button(key="btn_quest").click().run()
+    assert not at.exception
+    assert not any("Escreva um tema" in w.value for w in at.warning)
+    assert any("só sustenta 2 de 3" in i.value for i in at.info)
+    assert len(at.radio) == 1  # as questões aparecem
