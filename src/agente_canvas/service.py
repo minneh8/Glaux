@@ -626,7 +626,7 @@ class CanvasService:
         """
         pasta = self.raw_dir / str(course_id)
         pasta.mkdir(parents=True, exist_ok=True)
-        gravados = {"curso": False, "notas": False, "avisos": False}
+        gravados = {"curso": False, "notas": False, "avisos": False, "atividades": False}
 
         course = self._com_retentativas(
             lambda: self.canvas.get_course(course_id, include=["teachers"]),
@@ -697,7 +697,62 @@ class CanvasService:
                 })
             gravar_json_atomico(pasta / "avisos.json", avisos)
 
+        def salvar_atividades() -> None:
+            gravar_json_atomico(pasta / "atividades.json", self._atividades_do_curso(course))
+
         parte("curso", salvar_curso)
         parte("notas", salvar_notas)
         parte("avisos", salvar_avisos)
+        parte("atividades", salvar_atividades)
         return gravados
+
+    def _atividades_do_curso(self, course) -> Dict:
+        """Assignments com os campos usados pelo classificador e pelo cálculo de pesos.
+
+        Uma chamada paginada (assignment groups com assignments e o envio do aluno).
+        Formato de atividades.json:
+            {"aplicar_pesos_grupos": bool,
+             "grupos": [{"id", "nome", "peso"}],
+             "atividades": [{"id", "nome", "grupo_id", "submission_types", "points_possible",
+                             "grading_type", "omit_from_final_grade", "due_at", "publicada",
+                             "envio": {"estado", "enviado_em", "nota", "avaliado_em",
+                                       "atrasado", "faltando", "dispensado"} | null}]}
+        """
+        grupos_canvas = self._iterar_paginado(
+            lambda: course.get_assignment_groups(include=["assignments", "submission"]),
+            f"listar os grupos de tarefas do curso {course.id}",
+        )
+        grupos, atividades = [], []
+        for g in grupos_canvas:
+            grupos.append({
+                "id": g.id,
+                "nome": getattr(g, "name", "") or "",
+                "peso": getattr(g, "group_weight", None),
+            })
+            for a in getattr(g, "assignments", None) or []:
+                envio = a.get("submission") if isinstance(a.get("submission"), dict) else None
+                atividades.append({
+                    "id": a.get("id"),
+                    "nome": a.get("name") or "",
+                    "grupo_id": g.id,
+                    "submission_types": a.get("submission_types") or [],
+                    "points_possible": a.get("points_possible"),
+                    "grading_type": a.get("grading_type"),
+                    "omit_from_final_grade": bool(a.get("omit_from_final_grade")),
+                    "due_at": a.get("due_at"),
+                    "publicada": a.get("published", True),
+                    "envio": {
+                        "estado": envio.get("workflow_state"),
+                        "enviado_em": envio.get("submitted_at"),
+                        "nota": envio.get("score"),
+                        "avaliado_em": envio.get("graded_at"),
+                        "atrasado": bool(envio.get("late")),
+                        "faltando": bool(envio.get("missing")),
+                        "dispensado": bool(envio.get("excused")),
+                    } if envio else None,
+                })
+        return {
+            "aplicar_pesos_grupos": bool(getattr(course, "apply_assignment_group_weights", False)),
+            "grupos": grupos,
+            "atividades": atividades,
+        }
