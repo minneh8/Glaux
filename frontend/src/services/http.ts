@@ -26,7 +26,7 @@ export function textoDoErro(e: unknown): { titulo: string; detalhe?: string } {
   return { titulo: 'Algo deu errado.' }
 }
 
-async function pedir<T>(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, corpo?: unknown, signal?: AbortSignal): Promise<T> {
+async function pedir<T>(metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', caminho: string, corpo?: unknown, signal?: AbortSignal): Promise<T> {
   let resposta: Response
   try {
     resposta = await fetch(`/api${caminho}`, {
@@ -59,6 +59,8 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, corp
 
 export const get = <T>(caminho: string, signal?: AbortSignal) => pedir<T>('GET', caminho, undefined, signal)
 export const post = <T>(caminho: string, corpo?: unknown, signal?: AbortSignal) => pedir<T>('POST', caminho, corpo ?? {}, signal)
+export const put = <T>(caminho: string, corpo: unknown) => pedir<T>('PUT', caminho, corpo)
+export const patch = <T>(caminho: string, corpo: unknown) => pedir<T>('PATCH', caminho, corpo)
 export const del = <T>(caminho: string) => pedir<T>('DELETE', caminho)
 
 interface JobJson<T> {

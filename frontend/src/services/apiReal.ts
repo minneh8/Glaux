@@ -1,13 +1,26 @@
 import type { StudyEvent } from '../types'
-import type { AvisoProfessor, Materia, Perfil } from '../data/mock'
+import type { AulaRotina, AvisoProfessor, CandidataMateria, Materia, Perfil } from '../data/mock'
 import type { DadosPanorama } from '../utils/panorama'
-import type { Backend, ProgressoSync } from './backend'
-import { ErroApi, esperarJob, get, post, rodarJob } from './http'
+import type { Backend, DadosEvento, ProgressoSync } from './backend'
+import { ErroApi, del, esperarJob, get, patch, post, put, rodarJob } from './http'
 import type { Correcao, PedidoAutoavaliacao, Questao, Referencia, RespostaQuestao, ResumoDaMateria } from './tipos'
 
 // Implementação real: chama a API do Glaux (api/ no repositório).
 
-type EventoJson = Omit<StudyEvent, 'start' | 'end'> & { start: string; end: string }
+type EventoJson = Omit<StudyEvent, 'start' | 'end' | 'materiaId'> & { start: string; end: string; materiaId: string | null }
+
+/** Só os campos presentes (undefined fica de fora: o PATCH muda só o que veio). */
+function corpoEvento(d: Partial<DadosEvento>) {
+  const corpo: Record<string, unknown> = {}
+  if (d.titulo !== undefined) corpo.titulo = d.titulo
+  if (d.tipo !== undefined) corpo.tipo = d.tipo
+  if (d.materiaId !== undefined) corpo.materiaId = d.materiaId || null
+  if (d.inicio !== undefined) corpo.inicio = d.inicio.toISOString()
+  if (d.fim !== undefined) corpo.fim = d.fim.toISOString()
+  if (d.descricao !== undefined) corpo.descricao = d.descricao
+  if (d.repetirAte !== undefined) corpo.repetirAte = d.repetirAte
+  return corpo
+}
 
 type EtapaJson = { etapa?: string }
 
@@ -62,9 +75,21 @@ const etapa = (onEtapa?: (e: string) => void) => (p: Record<string, unknown>) =>
 }
 
 export const apiReal: Backend = {
-  async getEventos() {
-    const eventos = await get<EventoJson[]>('/eventos')
-    return eventos.map((e) => ({ ...e, start: new Date(e.start), end: new Date(e.end) }))
+  async getEventos(periodo) {
+    const qs = periodo ? `?inicio=${encodeURIComponent(periodo.inicio.toISOString())}&fim=${encodeURIComponent(periodo.fim.toISOString())}` : ''
+    const eventos = await get<EventoJson[]>(`/eventos${qs}`)
+    return eventos.map((e) => ({ ...e, materiaId: e.materiaId ?? '', start: new Date(e.start), end: new Date(e.end) }))
+  },
+
+  criarEvento: (d) => post<{ id: string; desfazer: string }>('/eventos', corpoEvento(d)),
+
+  alterarEvento: (id, { escopo, ...mudanca }) =>
+    patch<{ desfazer: string }>(`/eventos/${encodeURIComponent(id)}`, { escopo, ...corpoEvento(mudanca) }),
+
+  excluirEvento: (id, escopo) => del<{ desfazer: string }>(`/eventos/${encodeURIComponent(id)}?escopo=${escopo}`),
+
+  async desfazerEvento(token) {
+    await post(`/eventos/desfazer/${encodeURIComponent(token)}`)
   },
 
   getMaterias: () => get<Materia[]>('/materias'),
@@ -78,9 +103,17 @@ export const apiReal: Backend = {
     }
   },
 
+  async marcarMateriaVista(id) {
+    await post(`/materias/${encodeURIComponent(id)}/visto`)
+  },
+
   getAvisosProfessor: () => get<AvisoProfessor[]>('/avisos'),
   getDadosPanorama: () => get<DadosPanorama>('/desempenho/base'),
   getPerfil: () => get<Perfil>('/perfil'),
+  salvarPerfil: (pedido) => put<Perfil>('/perfil', pedido),
+  getCandidatasMaterias: () => get<CandidataMateria[]>('/perfil/materias'),
+  getRotina: () => get<AulaRotina[]>('/rotina'),
+  salvarRotina: (aulas) => put<AulaRotina[]>('/rotina', aulas),
 
   async sincronizarCanvas(onProgresso) {
     return rodarJob<{ novos: number }>('/sync', {}, {
@@ -95,6 +128,10 @@ export const apiReal: Backend = {
   },
 
   sincronizarMateria: (id) => rodarJob<{ novos: number }>(`/sync/materias/${encodeURIComponent(id)}`, {}),
+
+  async corrigirCategoria(atividadeId, categoria) {
+    await patch(`/atividades/${encodeURIComponent(atividadeId)}`, { categoria })
+  },
 
   listarResumos: () => get<ResumoDaMateria[]>('/resumos'),
 

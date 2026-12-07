@@ -9,8 +9,12 @@ import {
   PONTOS_SEMANAIS,
   SEMANAS,
   buildEventos,
+  type AulaRotina,
+  type CandidataMateria,
+  type Perfil,
 } from '../data/mock'
 import type { Backend } from './backend'
+import type { StudyEvent } from '../types'
 import { ErroApi } from './http'
 import type { Correcao, Questao, RespostaQuestao, ResumoDaMateria } from './tipos'
 
@@ -30,6 +34,22 @@ function delay(ms = 150, signal?: AbortSignal) {
       { once: true },
     )
   })
+}
+
+// Perfil e rotina em memória (somem ao recarregar a página).
+let perfilMock: Perfil = { ...PERFIL }
+let rotinaMock: AulaRotina[] = []
+
+// Calendário em memória: eventos criados, mudanças, exclusões e o "Desfazer" de cada ação.
+let eventosBase: StudyEvent[] | undefined
+let eventosAluno: StudyEvent[] = []
+const mudancas = new Map<string, Partial<StudyEvent>>()
+const excluidos = new Set<string>()
+const desfazeres = new Map<string, () => void>()
+function guardarDesfazer(fn: () => void) {
+  const token = `t${Date.now()}${Math.random().toString(36).slice(2, 6)}`
+  desfazeres.set(token, fn)
+  return token
 }
 
 /** ~10% das sincronizações falham, para testar o estado de erro. */
@@ -59,7 +79,58 @@ function registrarAcerto(materiaId: string, assunto: string, acertou: boolean) {
 export const apiMock: Backend = {
   async getEventos() {
     await delay()
-    return buildEventos()
+    // Os de exemplo (somente leitura) + os criados no calendário, com as mudanças feitas.
+    const base = (eventosBase ??= buildEventos().map((e) => ({ ...e, editavel: e.type === 'aula' || e.type === 'estudo' })))
+    return [...base, ...eventosAluno].filter((e) => !excluidos.has(e.id)).map((e) => ({ ...e, ...mudancas.get(e.id) }))
+  },
+
+  async criarEvento(d) {
+    await delay(200)
+    const m = MATERIAS.find((x) => x.id === d.materiaId)
+    const id = `u-mock${Date.now()}`
+    eventosAluno.push({
+      id,
+      title: d.titulo,
+      subject: m?.sigla ?? '',
+      subjectName: m?.nome ?? '',
+      materiaId: m?.id ?? '',
+      cor: m?.cor ?? null,
+      type: d.tipo,
+      start: d.inicio,
+      end: d.fim,
+      description: d.descricao ?? '',
+      fonte: 'aluno',
+      editavel: true,
+      recorrente: false,
+    })
+    return { id, desfazer: guardarDesfazer(() => (eventosAluno = eventosAluno.filter((e) => e.id !== id))) }
+  },
+
+  async alterarEvento(id, { inicio, fim, titulo, descricao }) {
+    await delay(200)
+    const antes = mudancas.get(id)
+    mudancas.set(id, {
+      ...antes,
+      ...(inicio && { start: inicio }),
+      ...(fim && { end: fim }),
+      ...(titulo !== undefined && { title: titulo }),
+      ...(descricao !== undefined && { description: descricao ?? '' }),
+    })
+    return { desfazer: guardarDesfazer(() => (antes ? mudancas.set(id, antes) : mudancas.delete(id))) }
+  },
+
+  async excluirEvento(id) {
+    await delay(200)
+    excluidos.add(id)
+    return { desfazer: guardarDesfazer(() => excluidos.delete(id)) }
+  },
+
+  async desfazerEvento(token) {
+    await delay(150)
+    const fn = desfazeres.get(token)
+    if (!fn) throw new ErroApi('Não dá mais para desfazer.', undefined, 404)
+    desfazeres.delete(token)
+    fn()
   },
 
   async getMaterias() {
@@ -88,12 +159,57 @@ export const apiMock: Backend = {
       horas: HORAS_ESTUDO,
       plano: PLANO_AVALIACOES,
       horasDiarias: HORAS_DIARIAS,
+      mediaAprovacao: perfilMock.mediaAprovacao,
     }
+  },
+
+  async marcarMateriaVista(id) {
+    const m = MATERIAS.find((x) => x.id === id)
+    if (m) m.novidades = 0
   },
 
   async getPerfil() {
     await delay()
-    return { ...PERFIL }
+    return { ...perfilMock }
+  },
+
+  async salvarPerfil(pedido) {
+    await delay(300)
+    const { assistenteConcluido, ...campos } = pedido
+    perfilMock = { ...perfilMock, ...campos, perfilCompleto: perfilMock.perfilCompleto || !!assistenteConcluido }
+    return { ...perfilMock }
+  },
+
+  async getCandidatasMaterias() {
+    await delay()
+    const escolhidas = perfilMock.materiasAcompanhadas
+    return MATERIAS.map(
+      (m): CandidataMateria => ({
+        id: m.id,
+        nome: m.nome,
+        sigla: m.sigla,
+        cor: m.cor,
+        materiais: m.materiais.length,
+        tarefas: m.prazos.length,
+        sugerida: true,
+        motivo: null,
+        aviso: null,
+        etiqueta: null,
+        acompanhada: escolhidas ? escolhidas.includes(m.id) : true,
+      }),
+    )
+  },
+
+  async getRotina() {
+    await delay()
+    return rotinaMock.map((a) => ({ ...a }))
+  },
+
+  async salvarRotina(aulas) {
+    await delay(300)
+    rotinaMock = aulas.map((a) => ({ ...a }))
+    perfilMock = { ...perfilMock, temRotina: aulas.length > 0 }
+    return rotinaMock.map((a) => ({ ...a }))
   },
 
   async sincronizarCanvas(onProgresso) {
@@ -107,6 +223,7 @@ export const apiMock: Backend = {
       if (i === falharEm) throw new Error(`O Canvas não respondeu ao sincronizar ${m.nome}.`)
       const n = sorteiaNovos()
       m.novosMateriais += n
+      m.novidades = (m.novidades ?? 0) + n
       m.ultimaSincronizacao = new Date().toISOString()
       novos += n
     }
@@ -120,8 +237,14 @@ export const apiMock: Backend = {
     if (sorteiaFalha()) throw new Error(`Não foi possível sincronizar ${m.nome}. Tente de novo.`)
     const n = sorteiaNovos()
     m.novosMateriais += n
+    m.novidades = (m.novidades ?? 0) + n
     m.ultimaSincronizacao = new Date().toISOString()
     return { novos: n }
+  },
+
+  async corrigirCategoria() {
+    // Sem backend não há classificação para corrigir.
+    await delay(300)
   },
 
   async listarResumos() {

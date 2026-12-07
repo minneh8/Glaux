@@ -1,4 +1,4 @@
-import { BookOpen, GraduationCap, PencilLine, RotateCcw, type LucideIcon } from 'lucide-react'
+import { BookOpen, GraduationCap, PencilLine, RotateCcw, Upload, User, type LucideIcon } from 'lucide-react'
 import type { EventType } from '../types'
 
 export interface EventTypeConfig {
@@ -20,14 +20,14 @@ export interface EventTypeConfig {
   stroke: string
 }
 
-export const EVENT_TYPE_ORDER: EventType[] = ['aula', 'estudo', 'revisao', 'prova']
+export const EVENT_TYPE_ORDER: EventType[] = ['aula', 'estudo', 'revisao', 'entrega', 'prova', 'pessoal']
 
 export const EVENT_TYPES: Record<EventType, EventTypeConfig> = {
   aula: {
     label: 'Aula',
     legend: 'Aulas',
     icon: GraduationCap,
-    origin: 'Importada do Canvas',
+    origin: 'Do seu horário de aulas',
     badge: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200',
     card: 'border-blue-200 border-l-blue-500 bg-blue-50 text-blue-950 dark:border-blue-500/30 dark:border-l-blue-400 dark:bg-blue-500/15 dark:text-blue-50',
     muted: 'text-blue-800/80 dark:text-blue-200/80',
@@ -56,6 +56,17 @@ export const EVENT_TYPES: Record<EventType, EventTypeConfig> = {
     dot: 'bg-violet-500',
     stroke: 'stroke-violet-500',
   },
+  entrega: {
+    label: 'Entrega',
+    legend: 'Entregas',
+    icon: Upload,
+    origin: 'Prazo de tarefa no Canvas',
+    badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+    card: 'border-amber-200 border-l-amber-500 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:border-l-amber-400 dark:bg-amber-500/15 dark:text-amber-50',
+    muted: 'text-amber-800/80 dark:text-amber-200/80',
+    dot: 'bg-amber-500',
+    stroke: 'stroke-amber-500',
+  },
   prova: {
     label: 'Prova',
     legend: 'Provas',
@@ -66,5 +77,16 @@ export const EVENT_TYPES: Record<EventType, EventTypeConfig> = {
     muted: 'text-red-800/80 dark:text-red-200/80',
     dot: 'bg-red-500',
     stroke: 'stroke-red-500',
+  },
+  pessoal: {
+    label: 'Pessoal',
+    legend: 'Pessoais',
+    icon: User,
+    origin: 'Criado por você',
+    badge: 'bg-slate-200 text-slate-800 dark:bg-slate-500/25 dark:text-slate-100',
+    card: 'border-slate-200 border-l-slate-500 bg-slate-50 text-slate-900 dark:border-slate-500/30 dark:border-l-slate-400 dark:bg-slate-500/15 dark:text-slate-50',
+    muted: 'text-slate-700/80 dark:text-slate-300/80',
+    dot: 'bg-slate-500',
+    stroke: 'stroke-slate-500',
   },
 }

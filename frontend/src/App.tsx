@@ -9,6 +9,8 @@ import { ToastProvider } from './components/Toast'
 import { PageHeader } from './components/PageHeader'
 import { Placeholder } from './components/Placeholder'
 import { AmbientProvider } from './components/ui/AmbientBackground'
+import { AssistentePerfil } from './components/assistente/AssistentePerfil'
+import { PilulaSincronizacao } from './components/PilulaSincronizacao'
 import { InicioPage } from './pages/InicioPage'
 import { CalendarioPage } from './pages/CalendarioPage'
 import { MateriasPage } from './pages/MateriasPage'
@@ -64,6 +66,8 @@ function Layout() {
           </motion.div>
         </AnimatePresence>
       </div>
+      <AssistentePerfil />
+      <PilulaSincronizacao />
     </AmbientProvider>
   )
 }

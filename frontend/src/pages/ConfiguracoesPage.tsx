@@ -7,6 +7,7 @@ import { Segmented } from '../components/ui/Segmented'
 import { Toggle } from '../components/ui/Toggle'
 import { cardSolido } from '../components/ui/estilos'
 import { CardTema } from '../components/configuracoes/CardTema'
+import { PerfilRotina } from '../components/configuracoes/PerfilRotina'
 
 const MODOS: { id: Modo; label: string }[] = [
   { id: 'light', label: 'Claro' },
@@ -22,6 +23,10 @@ export function ConfiguracoesPage() {
       <PageHeader title="Configurações" subtitle="Deixe o Glaux do seu jeito" />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
+          <Secao titulo="Perfil e rotina" id="perfil">
+            <PerfilRotina />
+          </Secao>
+
           <Secao titulo="Aparência" id="aparencia">
             <div className="py-4">
               <p id="modo-rotulo" className="text-sm font-medium text-slate-900 dark:text-slate-100">

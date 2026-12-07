@@ -121,6 +121,20 @@ export const fadeIn: Variants = {
   exit: { opacity: 0, transition: { duration: 0.15, ease } },
 }
 
+/** Passos de um assistente: o próximo entra pela direita e o anterior sai pela esquerda (custom = 1 ou -1). */
+export const trocaPasso: Variants = {
+  enter: (dir: number) => ({ opacity: 0, x: dir * 24 }),
+  center: { opacity: 1, x: 0, transition: { duration: 0.28, ease } },
+  exit: (dir: number) => ({ opacity: 0, x: dir * -24, transition: { duration: 0.18, ease } }),
+}
+
+/** Troca de visão do calendário (Dia, Semana, Mês): crossfade com escala 0,98 → 1. */
+export const trocaVisao: Variants = {
+  initial: { opacity: 0, scale: 0.98 },
+  animate: { opacity: 1, scale: 1, transition: { duration: 0.22, ease } },
+  exit: { opacity: 0, transition: { duration: 0.12, ease } },
+}
+
 /** Toasts: sobem 8 px enquanto aparecem. */
 export const toast: Variants = {
   initial: { opacity: 0, y: 8 },
@@ -161,6 +175,12 @@ const reduced = {
     center: { opacity: 1, transition: { duration: 0.2 } },
     exit: { opacity: 0, transition: { duration: 0.15 } },
   } as Variants,
+  trocaVisao: fade(0.2),
+  trocaPasso: {
+    enter: { opacity: 0 },
+    center: { opacity: 1, transition: { duration: 0.2 } },
+    exit: { opacity: 0, transition: { duration: 0.15 } },
+  } as Variants,
   sidePanel: {
     closed: { opacity: 0, transition: { duration: 0.15 } },
     open: { opacity: 1, transition: { duration: 0.2 } },
@@ -192,6 +212,8 @@ const full = {
   growBar,
   collapse,
   slideTab,
+  trocaPasso,
+  trocaVisao,
   sidePanel,
   fadeIn,
   modalSpring,

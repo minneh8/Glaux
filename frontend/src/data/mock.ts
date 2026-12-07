@@ -20,10 +20,15 @@ export interface Prazo {
   id: string
   titulo: string
   tipo: 'prova' | 'lista' | 'trabalho'
+  /** Classificação do Canvas (nota consolidada nunca vira prazo). */
+  categoria?: CategoriaAtividade
   /** ISO 8601 */
   data: string
   entregue?: boolean
 }
+
+/** Como um assignment do Canvas foi classificado. */
+export type CategoriaAtividade = 'tarefa' | 'avaliacao' | 'componente_nota' | 'nota_consolidada'
 
 export interface Topico {
   nome: string
@@ -36,8 +41,35 @@ export interface Resumo {
   titulo: string
   /** ISO 8601 */
   criadoEm: string
-  /** Texto com marcação simples: "## Título" e "- item" */
+  /** Texto com marcação simples: "## Título" e "- item" (resumos sem estrutura). */
   conteudo: string
+  /** Versão estruturada (Tutor → JSON). null: mostra o `conteudo` como antes. */
+  estrutura?: EstruturaResumo | null
+}
+
+export interface FonteResumo {
+  id: number
+  arquivo: string
+  pagina: number | null
+  /** Nome legível do arquivo. */
+  nome: string
+}
+
+export interface ItemResumo {
+  texto: string
+  /** Números das fontes citadas (ids de `fontes`). */
+  fontes: number[]
+}
+
+export interface EstruturaResumo {
+  titulo: string
+  visao_geral: string
+  conceitos: { termo: string; explicacao: string; fontes: number[] }[]
+  aplicacoes: ItemResumo[]
+  pontos_atencao: ItemResumo[]
+  cai_em_prova: ItemResumo[]
+  formulas: { latex: string; descricao: string }[]
+  fontes: FonteResumo[]
 }
 
 export interface Materia {
@@ -54,16 +86,66 @@ export interface Materia {
   /** Último acesso do aluno à matéria (materiais mais novos ganham o selo "Novo"). */
   ultimoAcesso: string
   novosMateriais: number
+  /** Novidades da última sincronização que o aluno ainda não viu (badge). */
+  novidades?: number
   ultimaSincronizacao: string
 }
 
 export interface Perfil {
   nome: string
-  curso: string
-  semestre: number
+  /** Informado pelo aluno no assistente (null até lá). */
+  curso: string | null
+  semestre: number | null
   avatarUrl: string
   canvasConectado: boolean
   ultimaSincronizacao: string
+  /** Média de aprovação da faculdade (padrão 5,0). */
+  mediaAprovacao: number
+  /** Ids das matérias que o aluno acompanha (null = ainda não escolheu: todas). */
+  materiasAcompanhadas: string[] | null
+  temRotina: boolean
+  /** Curso, semestre e matérias definidos: o assistente não abre sozinho. */
+  perfilCompleto: boolean
+  /** Palpites a partir dos nomes das turmas do Canvas. */
+  sugestoes: { curso: string | null; semestre: number | null }
+}
+
+/** O que dá para salvar no perfil (tudo opcional). */
+export interface PedidoPerfil {
+  curso?: string
+  semestre?: number
+  mediaAprovacao?: number
+  materiasAcompanhadas?: string[]
+  assistenteConcluido?: boolean
+}
+
+/** Matéria do Canvas no passo 2 do assistente. */
+export interface CandidataMateria {
+  id: string
+  nome: string
+  sigla: string
+  cor: CorMateria
+  materiais: number
+  tarefas: number
+  /** Marcada por padrão. */
+  sugerida: boolean
+  /** Por que veio desmarcada. */
+  motivo: string | null
+  /** Observação em cinza, sem desmarcar (ex.: "ainda sem materiais no Canvas"). */
+  aviso: string | null
+  /** Etiqueta curta (ex.: "outra turma"). */
+  etiqueta: string | null
+  /** Marcada agora: a escolha salva do aluno ou, antes disso, a sugestão. */
+  acompanhada: boolean
+}
+
+/** Uma aula fixa da semana (dia: 0 = domingo). */
+export interface AulaRotina {
+  materiaId: string
+  dia: number
+  inicio: string
+  fim: string
+  local?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -443,6 +525,17 @@ export interface Avaliacao {
   data: string
   /** 0–10 */
   nota: number
+  categoria?: CategoriaAtividade
+}
+
+/** Média/nota final lançada pelo professor (não é atividade). */
+export interface MediaPublicada {
+  id: string
+  materiaId: string
+  nome: string
+  /** 0–10 */
+  nota: number
+  data: string
 }
 
 export interface HorasEstudo {
@@ -528,8 +621,11 @@ export interface ItemPlano {
   materiaId: string
   nome: string
   grupo: 'p1' | 'p2' | 'listas'
-  /** ISO 8601 */
-  data: string
+  categoria?: CategoriaAtividade
+  /** ISO 8601; null quando a atividade não tem data no Canvas */
+  data: string | null
+  /** Peso real na média (0–1, soma 1 por matéria). Sem ele, usa PESOS (mock). */
+  peso?: number
   /** Tópicos cobrados (para o "nível de preparo") */
   topicos: string[]
 }
@@ -616,6 +712,11 @@ export const PERFIL: Perfil = {
   avatarUrl: '',
   canvasConectado: true,
   ultimaSincronizacao: emHoras(-3),
+  mediaAprovacao: 5,
+  materiasAcompanhadas: null,
+  temRotina: false,
+  perfilCompleto: true,
+  sugestoes: { curso: 'Ciência da Computação', semestre: 4 },
 }
 
 // ---------------------------------------------------------------------------
@@ -645,6 +746,8 @@ const DESCRICOES: Record<EventType, (m: Materia) => string> = {
   estudo: (m) => `Bloco de estudo sugerido pelo Glaux para ${m.nome}, focado nos tópicos com menos acertos.`,
   revisao: (m) => `Revisão de véspera de ${m.nome}: releia os resumos e refaça as questões que você errou.`,
   prova: (m) => `Avaliação de ${m.nome}. Chegue com antecedência e leve documento com foto.`,
+  entrega: (m) => `Prazo de entrega de ${m.nome} no Canvas.`,
+  pessoal: () => 'Compromisso pessoal.',
 }
 
 function horario(base: Date, dia: number, hora: number): Date {
