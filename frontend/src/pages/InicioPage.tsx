@@ -6,6 +6,7 @@ import { useSincronizacao } from '../hooks/useSincronizacao'
 import { fmtPt, saudacao } from '../lib/time'
 import { PageHeader } from '../components/PageHeader'
 import { EventModal, useEventoModal } from '../components/EventModal'
+import { useDadosAlterados } from '../hooks/useDadosAlterados'
 import { PerfilCard } from '../components/inicio/PerfilCard'
 import { SyncMateriasCard } from '../components/inicio/SyncMateriasCard'
 import { AvisosCard } from '../components/inicio/AvisosCard'
@@ -28,6 +29,7 @@ export function InicioPage() {
   const erro = [perfilQ, materiasQ, eventosQ, avisosQ].find((q) => q.error && !q.data)?.error
 
   const sync = useSincronizacao(recarregar)
+  useDadosAlterados(recarregar)
   // Estado do modal fora da página: abrir/fechar não re-renderiza o Início.
   const modal = useEventoModal()
 
@@ -64,10 +66,12 @@ export function InicioPage() {
               <PerfilCard
                 perfil={perfil}
                 materias={materias}
+                eventos={eventos}
                 agora={agora}
                 geral={sync.geral}
                 bloqueado={sync.algumaLinhaRodando}
                 onSincronizar={sync.sincronizarTudo}
+                onAbrirEvento={(ev) => modal.abrirEvento(ev, false)}
               />
               <SyncMateriasCard
                 materias={materias}

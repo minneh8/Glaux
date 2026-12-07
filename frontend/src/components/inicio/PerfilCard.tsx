@@ -1,57 +1,146 @@
-import { CheckCircle2, RefreshCw } from 'lucide-react'
+import { motion } from 'motion/react'
+import { CheckCircle2, PencilLine, RefreshCw } from 'lucide-react'
 import type { Materia, Perfil } from '../../data/mock'
+import type { StudyEvent } from '../../types'
 import type { EstadoGeral } from '../../hooks/useSincronizacao'
-import { DIAS_SEMANA, acertoGeral, diasAte, prazosPendentes, toneAcerto } from '../../lib/materias'
+import { MATERIA_CORES } from '../../lib/materiaColors'
+import { useMotionPresets } from '../../lib/motion'
+import { resumoSemana, type LinhaSemana } from '../../lib/semana'
 import { TONES } from '../../lib/tones'
 import { tempoRelativo } from '../../lib/time'
 import { Avatar } from '../Avatar'
 import { GlassPanel } from '../ui/GlassPanel'
 import { useToast } from '../Toast'
+import { linkDiscreto } from '../ui/estilos'
+import { abrirAssistente } from '../../hooks/useAssistente'
 
 const HORAS_DESATUALIZADO = 24
 
 interface Props {
   perfil: Perfil
   materias: Materia[]
+  eventos: StudyEvent[]
   agora: Date
   geral: EstadoGeral
   bloqueado: boolean
   onSincronizar: () => void
+  /** Abre o modal do evento (entrega ou avaliação). */
+  onAbrirEvento: (evento: StudyEvent) => void
 }
 
-// Tamanhos de texto do card: text-xl (nome e números) e text-sm (o resto).
-export function PerfilCard({ perfil, materias, agora, geral, bloqueado, onSincronizar }: Props) {
+/** Evento do calendário de um prazo; sem ele (fora do período carregado), um evento montado na hora. */
+function eventoDoPrazo(l: LinhaSemana, eventos: StudyEvent[]): StudyEvent {
+  const achado = eventos.find((e) => e.atividadeId === l.prazo.id && (e.type === 'entrega' || e.type === 'prova'))
+  if (achado) return achado
+  const fim = new Date(l.prazo.data)
+  const prova = l.prazo.tipo === 'prova'
+  return {
+    id: `prazo-${l.prazo.id}`,
+    title: l.prazo.titulo,
+    subject: l.materia.sigla,
+    subjectName: l.materia.nome,
+    materiaId: l.materia.id,
+    cor: l.materia.cor,
+    type: prova ? 'prova' : 'entrega',
+    start: new Date(fim.getTime() - (prova ? 2 * 3_600_000 : 30 * 60_000)),
+    end: fim,
+    description: `${prova ? 'Avaliação' : 'Entrega'} de ${l.materia.nome}, conforme o Canvas.`,
+    atividadeId: l.prazo.id,
+    entregue: l.prazo.entregue,
+    fonte: 'canvas',
+    editavel: false,
+  }
+}
+
+/** Card "Sua semana": perfil, progresso das entregas, próximas entregas e avaliações. */
+export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado, onSincronizar, onAbrirEvento }: Props) {
   const toast = useToast()
-
-  const prazosSemana = materias.reduce(
-    (n, m) => n + prazosPendentes(m, agora).filter((p) => diasAte(p.data, agora) < DIAS_SEMANA).length,
-    0,
-  )
-  const acertos = materias.length
-    ? Math.round(materias.reduce((s, m) => s + acertoGeral(m), 0) / materias.length)
-    : 0
-
+  const { growBar } = useMotionPresets()
+  const semana = resumoSemana(materias, agora)
+  const pct = semana.total ? (semana.feitas / semana.total) * 100 : 0
   const horasDesdeSync = (agora.getTime() - new Date(perfil.ultimaSincronizacao).getTime()) / 3_600_000
 
   return (
-    <GlassPanel as="section" aria-label="Seu perfil" className="p-5">
+    <GlassPanel as="section" aria-labelledby="semana-titulo" className="p-5">
       <div className="flex items-center gap-4">
         <Avatar nome={perfil.nome} url={perfil.avatarUrl || undefined} size="lg" />
         <div className="min-w-0">
           <p className="truncate text-xl font-semibold text-slate-900 dark:text-slate-100" title={perfil.nome}>
             {perfil.nome}
           </p>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {perfil.curso} · {perfil.semestre}º semestre
-          </p>
+          {perfil.curso && perfil.semestre ? (
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              {perfil.curso} · {perfil.semestre}º semestre
+            </p>
+          ) : (
+            <button type="button" onClick={() => abrirAssistente(1)} className={linkDiscreto}>
+              Informe seu curso e semestre
+            </button>
+          )}
         </div>
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
-        <Info valor={String(materias.length)} rotulo={materias.length === 1 ? 'matéria' : 'matérias'} />
-        <Info valor={String(prazosSemana)} rotulo={prazosSemana === 1 ? 'prazo na semana' : 'prazos na semana'} />
-        <Info valor={`${acertos}%`} rotulo="de acertos" cor={TONES[toneAcerto(acertos)].text} />
-      </dl>
+      <h2 id="semana-titulo" className="mt-5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+        Sua semana
+      </h2>
+
+      {semana.total > 0 && (
+        <div className="mt-2">
+          <p className="text-sm text-slate-700 dark:text-slate-300">
+            <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+              {semana.feitas} de {semana.total}
+            </span>{' '}
+            {semana.total === 1 ? 'entrega feita' : 'entregas feitas'}
+          </p>
+          <div
+            className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={semana.total}
+            aria-valuenow={semana.feitas}
+            aria-label="Entregas feitas nesta semana"
+          >
+            <motion.div
+              className="h-full origin-left rounded-full bg-emerald-500"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: pct / 100 }}
+              transition={growBar()}
+            />
+          </div>
+        </div>
+      )}
+
+      {semana.entregas.length === 0 ? (
+        <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
+          {semana.total > 0 ? 'Tudo entregue nesta semana.' : 'Nenhuma entrega esta semana'}
+        </p>
+      ) : (
+        <ul className="-mx-2 mt-3 space-y-0.5" aria-label="Próximas entregas">
+          {semana.entregas.map((l) => (
+            <li key={l.prazo.id}>
+              <LinhaPrazo linha={l} onClick={() => onAbrirEvento(eventoDoPrazo(l, eventos))} />
+            </li>
+          ))}
+          {semana.restantes > 0 && (
+            <li className="px-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+              e mais {semana.restantes} {semana.restantes === 1 ? 'entrega' : 'entregas'}
+            </li>
+          )}
+        </ul>
+      )}
+
+      {semana.avaliacoes.length > 0 && (
+        <div className="mt-3 border-t border-slate-900/[0.06] pt-3 dark:border-white/[0.08]">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avaliações da semana</p>
+          <ul className="-mx-2 space-y-0.5">
+            {semana.avaliacoes.map((l) => (
+              <li key={l.prazo.id}>
+                <LinhaPrazo linha={l} prova onClick={() => onAbrirEvento(eventoDoPrazo(l, eventos))} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <p className="mt-5 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
         {!perfil.canvasConectado ? (
@@ -84,15 +173,29 @@ export function PerfilCard({ perfil, materias, agora, geral, bloqueado, onSincro
   )
 }
 
-function Info({ valor, rotulo, cor = 'text-slate-900 dark:text-slate-100' }: { valor: string; rotulo: string; cor?: string }) {
+function LinhaPrazo({ linha, prova = false, onClick }: { linha: LinhaSemana; prova?: boolean; onClick: () => void }) {
+  const { prazo, materia, atrasada, quando } = linha
   return (
-    <div className="flex flex-col-reverse">
-      <dt className="text-sm text-slate-600 dark:text-slate-300">{rotulo}</dt>
-      <dd className={`text-xl font-semibold tabular-nums ${cor}`}>{valor}</dd>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-slate-900/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:hover:bg-white/5"
+    >
+      {prova ? (
+        <PencilLine className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+      ) : null}
+      <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${MATERIA_CORES[materia.cor].badge}`} title={materia.nome}>
+        {materia.sigla}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm text-slate-800 dark:text-slate-100" title={prazo.titulo}>
+        {prazo.titulo}
+      </span>
+      <span className={`shrink-0 text-xs tabular-nums ${atrasada ? `font-semibold ${TONES.vermelho.text}` : 'text-slate-500 dark:text-slate-400'}`}>
+        {atrasada ? `atrasada · ${quando}` : quando}
+      </span>
+    </button>
   )
 }
-
 const Bolinha = ({ cor }: { cor: string }) => <span className={`h-2 w-2 shrink-0 rounded-full ${cor}`} aria-hidden="true" />
 
 function BotaoSincronizar({ geral, bloqueado, onClick }: { geral: EstadoGeral; bloqueado: boolean; onClick: () => void }) {
