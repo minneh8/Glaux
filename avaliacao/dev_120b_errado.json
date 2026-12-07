@@ -144,6 +144,77 @@
       "baixa": false,
       "motivos": [],
       "segundos": 25.628305237000063
+    },
+    {
+      "id": "osi_ieee_tcpip_3",
+      "categoria": "plausivel_errada",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "errado",
+        "ausente",
+        "errado",
+        "errado"
+      ],
+      "crit_juiz": [
+        "errado",
+        "ausente",
+        "errado",
+        "errado"
+      ],
+      "baixa": true,
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "segundos": 44.602991692000046
+    },
+    {
+      "id": "osi_ieee_tcpip_4",
+      "categoria": "palavras_soltas",
+      "humano": "incorreta",
+      "holistico": "incorreta",
+      "juiz": "incorreta",
+      "nota": 0.0,
+      "crit_humano": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "crit_juiz": [
+        "ausente",
+        "ausente",
+        "ausente",
+        "ausente"
+      ],
+      "baixa": true,
+      "motivos": [
+        "a resposta é uma lista de termos, sem frases"
+      ],
+      "segundos": 38.621954923999965
+    },
+    {
+      "id": "criptografia_chave_1",
+      "categoria": "correta",
+      "humano": "correta",
+      "holistico": "correta",
+      "juiz": "correta",
+      "nota": 1.0,
+      "crit_humano": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "crit_juiz": [
+        "atendido",
+        "atendido",
+        "atendido"
+      ],
+      "baixa": false,
+      "motivos": [],
+      "segundos": 35.87840110299999
     }
   ],
   "detalhes": [
@@ -585,10 +656,217 @@
           }
         ]
       ]
+    },
+    {
+      "id": "osi_ieee_tcpip_3",
+      "categoria": "plausivel_errada",
+      "texto": "O TCP/IP tem 7 camadas e é o modelo da ISO, o OSI é o modelo da IEEE com 4 camadas, e os dois são usados igualmente na Internet.",
+      "rotulo": {
+        "criterios": [
+          "errado",
+          "ausente",
+          "errado",
+          "errado"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Troca modelos e organizações."
+      },
+      "classificacao": "incorreta",
+      "motivos": [
+        "as rodadas do corretor discordaram em algum critério"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "errado",
+            "evidencia": "o OSI é o modelo da IEEE com 4 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o OSI tem 4 camadas, contrariando a descrição de sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "errado",
+            "evidencia": "O TCP/IP tem 7 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o TCP/IP tem mais camadas que o OSI, ao contrário do que se pede."
+          },
+          {
+            "veredito": "errado",
+            "evidencia": "os dois são usados igualmente na Internet",
+            "evidencia_recusada": "",
+            "justificativa": "Diz que OSI também é usado igualmente, o que é falso para o critério."
+          }
+        ],
+        [
+          {
+            "veredito": "errado",
+            "evidencia": "o OSI é o modelo da IEEE com 4 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que o OSI tem 4 camadas, contrariando a descrição de sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "errado",
+            "evidencia": "O TCP/IP tem 7 camadas",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que TCP/IP tem mais camadas que o OSI, ao contrário do esperado."
+          },
+          {
+            "veredito": "parcial",
+            "evidencia": "os dois são usados igualmente na Internet",
+            "evidencia_recusada": "",
+            "justificativa": "Menciona uso na Internet, mas afirma que OSI também é usado igualmente, o que é incorreto."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "osi_ieee_tcpip_4",
+      "categoria": "palavras_soltas",
+      "texto": "Camadas, protocolos, encapsulamento, MAC, LLC, IP, TCP, aplicação, padronização.",
+      "rotulo": {
+        "criterios": [
+          "ausente",
+          "ausente",
+          "ausente",
+          "ausente"
+        ],
+        "classificacao": "incorreta",
+        "holistico": "incorreta",
+        "justificativa_holistico": "Só palavras soltas."
+      },
+      "classificacao": "incorreta",
+      "motivos": [
+        "a resposta é uma lista de termos, sem frases"
+      ],
+      "rodadas": [
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o modelo OSI tem sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o IEEE 802 cobre só as camadas física e de enlace."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o TCP/IP tem menos camadas que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não diz que o TCP/IP é o modelo usado na prática na Internet."
+          }
+        ],
+        [
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não diz que o modelo OSI tem sete camadas."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não indica que o IEEE 802 cobre apenas as camadas física e de enlace."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não afirma que o TCP/IP tem menos camadas que o OSI."
+          },
+          {
+            "veredito": "ausente",
+            "evidencia": "",
+            "evidencia_recusada": "",
+            "justificativa": "Não menciona que o TCP/IP é usado na prática na Internet."
+          }
+        ]
+      ]
+    },
+    {
+      "id": "criptografia_chave_1",
+      "categoria": "correta",
+      "texto": "Criptografia é escrever de forma oculta: o conteúdo é embaralhado por um algoritmo para ficar incompreensível a quem não deveria ler. A chave é o valor que o algoritmo usa junto com a mensagem para cifrar e decifrar; sem a chave certa não dá para voltar ao texto original, mesmo conhecendo o algoritmo.",
+      "rotulo": {
+        "criterios": [
+          "atendido",
+          "atendido",
+          "atendido"
+        ],
+        "classificacao": "correta",
+        "holistico": "correta",
+        "justificativa_holistico": "Define criptografia e chave."
+      },
+      "classificacao": "correta",
+      "motivos": [],
+      "rodadas": [
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "o conteúdo é embaralhado por um algoritmo para ficar incompreensível a quem não deveria ler",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que a criptografia deixa a mensagem ininteligível para quem não deve lê‑la."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave é o valor que o algoritmo usa junto com a mensagem para cifrar e decifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Define a chave como valor combinado ao algoritmo para cifrar/decifrar."
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "sem a chave certa não dá para voltar ao texto original",
+            "evidencia_recusada": "",
+            "justificativa": "Indica que sem a chave correta a mensagem original não pode ser recuperada."
+          }
+        ],
+        [
+          {
+            "veredito": "atendido",
+            "evidencia": "o conteúdo é embaralhado por um algoritmo para ficar incompreensível a quem não deveria ler",
+            "evidencia_recusada": "",
+            "justificativa": "Explica que a criptografia torna a mensagem incompreensível para quem não deve lê‑la"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "A chave é o valor que o algoritmo usa junto com a mensagem para cifrar e decifrar",
+            "evidencia_recusada": "",
+            "justificativa": "Define a chave como valor usado com o algoritmo para cifrar/decifrar"
+          },
+          {
+            "veredito": "atendido",
+            "evidencia": "sem a chave certa não dá para voltar ao texto original, mesmo conhecendo o algoritmo",
+            "evidencia_recusada": "",
+            "justificativa": "Afirma que sem a chave correta a mensagem não pode ser recuperada"
+          }
+        ]
+      ]
     }
   ],
   "contagem": {
-    "chamadas": 20,
-    "esperas_429": 8
+    "chamadas": 33,
+    "esperas_429": 15
   }
 }
