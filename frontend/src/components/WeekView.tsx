@@ -1,6 +1,5 @@
-import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { motion } from 'motion/react'
-import { eachDayOfInterval, isSameDay, isToday } from 'date-fns'
+import { memo, useMemo, type ReactNode } from 'react'
+import { isToday } from 'date-fns'
 import { CalendarCheck2 } from 'lucide-react'
 import type { StudyEvent } from '../types'
 import { layoutDay, type Cluster } from '../lib/layout'
@@ -8,15 +7,10 @@ import {
   END_HOUR,
   HOUR_HEIGHT,
   START_HOUR,
-  capitalize,
-  fmtPt,
   fmtRange,
   fmtTime,
   pluralAtividades,
-  sameWeek,
   timeToPx,
-  weekEnd,
-  weekStart,
 } from '../lib/time'
 import { EventCard } from './EventCard'
 
@@ -24,88 +18,7 @@ const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR
 export const GRID_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT
 const MAX_LANES = 2
 const CHIP_HEIGHT = 24
-const GRID_COLS = 'grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]'
 
-interface Props {
-  anchor: Date
-  events: StudyEvent[]
-  now: Date
-  onSelect: (e: StudyEvent) => void
-  /** "+N atividades": abre a lista do horário no modal central. */
-  onVerMais: (eventos: StudyEvent[], titulo: string) => void
-}
-
-/** Memo: abrir/fechar o modal de evento não re-renderiza a grade. */
-export const WeekView = memo(function WeekView({ anchor, events, now, onSelect, onVerMais }: Props) {
-  const days = useMemo(() => eachDayOfInterval({ start: weekStart(anchor), end: weekEnd(anchor) }), [anchor])
-  // Eventos de cada dia com identidade estável: os DayColumn (memo) só re-renderizam quando o dia muda.
-  const porDia = useMemo(() => days.map((day) => events.filter((e) => isSameDay(e.start, day))), [days, events])
-  const scrollRef = useRef<HTMLDivElement>(null)
-
-  // Ao abrir a semana atual, rola até perto da hora atual.
-  const isCurrentWeek = sameWeek(anchor, now)
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    el.scrollTop = isCurrentWeek ? Math.max(0, timeToPx(now) - 2 * HOUR_HEIGHT) : 0
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isCurrentWeek, days[0].getTime()])
-
-  return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-colors duration-200 dark:bg-slate-800 dark:ring-slate-700">
-      {/* layoutScroll: o modal mede o card de origem considerando a rolagem da grade. */}
-      <motion.div ref={scrollRef} layoutScroll className="min-h-0 flex-1 overflow-auto">
-        <div className="min-w-[760px]">
-          {/* Cabeçalho dos dias */}
-          <div className={`${GRID_COLS} sticky top-0 z-30 border-b border-slate-200 bg-white transition-colors duration-200 dark:border-slate-700 dark:bg-slate-800`}>
-            <div className="flex items-end justify-center pb-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">GMT-3</div>
-            {days.map((day) => {
-              const today = isToday(day)
-              return (
-                <div
-                  key={day.toISOString()}
-                  className={`border-l border-slate-200 py-3 text-center transition-colors duration-200 dark:border-slate-700 ${
-                    today ? 'bg-accent-50 dark:bg-accent-500/15' : ''
-                  }`}
-                  title={capitalize(fmtPt(day, "EEEE, d 'de' MMMM"))}
-                >
-                  <div
-                    className={`text-[11px] font-semibold uppercase tracking-wider ${
-                      today ? 'text-accent-700 dark:text-accent-300' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    {fmtPt(day, 'EEE').replace('.', '')}
-                  </div>
-                  <div className={`mt-0.5 text-2xl font-semibold ${today ? 'text-accent-700 dark:text-accent-300' : ''}`}>
-                    {day.getDate()}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Grade de horários */}
-          <div className={GRID_COLS}>
-            <HourLabels />
-
-            {days.map((day, dayIndex) => (
-              <DayColumn
-                key={day.toISOString()}
-                day={day}
-                events={porDia[dayIndex]}
-                now={now}
-                onSelect={onSelect}
-                onVerMais={onVerMais}
-              />
-            ))}
-          </div>
-        </div>
-      </motion.div>
-    </div>
-  )
-})
-
-/** Régua de horários (7h às 23h) à esquerda da grade. */
 export function HourLabels() {
   return (
     <div className="relative" style={{ height: GRID_HEIGHT }} aria-hidden="true">

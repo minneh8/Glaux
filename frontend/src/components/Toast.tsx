@@ -3,17 +3,26 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Info, X } from 'lucide-react'
 import { useMotionPresets } from '../lib/motion'
 
-const ToastContext = createContext<(msg: string) => void>(() => {})
+/** Ação do toast (ex.: "Desfazer"): clicar executa e fecha. */
+export interface OpcoesToast {
+  acao?: { rotulo: string; fn: () => void }
+  /** Quanto tempo fica na tela (ms). */
+  duracao?: number
+}
+
+type MostrarToast = (msg: string, opcoes?: OpcoesToast) => void
+
+const ToastContext = createContext<MostrarToast>(() => {})
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toastAtual, setToastAtual] = useState<{ id: number; msg: string } | null>(null)
+  const [toastAtual, setToastAtual] = useState<{ id: number; msg: string; acao?: OpcoesToast['acao'] } | null>(null)
   const timer = useRef<number>()
   const { toast } = useMotionPresets()
 
-  const show = useCallback((msg: string) => {
-    setToastAtual({ id: Date.now(), msg })
+  const show = useCallback<MostrarToast>((msg, opcoes = {}) => {
+    setToastAtual({ id: Date.now(), msg, acao: opcoes.acao })
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setToastAtual(null), 3500)
+    timer.current = window.setTimeout(() => setToastAtual(null), opcoes.duracao ?? (opcoes.acao ? 6000 : 3500))
   }, [])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -34,6 +43,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               <Info className="h-4 w-4 shrink-0 text-accent-700 dark:text-accent-300" aria-hidden="true" />
               <span>{toastAtual.msg}</span>
+              {toastAtual.acao && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toastAtual.acao!.fn()
+                    setToastAtual(null)
+                  }}
+                  className="-my-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent-700 transition-colors hover:bg-accent/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-accent-300"
+                >
+                  {toastAtual.acao.rotulo}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setToastAtual(null)}

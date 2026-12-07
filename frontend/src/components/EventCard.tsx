@@ -56,9 +56,11 @@ export const EventCard = memo(function EventCard({ event, top, height, lane, lan
         <div className="flex w-full items-start justify-between gap-1">
           <Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {compact && <p className="min-w-0 flex-1 truncate text-xs font-semibold leading-tight">{event.title}</p>}
-          <span className={`shrink-0 rounded-md px-1.5 py-px text-[10px] font-bold leading-tight tracking-wide ${MATERIA_CORES[event.cor].badge}`}>
-            {event.subject}
-          </span>
+          {event.cor && (
+            <span className={`shrink-0 rounded-md px-1.5 py-px text-[10px] font-bold leading-tight tracking-wide ${MATERIA_CORES[event.cor].badge}`}>
+              {event.subject}
+            </span>
+          )}
         </div>
         {!compact && <p className="mt-1 line-clamp-2 text-xs font-semibold leading-snug">{event.title}</p>}
         <p className={`mt-0.5 truncate text-[11px] font-medium tabular-nums ${cfg.muted}`}>{range}</p>
