@@ -8,9 +8,7 @@ mesma cara com ou sem backend.
 import math
 from datetime import datetime, timedelta
 
-# Perfil: o Canvas não informa curso nem semestre.
-PERFIL_CURSO = "Ciência da Computação"
-PERFIL_SEMESTRE = 4
+# Nome quando o Canvas não responde. (Curso e semestre vêm do perfil do aluno.)
 PERFIL_NOME_PADRAO = "Estudante"
 
 # Pesos das avaliações (o Canvas não tem o plano de ensino estruturado).
@@ -26,26 +24,6 @@ HORAS_POR_DIA_SEMANA = [0.6, 1.6, 2.9, 1.3, 3.2, 1.1, 0.4]
 PARTES_DO_TEMPO = [0.37, 0.2, 0.17, 0.16, 0.1]
 
 DIAS_HISTORICO = 84
-
-# Grade de aulas: o Canvas não tem horário das aulas. Cada matéria pega um
-# conjunto de horários (dia da semana com 0 = domingo, hora de início).
-GRADES = [
-    [(1, 19), (3, 19)],
-    [(2, 8), (4, 8)],
-    [(2, 19)],
-    [(1, 8), (5, 8)],
-    [(4, 19)],
-    [(3, 8)],
-    [(5, 19)],
-    [(1, 10), (3, 10)],
-    [(2, 10)],
-    [(4, 10)],
-    [(5, 10)],
-    [(6, 8)],
-]
-
-# Blocos de estudo sugeridos (dia da semana, hora, duração em horas).
-ESTUDOS = [(2, 14, 2), (3, 14, 1.5), (4, 15, 1), (6, 10, 2), (5, 16, 1)]
 
 
 def ruido(i: int, semente: int, amplitude: float) -> float:

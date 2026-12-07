@@ -22,12 +22,14 @@ def _resultado_job(cliente, resposta):
 # ---------------------------------------------------------------------------
 # Leitura
 # ---------------------------------------------------------------------------
-def test_perfil_usa_o_nome_do_canvas_e_marca_o_que_e_mock(cliente):
+def test_perfil_usa_o_nome_do_canvas_e_comeca_incompleto(cliente):
     r = cliente.get("/api/perfil").json()
     assert r["nome"] == "Caio Peccinato"
     assert r["canvasConectado"] is True
-    assert r["fontes"] == {"nome": "canvas", "curso": "mock", "semestre": "mock"}
+    assert r["fontes"] == {"nome": "canvas", "curso": "perfil", "semestre": "perfil"}
     assert r["ultimaSincronizacao"]
+    assert (r["curso"], r["semestre"], r["mediaAprovacao"]) == (None, None, 5.0)
+    assert r["perfilCompleto"] is False and r["materiasAcompanhadas"] is None and r["temRotina"] is False
 
 
 def test_perfil_sem_canvas_ainda_abre(cliente, servicos):

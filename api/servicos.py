@@ -53,6 +53,12 @@ class Servicos:
             logger.warning("Falha ao salvar extras do curso %s: %s", course_id, e)
         return resumo
 
+    def classificar_atividade_llm(self, atividade: dict, grupo: str | None):
+        """(Classificacao | None, respondeu) para um assignment ambíguo (só nome, grupo e tipos)."""
+        from src.agente_canvas.classificar_atividades import classificar_llm
+
+        return classificar_llm(atividade, grupo)
+
     # --- Tutor ----------------------------------------------------------------
     def gerar_resumo(self, course_id: int, nome: str, tema: str):
         """CourseSummary do Agente Tutor (RAG + LLM)."""
@@ -61,6 +67,17 @@ class Servicos:
         service = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()))
         return service.generate_summary_for_course(course_id, nome, tema=tema)
 
+    def estruturar_resumo(self, texto: str, fontes: list[dict]) -> str:
+        """Resposta do LLM convertendo o texto do Tutor no JSON do resumo estruturado."""
+        from langchain_core.messages import HumanMessage, SystemMessage
+
+        from api.resumo_estruturado import PROMPT_ESTRUTURAR, mensagem_estruturar
+        from src.agente_tutor.service import TutorService
+
+        llm = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()))._obter_llm()
+        resposta = llm.invoke([SystemMessage(content=PROMPT_ESTRUTURAR),
+                               HumanMessage(content=mensagem_estruturar(texto, fontes))])
+        return str(resposta.content or "")
     # --- Gerador --------------------------------------------------------------
     def gerar_questoes(self, tema: str, course_id: int, quantidade: int, tipos: Sequence[str]):
         """ResultadoGeracao do Agente Gerador (RAG + LLM)."""

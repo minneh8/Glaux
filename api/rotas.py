@@ -2,13 +2,13 @@
 
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from api import config, dados, mock_dados
+from api import calendario, config, dados, mock_dados, resumo_estruturado
 from api.db import Banco
 from api.erros import ErroAPI
 from api.jobs import GerenciadorJobs, Job
@@ -67,17 +67,103 @@ def perfil(request: Request):
     syncs = banco.syncs()
     ultima = banco.kv_get("ultima_sync") or max((s["ultima"] for s in syncs.values()), default=None)
     if not ultima:
-        materias = dados.listar_materias(config.dir_raw(), banco)
+        materias = dados.listar_materias(config.dir_raw(), banco, todas=True)
         ultima = max((m["ultimaSincronizacao"] for m in materias), default=dados.iso(dados.agora()))
     return {
         "nome": nome or mock_dados.PERFIL_NOME_PADRAO,
-        "curso": mock_dados.PERFIL_CURSO,
-        "semestre": mock_dados.PERFIL_SEMESTRE,
         "avatarUrl": avatar,
         "canvasConectado": bool(nome),
         "ultimaSincronizacao": ultima,
-        "fontes": {"nome": "canvas" if nome else "mock", "curso": "mock", "semestre": "mock"},
+        **_perfil_aluno(banco),
+        "fontes": {"nome": "canvas" if nome else "mock", "curso": "perfil", "semestre": "perfil"},
     }
+
+
+def _perfil_aluno(banco: Banco) -> dict:
+    p = banco.perfil()
+    raw = config.dir_raw()
+    tem_rotina = bool(banco.rotina())
+    return {
+        "curso": p["curso"],
+        "semestre": p["semestre"],
+        "mediaAprovacao": p["media_aprovacao"],
+        "materiasAcompanhadas": [str(x) for x in p["materias"]] if p["materias"] is not None else None,
+        "temRotina": tem_rotina,
+        # Completo: curso, semestre e matérias escolhidas (horários são opcionais).
+        "perfilCompleto": bool(p["curso"] and p["semestre"] and p["materias"] is not None
+                               and p["assistente_concluido"]),
+        "sugestoes": {"curso": dados.sugestao_curso(raw), "semestre": dados.sugestao_semestre(raw)},
+    }
+
+
+class PedidoPerfil(BaseModel):
+    curso: Optional[str] = Field(default=None, max_length=120)
+    semestre: Optional[int] = Field(default=None, ge=1, le=10)
+    mediaAprovacao: Optional[float] = Field(default=None, ge=0, le=10)
+    materiasAcompanhadas: Optional[list[str]] = None
+    assistenteConcluido: Optional[bool] = None
+
+
+@router.put("/perfil")
+def salvar_perfil(pedido: PedidoPerfil, request: Request):
+    banco = _banco(request)
+    campos: dict = {}
+    if pedido.curso is not None:
+        campos["curso"] = pedido.curso.strip() or None
+    if pedido.semestre is not None:
+        campos["semestre"] = pedido.semestre
+    if pedido.mediaAprovacao is not None:
+        campos["media_aprovacao"] = round(pedido.mediaAprovacao, 1)
+    if pedido.materiasAcompanhadas is not None:
+        validas = {str(c) for c in dados.cursos(config.dir_raw())}
+        invalidas = [m for m in pedido.materiasAcompanhadas if m not in validas]
+        if invalidas:
+            raise ErroAPI(422, "Matéria desconhecida.", f"Não há dados locais para: {', '.join(invalidas)}.")
+        campos["materias"] = [int(m) for m in pedido.materiasAcompanhadas]
+    if pedido.assistenteConcluido is not None:
+        campos["assistente_concluido"] = pedido.assistenteConcluido
+    banco.salvar_perfil(**campos)
+    return perfil(request)
+
+
+@router.get("/perfil/materias")
+def materias_do_perfil(request: Request):
+    """Todas as matérias do Canvas, com a sugestão de acompanhar ou não (assistente, passo 2)."""
+    return dados.candidatas_materias(config.dir_raw(), _banco(request))
+
+
+class AulaRotina(BaseModel):
+    materiaId: str
+    dia: int = Field(ge=0, le=6, description="0 = domingo")
+    inicio: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    fim: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    local: Optional[str] = Field(default=None, max_length=80)
+
+
+def _rotina_json(banco: Banco) -> list[dict]:
+    # Só as linhas que ainda valem (as encerradas pelo calendário, com "esta e as próximas", ficam de fora).
+    hoje = dados.agora().date().isoformat()
+    return [{"id": a["id"], "materiaId": str(a["course_id"]), "dia": a["dia"], "inicio": a["inicio"],
+             "fim": a["fim"], "local": a["local"]} for a in banco.rotina() if not a["ate"] or a["ate"] >= hoje]
+
+
+@router.get("/rotina")
+def rotina(request: Request):
+    return _rotina_json(_banco(request))
+
+
+@router.put("/rotina")
+def salvar_rotina(aulas: list[AulaRotina], request: Request):
+    validas = {str(c) for c in dados.cursos(config.dir_raw())}
+    for a in aulas:
+        if a.materiaId not in validas:
+            raise ErroAPI(422, "Matéria desconhecida.", f"Não há dados locais para a matéria {a.materiaId}.")
+        if a.fim <= a.inicio:
+            raise ErroAPI(422, "Horário inválido.", f"O fim ({a.fim}) precisa ser depois do início ({a.inicio}).")
+    banco = _banco(request)
+    banco.salvar_rotina([{"course_id": int(a.materiaId), "dia": a.dia, "inicio": a.inicio, "fim": a.fim,
+                          "local": (a.local or "").strip() or None} for a in aulas])
+    return _rotina_json(banco)
 
 
 @router.get("/materias")
@@ -88,7 +174,7 @@ def materias(request: Request):
 @router.get("/materias/{materia_id}")
 def materia(materia_id: str, request: Request):
     _materia_ou_404(materia_id)
-    for m in dados.listar_materias(config.dir_raw(), _banco(request)):
+    for m in dados.listar_materias(config.dir_raw(), _banco(request), todas=True):
         if m["id"] == materia_id:
             return m
     raise ErroAPI(404, "Matéria não encontrada.")
@@ -101,17 +187,58 @@ def eventos(request: Request, inicio: Optional[datetime] = None, fim: Optional[d
     fim = (fim or hoje + timedelta(days=35)).astimezone()
     if fim < inicio:
         raise ErroAPI(422, "Período inválido.", "A data de fim é anterior à de início.")
-    return dados.listar_eventos(dados.listar_materias(config.dir_raw(), _banco(request)), inicio, fim)
+    banco = _banco(request)
+    materias_ = dados.listar_materias(config.dir_raw(), banco)
+    return dados.listar_eventos(materias_, inicio, fim, calendario.ocorrencias(banco, materias_, inicio, fim))
 
 
 @router.get("/avisos")
-def avisos():
-    return dados.listar_avisos(config.dir_raw())
+def avisos(request: Request):
+    return dados.listar_avisos(config.dir_raw(), _banco(request))
 
 
 @router.get("/desempenho/base")
 def desempenho_base(request: Request):
     return dados.base_desempenho(config.dir_raw(), _banco(request))
+
+
+# ---------------------------------------------------------------------------
+# Atividades do Canvas: classificação (tarefa | avaliacao | nota_consolidada)
+# ---------------------------------------------------------------------------
+class PedidoCategoria(BaseModel):
+    categoria: Literal["tarefa", "avaliacao", "componente_nota", "nota_consolidada"]
+
+
+def _atividade_ou_404(atividade_id: str) -> tuple[int, int]:
+    """"93496-272230" → (course_id, assignment_id)."""
+    curso, _, aid = atividade_id.partition("-")
+    cid = dados.course_id_de(curso, config.dir_raw())
+    if cid is None or not aid.isdigit():
+        raise ErroAPI(404, "Atividade não encontrada.", f"Id inválido: {atividade_id}.")
+    if not any(str(a.get("id")) == aid for a in dados.atividades(cid, config.dir_raw())):
+        raise ErroAPI(404, "Atividade não encontrada.", "Sincronize o Canvas e tente de novo.")
+    return cid, int(aid)
+
+
+def _atividade_json(cid: int, a: dict) -> dict:
+    return {"id": f"{cid}-{a.get('id')}", "materiaId": str(cid), "nome": a.get("nome"),
+            "grupo": a.get("grupo"), "categoria": a["categoria"], "confianca": a["confianca"],
+            "motivo": a["motivo"], "origem": a["origem"]}
+
+
+@router.get("/materias/{materia_id}/atividades")
+def atividades_da_materia(materia_id: str, request: Request):
+    cid = _materia_ou_404(materia_id)
+    return [_atividade_json(cid, a) for a in dados.atividades(cid, config.dir_raw(), _banco(request))]
+
+
+@router.patch("/atividades/{atividade_id}")
+def corrigir_categoria(atividade_id: str, pedido: PedidoCategoria, request: Request):
+    cid, aid = _atividade_ou_404(atividade_id)
+    banco = _banco(request)
+    banco.salvar_classificacao_manual(cid, aid, pedido.categoria)
+    a = next(a for a in dados.atividades(cid, config.dir_raw(), banco) if a.get("id") == aid)
+    return _atividade_json(cid, a)
 
 
 # ---------------------------------------------------------------------------
@@ -168,6 +295,10 @@ def _tarefa_sync(request: Request, apenas: Optional[int]):
             novos = len(r.get("novos", [])) + len(r.get("atualizados", [])) + len(r.get("recuperados", []))
             total_novos += novos
             banco.registrar_sync(curso.id, novos)
+            try:
+                dados.resolver_ambiguas(curso.id, config.dir_raw(), banco, servicos.classificar_atividade_llm)
+            except Exception as e:  # noqa: BLE001 - a classificação não derruba a sincronização
+                logger.warning("Falha ao classificar atividades do curso %s: %s", curso.id, e)
         banco.kv_set("ultima_sync", dados.iso(dados.agora()))
         banco.kv_set("canvas_ok", "1")
         return {"novos": total_novos, "materias": len(cursos)}
@@ -203,16 +334,13 @@ class PedidoResumo(BaseModel):
 
 @router.get("/resumos")
 def todos_resumos(request: Request):
-    return [{"id": r["id"], "titulo": r["titulo"], "criadoEm": r["criadoEm"],
-             "conteudo": r["conteudo"], "materiaId": str(r["course_id"])}
-            for r in _banco(request).resumos()]
+    return [resumo_estruturado.resumo_json(r, com_materia=True) for r in _banco(request).resumos()]
 
 
 @router.get("/materias/{materia_id}/resumos")
 def resumos_da_materia(materia_id: str, request: Request):
     cid = _materia_ou_404(materia_id)
-    return [{k: r[k] for k in ("id", "titulo", "criadoEm", "conteudo")}
-            for r in _banco(request).resumos(cid)]
+    return [resumo_estruturado.resumo_json(r) for r in _banco(request).resumos(cid)]
 
 
 @router.post("/resumos", status_code=202)
@@ -234,9 +362,17 @@ def gerar_resumo(pedido: PedidoResumo, request: Request):
         if not texto or texto in (MSG_RECUSA, MSG_TUTOR_SEM_RESUMO):
             raise ErroAPI(422, "Não foi possível gerar o resumo.", MSG_SEM_RESUMO)
         conteudo = dados.formatar_resumo(texto, resumo.sources_used)
-        salvo = banco.salvar_resumo(f"r-{uuid.uuid4().hex[:10]}", cid, tema[:1].upper() + tema[1:],
-                                    tema, conteudo)
-        return {**salvo, "materiaId": str(cid)}
+        job.informar(etapa="Organizando o resumo")
+        try:
+            resposta = servicos.estruturar_resumo(texto, resumo.sources_used)
+        except Exception as e:  # noqa: BLE001 - sem a estrutura, vale o markdown
+            logger.warning("Falha ao estruturar o resumo: %s", e)
+            resposta = ""
+        estrutura = resumo_estruturado.validar_json(resposta, texto, resumo.sources_used, tema)
+        titulo = estrutura.titulo if estrutura else resumo_estruturado.limpar_titulo(tema)
+        salvo = banco.salvar_resumo(f"r-{uuid.uuid4().hex[:10]}", cid, titulo, tema, conteudo,
+                                    estrutura.model_dump_json() if estrutura else None)
+        return resumo_estruturado.resumo_json(salvo, com_materia=True)
 
     return {"job_id": _jobs(request).criar("resumo", tarefa).id}
 
@@ -446,3 +582,89 @@ def resultado_sessao(sessao_id: str, request: Request):
         "porTopico": sorted(por_topico.values(), key=lambda t: t["acertos"] / t["total"]),
         "erradas": [q["id"] for q in questoes if q["id"] in respostas and not respostas[q["id"]]["acertou"]],
     }
+
+
+# ---------------------------------------------------------------------------
+# Novidades por matéria (badges da sincronização)
+# ---------------------------------------------------------------------------
+@router.post("/materias/{materia_id}/visto", status_code=204)
+def marcar_materia_vista(materia_id: str, request: Request):
+    """O aluno abriu a matéria: o badge de novidades dela some."""
+    _banco(request).marcar_vista(_materia_ou_404(materia_id))
+    return Response(status_code=204)
+
+
+# ---------------------------------------------------------------------------
+# Eventos editáveis do calendário (api/calendario.py)
+# ---------------------------------------------------------------------------
+EscopoEvento = Literal["ocorrencia", "proximas", "todas"]
+
+
+class PedidoEvento(BaseModel):
+    titulo: str = Field(min_length=1, max_length=120)
+    tipo: Literal["estudo", "aula", "pessoal"] = "estudo"
+    materiaId: Optional[str] = None
+    inicio: datetime
+    fim: datetime
+    descricao: Optional[str] = Field(default=None, max_length=2000)
+    repetirAte: Optional[date] = None
+    origem: Literal["aluno", "tutor"] = "aluno"
+
+
+class PedidoAlterarEvento(BaseModel):
+    escopo: EscopoEvento = "ocorrencia"
+    inicio: Optional[datetime] = None
+    fim: Optional[datetime] = None
+    titulo: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    tipo: Optional[Literal["estudo", "aula", "pessoal"]] = None
+    materiaId: Optional[str] = None
+    descricao: Optional[str] = Field(default=None, max_length=2000)
+    repetirAte: Optional[date] = None
+
+
+def _materia_opcional(materia_id: Optional[str]) -> Optional[int]:
+    return _materia_ou_404(materia_id) if materia_id else None
+
+
+def _evento(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except calendario.ErroEvento as e:
+        raise ErroAPI(e.status, e.mensagem, e.detalhe) from None
+
+
+@router.post("/eventos", status_code=201)
+def criar_evento(pedido: PedidoEvento, request: Request):
+    evento_id, token = _evento(
+        calendario.criar, _banco(request), titulo=pedido.titulo.strip(), tipo=pedido.tipo,
+        inicio=pedido.inicio, fim=pedido.fim, materia_id=_materia_opcional(pedido.materiaId),
+        descricao=(pedido.descricao or "").strip() or None, repetir_ate=pedido.repetirAte, origem=pedido.origem)
+    return {"id": evento_id, "desfazer": token}
+
+
+@router.patch("/eventos/{evento_id}")
+def alterar_evento(evento_id: str, pedido: PedidoAlterarEvento, request: Request):
+    """Move, redimensiona ou edita. Só os campos enviados mudam."""
+    enviados = pedido.model_dump(exclude_unset=True)
+    dados_ = {k: enviados[k] for k in ("inicio", "fim", "tipo") if k in enviados}
+    if "titulo" in enviados:
+        dados_["titulo"] = pedido.titulo.strip()
+    if "descricao" in enviados:
+        dados_["descricao"] = (pedido.descricao or "").strip() or None
+    if "materiaId" in enviados:
+        dados_["materia_id"] = _materia_opcional(pedido.materiaId)
+    if "repetirAte" in enviados:
+        dados_["repetir_ate"] = pedido.repetirAte
+    token = _evento(calendario.alterar, _banco(request), evento_id, pedido.escopo, dados_)
+    return {"desfazer": token}
+
+
+@router.delete("/eventos/{evento_id}")
+def excluir_evento(evento_id: str, request: Request, escopo: EscopoEvento = "ocorrencia"):
+    return {"desfazer": _evento(calendario.excluir, _banco(request), evento_id, escopo)}
+
+
+@router.post("/eventos/desfazer/{token}", status_code=204)
+def desfazer_evento(token: str, request: Request):
+    _evento(calendario.desfazer, _banco(request), token)
+    return Response(status_code=204)

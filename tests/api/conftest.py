@@ -80,6 +80,8 @@ class ServicosFalsos:
             "# 💡 Aplicação Prática\n* Relatórios [Aula 01 - SQL.pdf, p.4]."
         )
         self.resumo_titulo = "SQL"
+        # Resposta do LLM ao estruturar o resumo (vazia = JSON inválido, cai no markdown).
+        self.resposta_estruturar = ""
         self.resultado_questoes = ResultadoGeracao(
             status="ok", questoes=[questao_me("q1", "B"), questao_me("q2", "A", "Índices"),
                                    questao_diss("q3")],
@@ -87,6 +89,8 @@ class ServicosFalsos:
         self.corretor = None
         self.simulados: list[tuple] = []
         self.chamadas_resumo: list[tuple] = []
+        self.chamadas_llm_atividade: list[str] = []
+        self.resposta_llm_atividade = (None, True)
 
     def canvas(self):
         return object()
@@ -102,6 +106,10 @@ class ServicosFalsos:
             raise self.erro_sync
         return {"novos": ["a.pdf", "b.pdf"], "atualizados": ["c.pdf"], "recuperados": []}
 
+    def classificar_atividade_llm(self, atividade, grupo):
+        self.chamadas_llm_atividade.append(atividade.get("nome"))
+        return self.resposta_llm_atividade
+
     def gerar_resumo(self, course_id, nome, tema):
         self.chamadas_resumo.append((course_id, nome, tema))
         return CourseSummary(
@@ -109,6 +117,11 @@ class ServicosFalsos:
             summary_text=self.resumo_texto,
             sources_used=[{"arquivo": "Aula 01 - SQL.pdf", "pagina": 3, "pagina_fim": 4}],
         )
+
+    def estruturar_resumo(self, texto, fontes):
+        if isinstance(self.resposta_estruturar, Exception):
+            raise self.resposta_estruturar
+        return self.resposta_estruturar
 
     def gerar_questoes(self, tema, course_id, quantidade, tipos):
         return self.resultado_questoes

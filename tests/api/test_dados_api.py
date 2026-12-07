@@ -65,6 +65,15 @@ class _Curso:
             SimpleNamespace(id=2, name="Lista", points_possible=10, due_at=None, submission={"score": None}),
         ]
 
+    apply_assignment_group_weights = True
+
+    def get_assignment_groups(self, **kwargs):
+        assert kwargs == {"include": ["assignments", "submission"]}
+        return [SimpleNamespace(id=70, name="Provas", group_weight=60, assignments=[
+            {"id": 1, "name": "P1", "submission_types": ["on_paper"], "points_possible": 10,
+             "due_at": None, "submission": {"workflow_state": "graded", "score": 7.5}},
+        ])]
+
 
 class _Canvas:
     def get_course(self, course_id, **kwargs):
@@ -83,11 +92,16 @@ def test_salvar_extras_curso(tmp_path):
     svc.canvas = _Canvas()
     svc.user_id = "1"
 
-    assert svc.salvar_extras_curso(5) == {"curso": True, "notas": True, "avisos": True}
+    assert svc.salvar_extras_curso(5) == {"curso": True, "notas": True, "avisos": True, "atividades": True}
     ler = lambda nome: json.loads((tmp_path / "5" / nome).read_text(encoding="utf-8"))  # noqa: E731
     assert ler("curso.json") == {"id": 5, "nome": "CURSO X", "professores": ["Profa. Ana"]}
     assert [n["score"] for n in ler("notas.json")] == [7.5]
     assert ler("avisos.json")[0]["author"] == "Profa. Ana"
+    ativ = ler("atividades.json")
+    assert ativ["aplicar_pesos_grupos"] is True
+    assert ativ["grupos"] == [{"id": 70, "nome": "Provas", "peso": 60}]
+    assert ativ["atividades"][0]["submission_types"] == ["on_paper"]
+    assert ativ["atividades"][0]["envio"]["estado"] == "graded"
 
 
 def test_salvar_extras_continua_quando_uma_parte_falha(tmp_path):
@@ -99,4 +113,4 @@ def test_salvar_extras_continua_quando_uma_parte_falha(tmp_path):
     svc.raw_dir = tmp_path
     svc.canvas = CanvasSemAvisos()
     svc.user_id = "1"
-    assert svc.salvar_extras_curso(5) == {"curso": True, "notas": True, "avisos": False}
+    assert svc.salvar_extras_curso(5) == {"curso": True, "notas": True, "avisos": False, "atividades": True}
