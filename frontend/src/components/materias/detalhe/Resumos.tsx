@@ -7,7 +7,7 @@ import { fmtDiaMes } from '../../../lib/materias'
 import { modalSpring, useMotionPresets } from '../../../lib/motion'
 import { rotaResumos } from '../../../lib/rotas'
 import { ModalResumo, resumoLayoutId } from '../../resumos/ModalResumo'
-import { previaResumo } from '../../resumos/TextoResumo'
+ import { previaResumo } from '../../../lib/resumo' 
 import { Vazio } from '../../ui/EstadoTela'
 import { botaoSecundario, cardSolido } from './comum'
 
@@ -74,7 +74,7 @@ const ResumoCard = memo(function ResumoCard({ resumo, onAbrir }: { resumo: Resum
         <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{resumo.titulo}</span>
         <span className="shrink-0 text-xs text-slate-600 dark:text-slate-400">{fmtDiaMes(resumo.criadoEm)}</span>
       </span>
-      <span className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{previaResumo(resumo.conteudo)}</span>
+      <span className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{previaResumo(resumo)}</span>
     </motion.button>
   )
 })

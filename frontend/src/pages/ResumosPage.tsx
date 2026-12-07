@@ -12,7 +12,7 @@ import { modalSpring, useMotionPresets } from '../lib/motion'
 import { PageHeader } from '../components/PageHeader'
 import { ModalResumo, resumoLayoutId } from '../components/resumos/ModalResumo'
 import { ModalGerarResumo } from '../components/resumos/ModalGerarResumo'
-import { previaResumo } from '../components/resumos/TextoResumo'
+ import { previaResumo } from '../lib/resumo' 
 import { ErroCarregar, Vazio } from '../components/ui/EstadoTela'
 import { botaoPrincipal, botaoSecundario, cardSolido } from '../components/ui/estilos'
 import { campoSelect, campoTexto } from '../components/ui/campos'
@@ -238,7 +238,7 @@ const CardResumo = memo(function CardResumo({
         <span className="ml-auto shrink-0">{fmtDiaMes(resumo.criadoEm)}</span>
       </span>
       <span className="mt-3 text-base font-semibold leading-snug text-slate-900 dark:text-slate-100">{resumo.titulo}</span>
-      <span className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{previaResumo(resumo.conteudo)}</span>
+      <span className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{previaResumo(resumo)}</span>
     </motion.button>
   )
 })

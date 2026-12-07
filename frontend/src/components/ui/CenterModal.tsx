@@ -16,7 +16,7 @@ interface Props {
    */
   layoutId?: string
   /** `md` = max-w-lg (eventos); `lg` = max-w-2xl com rolagem interna (resumos). */
-  tamanho?: 'md' | 'lg'
+  tamanho?: 'md' | 'lg' | 'xl'
   /** Muda quando o conteúdo é trocado com o modal aberto (ex.: lista → evento): faz fade entre eles. */
   contentKey?: string
   /** Chip, título e matéria. O botão X fica fora, fixo no canto. */
@@ -132,7 +132,7 @@ export function CenterModal({ open, onClose, label, layoutId, tamanho = 'md', co
               // borderRadius no style: o motion corrige o arredondamento durante a expansão.
               style={{ borderRadius: 24 }}
               className={`glass pointer-events-auto relative isolate flex max-h-full w-full flex-col overflow-hidden ${
-                tamanho === 'lg' ? 'max-w-2xl' : 'max-w-lg'
+                tamanho === 'xl' ? 'max-w-4xl' : tamanho === 'lg' ? 'max-w-2xl' : 'max-w-lg'
               }`}
             >
               <button

@@ -5,16 +5,14 @@ import type { Materia, Resumo } from '../../data/mock'
 import { capitalize, fmtPt } from '../../lib/time'
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { rotaExercicios } from '../../lib/rotas'
+import { markdownLimpo, minutosLeitura } from '../../lib/resumo'
 import { useToast } from '../Toast'
 import { CenterModal } from '../ui/CenterModal'
 import { botaoPrincipal, botaoSecundario } from '../ui/estilos'
+import { LeituraResumo } from './LeituraResumo'
 import { TextoResumo } from './TextoResumo'
 
 export const resumoLayoutId = (id: string) => `resumo-${id}`
-
-/** Texto para copiar: o markdown sem os marcadores de negrito. */
-const textoParaCopiar = (r: Resumo, materia?: Materia) =>
-  [`# ${r.titulo}`, materia ? materia.nome : '', '', r.conteudo.replace(/\*\*/g, '')].filter((l, i) => i !== 1 || l).join('\n')
 
 /**
  * Leitura do resumo no modal grande, com "Praticar este tema" e "Copiar".
@@ -41,7 +39,7 @@ export function ModalResumo({
   const copiar = async () => {
     if (!exibido) return
     try {
-      await navigator.clipboard.writeText(textoParaCopiar(exibido.resumo, exibido.materia))
+      await navigator.clipboard.writeText(markdownLimpo(exibido.resumo, exibido.materia))
       toast('Resumo copiado')
     } catch {
       toast('Não foi possível copiar. Selecione o texto e copie manualmente.')
@@ -55,24 +53,29 @@ export function ModalResumo({
   }
 
   const m = exibido?.materia
+  const r = exibido?.resumo
 
   return (
     <CenterModal
       open={resumo !== null}
       onClose={onClose}
-      tamanho="lg"
-      label={exibido ? `Resumo: ${exibido.resumo.titulo}` : 'Resumo'}
-      layoutId={exibido && comOrigem ? resumoLayoutId(exibido.resumo.id) : undefined}
-      contentKey={exibido?.resumo.id}
+      tamanho={r?.estrutura ? 'xl' : 'lg'}
+      label={r ? `Resumo: ${r.titulo}` : 'Resumo'}
+      layoutId={r && comOrigem ? resumoLayoutId(r.id) : undefined}
+      contentKey={r?.id}
       art={m ? { nome: m.nome, sigla: m.sigla, cor: MATERIA_CORES[m.cor].hex } : undefined}
       header={
-        exibido && (
+        r && (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Resumo · {capitalize(fmtPt(new Date(exibido.resumo.criadoEm), "d 'de' MMMM"))}
+            {m && (
+              <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide ${MATERIA_CORES[m.cor].badge}`} title={m.nome}>
+                {m.sigla}
+              </span>
+            )}
+            <h2 className="mt-2 max-w-[40ch] text-2xl font-semibold leading-tight text-slate-900 dark:text-white">{r.titulo}</h2>
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+              {capitalize(fmtPt(new Date(r.criadoEm), "d 'de' MMMM"))} · {minutosLeitura(r)} min de leitura
             </p>
-            <h2 className="mt-2 text-xl font-semibold leading-snug text-slate-900 dark:text-white">{exibido.resumo.titulo}</h2>
-            {m && <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{m.nome}</p>}
           </>
         )
       }
@@ -87,7 +90,7 @@ export function ModalResumo({
         </div>
       }
     >
-      {exibido && <TextoResumo conteudo={exibido.resumo.conteudo} />}
+      {r && (r.estrutura ? <LeituraResumo e={r.estrutura} /> : <TextoResumo conteudo={r.conteudo} />)}
     </CenterModal>
   )
 }

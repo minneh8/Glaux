@@ -13,12 +13,6 @@ function comNegrito(texto: string): ReactNode[] {
   )
 }
 
-/** Primeiro parágrafo do resumo (pula títulos e itens de lista). */
-export function previaResumo(conteudo: string) {
-  const linha = conteudo.split('\n').find((l) => l.trim() && !l.trim().startsWith('#') && !l.trim().startsWith('-')) ?? ''
-  return linha.replace(/\*\*/g, '')
-}
-
 /**
  * Formata o markdown simples dos resumos do Agente Tutor: "## Título" (Visão Geral
  * da Aula, Conceitos-Chave, Aplicações, O que costuma cair em provas, Fontes),
