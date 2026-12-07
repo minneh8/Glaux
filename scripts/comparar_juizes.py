@@ -101,11 +101,12 @@ def comparar(a: dict, b: dict, rotulos: dict[str, dict]) -> dict:
     ids = [i for i in rotulos if i in a["linhas"] and i in b["linhas"]]
     la = [a["linhas"][i] for i in ids]
     lb = [b["linhas"][i] for i in ids]
-    so_a = sum(x["juiz"] == rotulos[x["id"]]["holistico"] != y["juiz"] for x, y in zip(la, lb))
-    so_b = sum(y["juiz"] == rotulos[y["id"]]["holistico"] != x["juiz"] for x, y in zip(la, lb))
+    pares = list(zip(la, lb, strict=True))
+    so_a = sum(x["juiz"] == rotulos[x["id"]]["holistico"] != y["juiz"] for x, y in pares)
+    so_b = sum(y["juiz"] == rotulos[y["id"]]["holistico"] != x["juiz"] for x, y in pares)
     discordam = [
         (i, rotulos[i]["holistico"], x["juiz"], y["juiz"])
-        for i, x, y in zip(ids, la, lb)
+        for i, x, y in zip(ids, la, lb, strict=True)
         if x["juiz"] != y["juiz"]
     ]
     return {

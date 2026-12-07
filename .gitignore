@@ -236,3 +236,5 @@ CLAUDE.md
 .DS_Store
 *.zip
 *.part
+# Respostas reais de alunos (coleta): só vão ao GitHub depois de revisadas
+avaliacao/coleta/

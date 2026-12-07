@@ -511,6 +511,32 @@ teste do sinal dá p = 0,18 (7 a 2). Com os vereditos do juiz: 120b no teste
 rotulagem cega (`avaliacao/rotulagem_cega.csv`, já com a definição nova de
 incorreta) decide se 0,20 / 0,40 / 0,80 entra.
 
+## Respostas reais de alunos (preparado em 07/12)
+
+Os três conjuntos têm respostas escritas por mim, e os rótulos também são meus:
+toda medida até aqui pode estar medindo o meu jeito de escrever e corrigir.
+`scripts/coleta_respostas.py` prepara a troca por respostas reais, corrigidas
+por duas pessoas. Tudo fica em `avaliacao/coleta/`, que está no `.gitignore`.
+
+1. `--questionario avaliacao/coleta/questionario.csv`: planilha com os
+   enunciados (das três fontes, ou só os de `--questoes`). A primeira linha pede
+   para não escrever nome, RA, e-mail ou telefone e registra o consentimento.
+2. Os alunos respondem (sem consulta; pode deixar em branco). Meta: **40 ou
+   mais respostas, pelo menos 2 por questão**, de pessoas diferentes.
+3. `--importar-respostas a.csv b.csv`: junta tudo em
+   `avaliacao/coleta/correcao_dataset_reais.json`. Recusa a importação inteira
+   se alguma resposta parecer ter e-mail, CPF, telefone ou RA, e diz a linha.
+4. `--planilha-correcao avaliacao/coleta/correcao.csv`: planilha cega (código
+   opaco, ordem embaralhada) com os critérios numerados. Cada corretor preenche
+   **sozinho** v1..vN (A, P, X ou E) e a classe lida da resposta inteira.
+5. `--importar-correcao corretor1.csv --corretor 1` e o mesmo com
+   `--corretor 2`. Planilha incompleta não grava nada.
+6. `--concordancia`: kappa entre os corretores (classe e critérios) e a lista
+   de discordâncias para os dois decidirem juntos. Abaixo de 0,6 no kappa das
+   classes, as definições estão ambíguas: rever antes de medir o juiz.
+7. `python scripts/avaliar_correcao.py --dataset avaliacao/coleta/correcao_dataset_reais.json`
+   mede o juiz contra o corretor 1.
+
 ## Como rodar
 
 ```bash
