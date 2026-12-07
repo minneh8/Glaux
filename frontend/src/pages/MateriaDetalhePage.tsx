@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
 import type { Materia } from '../data/mock'
-import { getMateria, peekMateria } from '../services/api'
+import { getMateria, marcarMateriaVista, peekMateria } from '../services/api'
 import { useAsync } from '../hooks/useAsync'
 import { MATERIA_CORES } from '../lib/materiaColors'
 import { useMotionPresets } from '../lib/motion'
@@ -38,6 +38,10 @@ export function MateriaDetalhePage() {
   const { id = '' } = useParams()
   const { data, loading, error, recarregar } = useAsync(() => getMateria(id), [id], peekMateria(id))
   const materia = data?.id === id ? data : undefined
+  // Abrir a matéria conta como ver as novidades: o badge dela some (e o total da sidebar diminui).
+  useEffect(() => {
+    if (id) marcarMateriaVista(id)
+  }, [id])
 
   useAmbientColor(materia ? MATERIA_CORES[materia.cor].hex : undefined)
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sincronizarCanvas, sincronizarMateria, type ProgressoSync } from '../services/api'
+import { mostrarPilula } from '../lib/novidades'
 
 export type EstadoGeral =
   | { fase: 'normal' }
@@ -33,6 +34,7 @@ export function useSincronizacao(aoTerminar: () => void) {
     try {
       const { novos } = await sincronizarCanvas((progresso) => setGeral({ fase: 'sincronizando', progresso }))
       setGeral({ fase: 'sucesso', novos })
+      if (novos > 0) mostrarPilula()
       depois(TEMPO_SUCESSO_GERAL, () => setGeral((g) => (g.fase === 'sucesso' ? { fase: 'normal' } : g)))
     } catch (e) {
       setGeral({ fase: 'erro', mensagem: e instanceof Error ? e.message : 'Erro desconhecido.' })
@@ -45,7 +47,8 @@ export function useSincronizacao(aoTerminar: () => void) {
     async (id: string) => {
       setLinhas((l) => ({ ...l, [id]: { fase: 'sincronizando' } }))
       try {
-        await sincronizarMateria(id)
+        const { novos } = await sincronizarMateria(id)
+        if (novos > 0) mostrarPilula()
         setLinhas((l) => ({ ...l, [id]: { fase: 'sucesso' } }))
         depois(TEMPO_SUCESSO_LINHA, () =>
           setLinhas((l) => {

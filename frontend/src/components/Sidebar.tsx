@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   BarChart3,
@@ -16,6 +16,9 @@ import { motion } from 'motion/react'
 import type { PageId } from '../types'
 import { useMotionPresets } from '../lib/motion'
 import { GlassPanel } from './ui/GlassPanel'
+import { BadgeNovidade } from './ui/BadgeNovidade'
+import { totalNovidades, useNovidades } from '../lib/novidades'
+import { getMaterias } from '../services/api'
 
 interface NavItem {
   id: PageId
@@ -42,6 +45,13 @@ export const PAGE_LABELS: Record<PageId, string> = Object.fromEntries(
 export function Sidebar() {
   const [expanded, setExpanded] = useState(false)
   const { springTab } = useMotionPresets()
+  const novidades = useNovidades()
+  // Carrega as novidades ao abrir o app, em qualquer tela (o badge de Matérias depende delas).
+  useEffect(() => {
+    getMaterias().catch(() => {})
+  }, [])
+  // O badge espera a pílula da sincronização voar até aqui (ou sumir) para aparecer.
+  const totalBadge = novidades.pilula ? 0 : totalNovidades(novidades)
 
   const renderItem = (item: NavItem) => {
     const Icon = item.icon
@@ -70,7 +80,12 @@ export function Sidebar() {
                   aria-hidden="true"
                 />
               )}
-              <Icon className="relative h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="relative shrink-0" data-alvo-voo={item.id === 'materias' ? 'materias' : undefined}>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {item.id === 'materias' && (
+                  <BadgeNovidade n={totalBadge} className="absolute -right-2.5 -top-2" rotulo={`Matérias: ${totalBadge} ${totalBadge === 1 ? 'novidade' : 'novidades'}`} />
+                )}
+              </span>
               {expanded && <span className="relative truncate">{item.label}</span>}
             </>
           )}

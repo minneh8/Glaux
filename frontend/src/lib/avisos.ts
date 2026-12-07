@@ -100,20 +100,7 @@ export function gerarAvisos(eventos: StudyEvent[], materias: Materia[], agora: D
       }
     }
 
-    // Agentes falando de uma matéria.
-    if (m.novosMateriais > 0) {
-      const n = m.novosMateriais
-      avisos.push({
-        id: `material-${m.id}-${n}`,
-        origem: 'agente',
-        agente: 'Canvas',
-        lido: false,
-        texto: `${n === 1 ? 'Chegou 1 material novo' : `Chegaram ${n} materiais novos`} do Canvas`,
-        materiaId: m.id,
-        acao: { label: 'Abrir', to: `/materias/${m.id}?aba=materiais` },
-      })
-    }
-
+    // Agentes falando de uma matéria. Materiais novos não viram aviso: aparecem como badges.
     const pior = topicosPorAcerto(m)[0]
     if (pior && pior.acertos < LIMITE_REVISAR) {
       avisos.push({

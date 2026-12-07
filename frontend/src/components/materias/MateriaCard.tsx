@@ -18,6 +18,8 @@ import {
 import { MateriaArt } from '../ui/MateriaArt'
 import { StatusChip } from './StatusChip'
 import { AcertoBar } from './AcertoBar'
+import { BadgeNovidade } from '../ui/BadgeNovidade'
+import { useNovidades } from '../../lib/novidades'
 
 const CONTADORES: { categoria: CategoriaMaterial; icon: LucideIcon }[] = [
   { categoria: 'slide', icon: Presentation },
@@ -25,8 +27,10 @@ const CONTADORES: { categoria: CategoriaMaterial; icon: LucideIcon }[] = [
   { categoria: 'livro', icon: BookOpen },
 ]
 
-export function MateriaCard({ materia }: { materia: Materia }) {
+/** trasoBadge: segundos até o badge de novidades aparecer (um card depois do outro). */
+export function MateriaCard({ materia, atrasoBadge = 0 }: { materia: Materia; atrasoBadge?: number }) {
   const { sharedLayout } = useMotionPresets()
+  const novidades = useNovidades().contagens[materia.id] ?? materia.novidades ?? 0
   const status = calcularStatus(materia)
   const prazo = proximoPrazo(materia)
   const dias = prazo ? diasAte(prazo.data) : null
@@ -39,6 +43,9 @@ export function MateriaCard({ materia }: { materia: Materia }) {
       className="group relative isolate flex w-full flex-col rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-[box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:bg-slate-800 dark:ring-slate-700 dark:hover:ring-slate-500"
     >
       <div className={`h-1.5 rounded-t-2xl ${MATERIA_CORES[materia.cor].strip}`} aria-hidden="true" />
+
+      {/* Badge de novidades da sincronização, como notificação de app. */}
+      <BadgeNovidade n={novidades} atraso={atrasoBadge} className="absolute -right-2 -top-2 z-10 h-6 min-w-6 text-xs" />
 
       {/* Ilustração no canto, atrás do conteúdo. O recorte fica num wrapper próprio (o card não pode ter overflow-hidden). */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl" aria-hidden="true">

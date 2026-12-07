@@ -8,6 +8,7 @@ import { PageHeader } from '../components/PageHeader'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { MateriaCard } from '../components/materias/MateriaCard'
 import { ErroCarregar, Vazio } from '../components/ui/EstadoTela'
+import { useNovidades } from '../lib/novidades'
 
 type Filtro = 'todas' | 'semana' | 'revisar'
 
@@ -33,6 +34,11 @@ export function MateriasPage() {
       return true
     })
   }, [materias, busca, filtro])
+
+  // Badges de novidades surgem um por um (120 ms), depois da entrada da página.
+  const { contagens } = useNovidades()
+  const comNovidade = filtradas.filter((m) => (contagens[m.id] ?? m.novidades ?? 0) > 0).map((m) => m.id)
+  const atrasoBadge = (id: string) => 0.3 + Math.max(0, comNovidade.indexOf(id)) * 0.12
 
   const limpar = () => {
     setBusca('')
@@ -105,10 +111,10 @@ export function MateriasPage() {
             </button>
           </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-5 pt-2 md:grid-cols-2 xl:grid-cols-3">
             {filtradas.map((m) => (
               <li key={m.id} className="flex">
-                <MateriaCard materia={m} />
+                <MateriaCard materia={m} atrasoBadge={atrasoBadge(m.id)} />
               </li>
             ))}
           </ul>

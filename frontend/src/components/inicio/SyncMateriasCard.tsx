@@ -5,6 +5,8 @@ import type { EstadoGeral, EstadoLinha } from '../../hooks/useSincronizacao'
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { tempoRelativo } from '../../lib/time'
 import { cardSolido } from '../ui/estilos'
+import { BadgeNovidade } from '../ui/BadgeNovidade'
+import { useNovidades } from '../../lib/novidades'
 
 interface Props {
   materias: Materia[]
@@ -17,6 +19,7 @@ interface Props {
 // Tamanhos de texto do card: text-sm (título e nomes) e text-xs (detalhes).
 export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar }: Props) {
   const geralRodando = geral.fase === 'sincronizando'
+  const { contagens } = useNovidades()
   const materiaDaGeral = geralRodando ? geral.progresso?.materia : undefined
 
   return (
@@ -37,6 +40,7 @@ export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar
             <li key={m.id} className="flex items-center gap-3 rounded-xl px-2 py-2">
               <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${MATERIA_CORES[m.cor].strip}`} aria-hidden="true" />
               <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-2">
                 <Link
                   to={`/materias/${m.id}`}
                   className="block truncate rounded text-sm font-medium text-slate-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-slate-100"
@@ -44,15 +48,12 @@ export function SyncMateriasCard({ materias, agora, geral, linhas, onSincronizar
                 >
                   {m.nome}
                 </Link>
+                <BadgeNovidade n={contagens[m.id] ?? m.novidades ?? 0} className="shrink-0" />
+                </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
                   {girando ? 'sincronizando…' : `atualizada ${tempoRelativo(m.ultimaSincronizacao, agora)}`}
                 </p>
               </div>
-              {m.novosMateriais > 0 && (
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold bg-accent-soft text-accent-ink`}>
-                  {m.novosMateriais} {m.novosMateriais === 1 ? 'novo' : 'novos'}
-                </span>
-              )}
               <button
                 type="button"
                 onClick={() => onSincronizar(m.id)}
