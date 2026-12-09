@@ -166,31 +166,23 @@ class OrchestratorService:
                     )
 
             case "GERAR_QUESTOES":
+                # O Gerador busca direto no RAG e nao le os resumos do Tutor:
+                # rodar o Tutor antes dele so gastaria a cota do Groq.
                 has_pdfs = self.has_local_data(resolved_id, require_content_pdfs=True)
                 is_indexed = self.is_course_indexed_in_rag(resolved_id)
-                has_summary = self.has_summary_in_state(state, resolved_id)
 
                 if state.force_sync or not has_pdfs:
-                    steps = ["canvas_agent", "rag_index_node", "tutor_agent", "question_generator_agent"]
+                    steps = ["canvas_agent", "rag_index_node", "question_generator_agent"]
                     reason = (
                         "PDFs ausentes ou sincronizacao forcada; "
-                        "executando ingestao, indexacao RAG e sintese antes de gerar questoes."
+                        "executando ingestao e indexacao RAG antes de gerar questoes."
                     )
                 elif not is_indexed:
-                    steps = ["rag_index_node", "tutor_agent", "question_generator_agent"]
-                    reason = (
-                        "Indexando PDFs no ChromaDB e preparando topicos antes do Gerador."
-                    )
-                elif not has_summary:
-                    steps = ["tutor_agent", "question_generator_agent"]
-                    reason = (
-                        "RAG pronto; acionando Tutor para mapear topicos antes do Gerador."
-                    )
+                    steps = ["rag_index_node", "question_generator_agent"]
+                    reason = "Indexando PDFs no ChromaDB antes do Gerador."
                 else:
                     steps = ["question_generator_agent"]
-                    reason = (
-                        "RAG e resumos prontos; acionando Agente Gerador diretamente."
-                    )
+                    reason = "RAG pronto; acionando Agente Gerador diretamente."
 
             case "PLANEJAR_ESTUDO":
                 has_schedule_data = self.has_local_data(resolved_id, require_pdfs=False)

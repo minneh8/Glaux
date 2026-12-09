@@ -138,7 +138,8 @@ def _app_questoes():
         }
 
     def simulado_falso(curso_id, questoes, respostas):
-        # não grava student_performance.json; devolve o que recebeu para conferir
+        # não grava student_performance.json; conta as gravações e devolve o que recebeu
+        acoes.__dict__["_simulados_gravados"] = acoes.__dict__.get("_simulados_gravados", 0) + 1
         return {
             "nota": 5.0,
             "acertos": 1,
@@ -210,6 +211,39 @@ def test_salvar_desempenho_usa_as_correcoes(app_test):
     assert any("5.0 / 10.0" in s.value for s in at.success)
     revisao = " ".join(w.value for w in at.warning)
     assert "=B" in revisao and "=ACERTOU" in revisao  # parcialmente correta conta acerto
+
+
+def test_salvar_desempenho_duas_vezes_grava_um_simulado_so(app_test):
+    from app.streamlit_app import MSG_DESEMPENHO_JA_SALVO
+
+    acoes.__dict__["_simulados_gravados"] = 0
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    assert not at.exception
+    assert acoes.__dict__["_simulados_gravados"] == 1
+    assert any(MSG_DESEMPENHO_JA_SALVO in w.value for w in at.warning)
+
+    # Um simulado novo pode ser salvo de novo.
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    assert acoes.__dict__["_simulados_gravados"] == 2
+
+
+def test_fonte_mostra_uma_pagina_sem_intervalo(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    fontes = [c.value for c in at.caption if c.value.startswith("Fonte:")]
+    assert fontes and all(f == "Fonte: aula_01.pdf, p. 3" for f in fontes)
 
 
 def _resultado(classificacao):
