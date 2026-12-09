@@ -4,7 +4,7 @@ Guarda cada simulado gerado (questões, respostas, correções e se o desempenho
 já foi salvo para o Tutor). Serve para duas coisas:
 
 - a aba Questões do Streamlit recarregar o último simulado como estava;
-- o gerador evitar repetir enunciados de simulados anteriores do mesmo tema.
+- o gerador evitar repetir questões de simulados anteriores do mesmo tema.
 
 O app tem um usuário só (estudante_glaux), então o arquivo é por curso.
 A gravação é atômica (arquivo temporário + replace): um erro no meio não
@@ -116,20 +116,26 @@ def registrar_correcao(
     return atualizar(curso_id, simulado_id, pasta, respostas=respostas, correcoes=correcoes)
 
 
-def enunciados_anteriores(
+def questoes_anteriores(
     curso_id: int,
     tema: str,
     pasta: Path | None = None,
     limite: int = MAX_ENUNCIADOS_ANTERIORES,
-) -> list[str]:
-    """Enunciados dos simulados anteriores do mesmo tema (comparado sem acento e caixa).
+) -> list[dict[str, Any]]:
+    """Questões dos simulados anteriores do mesmo tema (comparado sem acento e caixa).
 
-    Os mais recentes primeiro, até `limite`.
+    Cada uma como {"enunciado", "arquivo", "pagina"}, as mais recentes primeiro,
+    até `limite`. É o formato que gerar_questoes(anteriores=...) espera.
     """
     alvo = normalizar(tema)
-    enunciados: list[str] = []
+    anteriores: list[dict[str, Any]] = []
     for simulado in reversed(carregar(curso_id, pasta)):
         for questao in simulado.get("questoes", []):
-            if normalizar(questao.get("tema") or simulado.get("tema") or "") == alvo:
-                enunciados.append(str(questao.get("enunciado") or ""))
-    return [e for e in enunciados if e][:limite]
+            enunciado = str(questao.get("enunciado") or "")
+            if not enunciado or normalizar(questao.get("tema") or simulado.get("tema") or "") != alvo:
+                continue
+            ref = questao.get("trecho_referencia") or {}
+            anteriores.append(
+                {"enunciado": enunciado, "arquivo": ref.get("arquivo"), "pagina": ref.get("pagina")}
+            )
+    return anteriores[:limite]

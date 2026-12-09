@@ -83,6 +83,10 @@ def main() -> int:
         "--questoes", type=int, default=None, metavar="N",
         help=f"gera N questões (1 a {TETO_QUESTOES}) sobre --tema no --curso.",
     )
+    parser.add_argument(
+        "--dificuldade", choices=("facil", "medio", "dificil"), default=None,
+        help="nível das questões (padrão: medio).",
+    )
     args = parser.parse_args()
     if args.questoes is not None:
         if args.tema is None or args.curso is None:
@@ -104,6 +108,7 @@ def main() -> int:
         curso_alvo=args.curso,
         sync_completo=args.completo,
         quantidade_questoes=args.questoes,
+        dificuldade=args.dificuldade,
     )
 
     print("Iniciando execucao orquestrada do Projeto Glaux...\n")

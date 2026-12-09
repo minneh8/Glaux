@@ -211,6 +211,7 @@ def executar_acao(
     tema: Optional[str] = None,
     quantidade: Optional[int] = None,
     forcar: bool = False,
+    dificuldade: Optional[str] = None,
     *,
     course_name: Optional[str] = None,
     available_minutes: int = 120,
@@ -231,6 +232,7 @@ def executar_acao(
         curso_alvo=course_id,
         force_sync=forcar,
         quantidade_questoes=quantidade,
+        dificuldade=dificuldade,
         available_minutes=available_minutes,
     )
 

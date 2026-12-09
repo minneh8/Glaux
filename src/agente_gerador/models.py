@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 
 LETRAS = ("A", "B", "C", "D")
 
+Dificuldade = Literal["facil", "medio", "dificil"]
+
 Letra = Literal["A", "B", "C", "D"]
 
 # Texto com pelo menos um caractere visível. Os espaços nas pontas são removidos.
@@ -47,8 +49,11 @@ class QuestaoMultiplaEscolha(BaseModel):
     correta: Letra
     assunto: TextoNaoVazio
     trecho_referencia: TrechoReferencia
-    # Preenchido pelo código (checagem.py), nunca pelo LLM: alerta para o aluno.
+    # Preenchidos pelo código, nunca pelo LLM: alerta da checagem para o aluno,
+    # nível pedido e tema do pedido (o simulado de revisão mistura temas).
     aviso: str | None = None
+    dificuldade: Dificuldade | None = None
+    tema: str | None = None
 
     @field_validator("alternativas")
     @classmethod
@@ -96,6 +101,8 @@ class QuestaoDissertativa(BaseModel):
     resposta_esperada: TextoNaoVazio
     criterios: list[Criterio] = Field(min_length=2, max_length=MAX_CRITERIOS)
     trecho_referencia: TrechoReferencia
+    dificuldade: Dificuldade | None = None  # preenchido pelo código
+    tema: str | None = None  # preenchido pelo código
 
     @field_validator("criterios")
     @classmethod

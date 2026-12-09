@@ -116,6 +116,7 @@ def _app_questoes():
     from src.interface import acoes
 
     def executar_falso(acao, curso_id, **kwargs):
+        acoes.__dict__["_ultimo_pedido"] = kwargs
         return {
             "erro": None,
             "resultados": {"gerador": {"status": "ok", "questoes": [questao_multipla(), questao_dissertativa()]}},
@@ -273,6 +274,19 @@ def test_recarregar_a_pagina_mantem_simulado_respostas_e_correcoes(app_test):
     from app.streamlit_app import MSG_DESEMPENHO_JA_SALVO
 
     assert any(MSG_DESEMPENHO_JA_SALVO in w.value for w in recarregada.warning)
+
+
+def test_dificuldade_escolhida_vai_para_o_gerador_e_para_o_historico(app_test, tmp_path):
+    from src.agente_gerador import historico
+
+    at = app_test
+    at.run()
+    assert at.selectbox(key="dificuldade_quest").value == "medio"  # padrão
+    at.selectbox(key="dificuldade_quest").set_value("dificil")
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    assert acoes.__dict__["_ultimo_pedido"]["dificuldade"] == "dificil"
+    assert historico.ultimo(42)["dificuldade"] == "dificil"
 
 
 def test_gerar_de_novo_limpa_as_respostas_do_simulado_anterior(app_test):

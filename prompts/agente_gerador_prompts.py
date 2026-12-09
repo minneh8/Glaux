@@ -27,6 +27,7 @@ def montar_prompt_usuario(
     tipos: Sequence[str],
     trechos: Sequence[dict],
     ja_feitas: Sequence[dict] = (),
+    dificuldade: str = "medio",
 ) -> str:
     """Monta a mensagem do usuário: os dados do pedido, cada um na sua tag.
 
@@ -42,6 +43,7 @@ def montar_prompt_usuario(
         f"<tema>{tema}</tema>",
         f"<quantidade>{quantidade}</quantidade>",
         f"<tipos>{json.dumps(list(tipos), ensure_ascii=False)}</tipos>",
+        f"<dificuldade>{dificuldade}</dificuldade>",
         "<trechos>",
         _json(material),
         "</trechos>",
@@ -81,6 +83,7 @@ FORMATO_RESPOSTA = {
 EXEMPLO_TEMA = "fotossíntese"
 EXEMPLO_QUANTIDADE = 2
 EXEMPLO_TIPOS = ("multipla_escolha", "dissertativa")
+EXEMPLO_DIFICULDADE = "facil"
 EXEMPLO_TRECHOS = [
     {
         "arquivo": "exemplo_ficticio.pdf",
@@ -148,7 +151,8 @@ EXEMPLO_SAIDA = {
 }
 
 _EXEMPLO_ENTRADA = montar_prompt_usuario(
-    EXEMPLO_TEMA, EXEMPLO_QUANTIDADE, EXEMPLO_TIPOS, EXEMPLO_TRECHOS
+    EXEMPLO_TEMA, EXEMPLO_QUANTIDADE, EXEMPLO_TIPOS, EXEMPLO_TRECHOS,
+    dificuldade=EXEMPLO_DIFICULDADE,
 )
 
 PROMPT_SISTEMA_GERADOR = f"""Você cria questões de estudo para alunos de graduação, a partir do \
@@ -158,6 +162,7 @@ A mensagem do usuário traz:
 - <tema>: o assunto das questões;
 - <quantidade>: quantas questões criar, no total;
 - <tipos>: os tipos permitidos, entre "multipla_escolha" e "dissertativa";
+- <dificuldade>: o nível de todas as questões, "facil", "medio" ou "dificil";
 - <trechos>: uma lista JSON de trechos do material, cada um com "arquivo", "pagina" e "texto";
 - <ja_feitas> (às vezes): questões que o aluno já tem, com "enunciado", "arquivo" e "pagina".
 
@@ -195,8 +200,13 @@ ou exemplo.
 10. Em "assunto", escreva o subtema da questão em poucas palavras.
 11. Se vier <ja_feitas>, não repita nenhuma dessas questões nem pergunte a mesma coisa com \
 outras palavras. Prefira trechos que nenhuma delas usou. <quantidade> conta só as questões novas.
-12. Escreva em português do Brasil.
-13. Responda somente com o JSON, sem nenhum texto antes ou depois.
+12. Siga a <dificuldade> em todas as questões:
+   - "facil": lembrar ou reconhecer um conceito, definição ou fato que está no trecho;
+   - "medio": aplicar o conceito a uma situação ou exemplo simples;
+   - "dificil": analisar, comparar ou relacionar ideias do material, ou prever uma consequência.
+   Em qualquer nível, a resposta correta precisa estar sustentada pelo trecho.
+13. Escreva em português do Brasil.
+14. Responda somente com o JSON, sem nenhum texto antes ou depois.
 
 Formato da resposta (os "..." e os números são só marcadores):
 {_json(FORMATO_RESPOSTA)}

@@ -47,16 +47,17 @@ def test_simulado_inexistente_levanta_key_error(tmp_path):
         historico.atualizar(42, "nao-existe", tmp_path, salvo_para_tutor=True)
 
 
-def test_enunciados_anteriores_so_do_tema_mais_recentes_primeiro(tmp_path):
+def test_questoes_anteriores_so_do_tema_mais_recentes_primeiro(tmp_path):
     historico.novo_simulado(42, "Modelo OSI", [questao("antigo")], pasta=tmp_path)
     historico.novo_simulado(42, "TCP", [questao("outro tema")], pasta=tmp_path)
-    historico.novo_simulado(42, "modelo osi", [questao("novo")], pasta=tmp_path)
+    com_fonte = {**questao("novo"), "trecho_referencia": {"arquivo": "a.pdf", "pagina": 3}}
+    historico.novo_simulado(42, "modelo osi", [com_fonte], pasta=tmp_path)
     # questão de simulado de revisão guarda o próprio tema
     historico.novo_simulado(42, "revisão", [questao("da revisão", tema="Modelo OSI")], pasta=tmp_path)
-    assert historico.enunciados_anteriores(42, "MODELO OSI", tmp_path) == [
-        "da revisão", "novo", "antigo"
-    ]
-    assert historico.enunciados_anteriores(42, "modelo osi", tmp_path, limite=1) == ["da revisão"]
+    anteriores = historico.questoes_anteriores(42, "MODELO OSI", tmp_path)
+    assert [a["enunciado"] for a in anteriores] == ["da revisão", "novo", "antigo"]
+    assert anteriores[1] == {"enunciado": "novo", "arquivo": "a.pdf", "pagina": 3}
+    assert len(historico.questoes_anteriores(42, "modelo osi", tmp_path, limite=1)) == 1
 
 
 def test_gravacao_e_json_legivel(tmp_path):

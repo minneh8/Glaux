@@ -9,11 +9,15 @@ from typing import Any
 
 from src.state import GlauxState
 
-from .service import TETO_QUESTOES, gerar_questoes
+from . import historico
+from .service import DIFICULDADE_PADRAO, DIFICULDADES, TETO_QUESTOES, gerar_questoes
 
 MENSAGEM_SEM_ALVO = "Não consegui gerar questões: faltou escolher o tema ou a disciplina."
 MENSAGEM_QUANTIDADE_INVALIDA = (
     f"Não consegui gerar questões: a quantidade deve ser um número de 1 a {TETO_QUESTOES}."
+)
+MENSAGEM_DIFICULDADE_INVALIDA = (
+    "Não consegui gerar questões: a dificuldade deve ser fácil, médio ou difícil."
 )
 
 
@@ -46,7 +50,19 @@ def gerador_questoes_node(state: GlauxState) -> dict[str, Any]:
             "generation_message": MENSAGEM_QUANTIDADE_INVALIDA,
         }
 
-    resultado = gerar_questoes(tema, state.curso_alvo, quantidade)
+    dificuldade = state.dificuldade or DIFICULDADE_PADRAO
+    if dificuldade not in DIFICULDADES:
+        return {
+            "generated_questions": [],
+            "generation_status": "erro",
+            "generation_message": MENSAGEM_DIFICULDADE_INVALIDA,
+        }
+
+    # Questões de simulados anteriores do mesmo tema, para não repetir.
+    anteriores = historico.questoes_anteriores(state.curso_alvo, tema)
+    resultado = gerar_questoes(
+        tema, state.curso_alvo, quantidade, dificuldade=dificuldade, anteriores=anteriores
+    )
     return {
         "generated_questions": [questao.model_dump() for questao in resultado.questoes],
         "generation_status": resultado.status,
