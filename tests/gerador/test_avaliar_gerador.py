@@ -126,6 +126,10 @@ def test_falha_da_api_conta_chamada_e_motivo(capsys):
         ("tentativa 1 de 2: a questão 2 é inválida: correta: Field required (descartada)",
          "questão inválida"),
         ("tentativa 2 de 2 falhou: o LLM recusou completar", "recusou completar"),
+        ("tentativa 1 de 2: a questão q2 repete o enunciado de outra (descartada)",
+         "descartada: enunciado repetido"),
+        ("tentativa 1 de 2: a questão q1 tem alternativas quase iguais (descartada)",
+         "descartada: alternativas quase iguais"),
         ("JSON inválido: Expecting value", "outra"),
     ],
 )
@@ -179,3 +183,17 @@ def test_guardar_questoes_grava_o_resultado_completo_fora_do_relatorio(capsys, t
     dados = json.loads((pasta / "dentro_overfitting.json").read_text(encoding="utf-8"))
     assert dados["status"] == "ok" and len(dados["questoes"]) == 2
     assert "Pergunta de múltipla escolha" not in capsys.readouterr().out
+
+
+def test_conta_as_multiplas_com_aviso():
+    script = carregar_script()
+    linhas = [
+        {"grupo": "dentro", "tema": "a", "status": "ok", "chamadas": 1, "falhas": [],
+         "tempo_s": 1.0, "corretas_antes": ["A"], "corretas_depois": ["B", "C"], "com_aviso": 1},
+        {"grupo": "dentro", "tema": "b", "status": "ok", "chamadas": 1, "falhas": [],
+         "tempo_s": 1.0, "corretas_antes": [], "corretas_depois": ["D"]},
+    ]
+    resumo = script.resumir(linhas)
+    assert resumo["com_aviso"] == 1 and resumo["entregues"] == 3
+    texto = script.relatorio(linhas, resumo, 42, 2, "hoje")
+    assert "correta sem apoio no trecho: 1 de 3" in texto
