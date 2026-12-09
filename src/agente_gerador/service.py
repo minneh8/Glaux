@@ -142,10 +142,14 @@ def montar_mensagens(
     trechos: Sequence[dict],
     ja_feitas: Sequence[Questao | Mapping[str, Any]] = (),
     dificuldade: str = DIFICULDADE_PADRAO,
+    foco: Sequence[str] = (),
 ) -> list[dict]:
-    """Mensagens do pedido. ja_feitas (aceitas ou do histórico) o LLM não deve repetir."""
+    """Mensagens do pedido. ja_feitas (aceitas ou do histórico) o LLM não deve repetir;
+    foco são subtemas a priorizar (simulado de revisão)."""
     feitas = [_como_ja_feita(q) for q in ja_feitas]
-    usuario = montar_prompt_usuario(tema, quantidade, tipos, trechos, feitas, dificuldade)
+    usuario = montar_prompt_usuario(
+        tema, quantidade, tipos, trechos, feitas, dificuldade, foco
+    )
     return [
         {"role": "system", "content": PROMPT_SISTEMA_GERADOR},
         {"role": "user", "content": usuario},
@@ -342,12 +346,14 @@ def gerar_questoes(
     embutir: Embutir | None = None,
     dificuldade: str = DIFICULDADE_PADRAO,
     anteriores: Sequence[Mapping[str, Any]] = (),
+    foco: Sequence[str] = (),
 ) -> ResultadoGeracao:
     """Gera `quantidade` questões sobre `tema` com o material do curso.
 
     anteriores: questões de simulados anteriores do mesmo tema ({"enunciado",
     "arquivo", "pagina"}, ver historico.questoes_anteriores). Vão para <ja_feitas>,
     seus trechos vão para o fim da lista e a checagem descarta enunciados repetidos.
+    foco: subtemas a priorizar (os assuntos errados, no simulado de revisão).
     """
     tipos = _validar_entrada(tema, course_id, quantidade, tipos, dificuldade)
     tema = tema.strip()
@@ -369,7 +375,7 @@ def gerar_questoes(
     for tentativa in range(1, TENTATIVAS + 1):
         faltam = quantidade - len(aceitas)
         mensagens = montar_mensagens(
-            tema, faltam, tipos, trechos, [*anteriores, *aceitas], dificuldade
+            tema, faltam, tipos, trechos, [*anteriores, *aceitas], dificuldade, foco
         )
         try:
             lote = validar_saida(chamar_llm(mensagens), tipos, trechos)
@@ -506,6 +512,8 @@ def avaliar_respostas_e_registrar(
     pontos = 0.0
     topicos_errados: list[str] = []
     detalhes: list[dict[str, Any]] = []
+    # Por tema pedido (questões geradas antes de 09/12 não têm "tema" e ficam de fora).
+    por_tema: dict[str, dict[str, Any]] = {}
 
     for idx, q in enumerate(questoes, start=1):
         qid = str(q.get("id") or f"q{idx}")
@@ -530,6 +538,13 @@ def avaliar_respostas_e_registrar(
         pontos += credito
         if fraco and assunto:
             topicos_errados.append(assunto)
+        tema = str(q.get("tema") or "").strip()
+        if tema:
+            registro = por_tema.setdefault(tema, {"pontos": 0.0, "n": 0, "assuntos_errados": []})
+            registro["pontos"] += credito
+            registro["n"] += 1
+            if fraco and assunto:
+                registro["assuntos_errados"].append(assunto)
         detalhes.append(
             {"id": qid, "acertou": not fraco, "nota": credito, "assunto": assunto, **detalhe}
         )
@@ -550,6 +565,7 @@ def avaliar_respostas_e_registrar(
         nota_obtida=nota,
         topicos_errados=topicos_errados,
         processed_dir=processed_dir,
+        por_tema=por_tema,
     )
 
     return {

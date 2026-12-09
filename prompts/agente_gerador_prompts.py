@@ -28,6 +28,7 @@ def montar_prompt_usuario(
     trechos: Sequence[dict],
     ja_feitas: Sequence[dict] = (),
     dificuldade: str = "medio",
+    foco: Sequence[str] = (),
 ) -> str:
     """Monta a mensagem do usuário: os dados do pedido, cada um na sua tag.
 
@@ -50,6 +51,8 @@ def montar_prompt_usuario(
     ]
     if ja_feitas:
         linhas += ["<ja_feitas>", _json(list(ja_feitas)), "</ja_feitas>"]
+    if foco:
+        linhas.append(f"<foco>{json.dumps(list(foco), ensure_ascii=False)}</foco>")
     return "\n".join(linhas)
 
 
@@ -164,7 +167,8 @@ A mensagem do usuário traz:
 - <tipos>: os tipos permitidos, entre "multipla_escolha" e "dissertativa";
 - <dificuldade>: o nível de todas as questões, "facil", "medio" ou "dificil";
 - <trechos>: uma lista JSON de trechos do material, cada um com "arquivo", "pagina" e "texto";
-- <ja_feitas> (às vezes): questões que o aluno já tem, com "enunciado", "arquivo" e "pagina".
+- <ja_feitas> (às vezes): questões que o aluno já tem, com "enunciado", "arquivo" e "pagina";
+- <foco> (às vezes): subtemas do <tema> em que o aluno errou antes.
 
 Regras:
 1. Use somente o conteúdo entre <trechos> e </trechos>.
@@ -200,13 +204,15 @@ ou exemplo.
 10. Em "assunto", escreva o subtema da questão em poucas palavras.
 11. Se vier <ja_feitas>, não repita nenhuma dessas questões nem pergunte a mesma coisa com \
 outras palavras. Prefira trechos que nenhuma delas usou. <quantidade> conta só as questões novas.
-12. Siga a <dificuldade> em todas as questões:
+12. Se vier <foco>, dê prioridade a esses subtemas, desde que os trechos os sustentem. \
+Não invente conteúdo para cobri-los; o <tema> continua sendo o assunto das questões.
+13. Siga a <dificuldade> em todas as questões:
    - "facil": lembrar ou reconhecer um conceito, definição ou fato que está no trecho;
    - "medio": aplicar o conceito a uma situação ou exemplo simples;
    - "dificil": analisar, comparar ou relacionar ideias do material, ou prever uma consequência.
    Em qualquer nível, a resposta correta precisa estar sustentada pelo trecho.
-13. Escreva em português do Brasil.
-14. Responda somente com o JSON, sem nenhum texto antes ou depois.
+14. Escreva em português do Brasil.
+15. Responda somente com o JSON, sem nenhum texto antes ou depois.
 
 Formato da resposta (os "..." e os números são só marcadores):
 {_json(FORMATO_RESPOSTA)}

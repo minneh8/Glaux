@@ -79,7 +79,12 @@ def gerador_questoes_node(state: GlauxState) -> dict[str, Any]:
     # Questões de simulados anteriores do mesmo tema, para não repetir.
     anteriores = historico.questoes_anteriores(state.curso_alvo, tema)
     resultado = gerar_questoes(
-        tema, state.curso_alvo, quantidade, dificuldade=dificuldade, anteriores=anteriores
+        tema,
+        state.curso_alvo,
+        quantidade,
+        dificuldade=dificuldade,
+        anteriores=anteriores,
+        foco=state.foco_assuntos,
     )
     return {
         "generated_questions": [questao.model_dump() for questao in resultado.questoes],

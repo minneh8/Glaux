@@ -212,6 +212,7 @@ def executar_acao(
     quantidade: Optional[int] = None,
     forcar: bool = False,
     dificuldade: Optional[str] = None,
+    foco: Optional[List[str]] = None,
     *,
     course_name: Optional[str] = None,
     available_minutes: int = 120,
@@ -233,6 +234,7 @@ def executar_acao(
         force_sync=forcar,
         quantidade_questoes=quantidade,
         dificuldade=dificuldade,
+        foco_assuntos=list(foco or []),
         available_minutes=available_minutes,
     )
 
@@ -448,6 +450,70 @@ def carregar_prazos(
         })
     prazos.sort(key=lambda p: (p["due_at"] is None, p["due_at"] or ""))
     return prazos
+
+
+MSG_SEM_TEMAS_FRACOS = (
+    "Ainda não há temas fracos neste curso: salve o desempenho de algum simulado "
+    "para o Tutor primeiro (temas com média abaixo de 8 entram na revisão)."
+)
+
+
+def dividir_quantidade(quantidade: int, partes: int) -> List[int]:
+    """Divide as questões entre os temas, as sobras nos primeiros: 5 em 3 = [2, 2, 1]."""
+    base, sobra = divmod(quantidade, partes)
+    return [base + (1 if i < sobra else 0) for i in range(partes)]
+
+
+def gerar_simulado_revisao(
+    curso_id: int,
+    quantidade: int,
+    dificuldade: Optional[str] = None,
+    *,
+    course_name: Optional[str] = None,
+    processed_dir: str = "data/processed",
+    executar: Optional[Callable[..., Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Simulado com os até 3 temas fracos de pior média, uma geração por tema.
+
+    A quantidade é dividida entre os temas (quantidade menor que o número de temas
+    usa só os primeiros). Os assuntos errados de cada tema vão como foco. As
+    questões dos temas que deram certo são juntas e renumeradas; os temas que
+    falharam vêm em "falhas", com a mensagem do gerador.
+
+    Devolve {"temas": [...], "questoes": [...], "falhas": [{"tema", "mensagem"}],
+    "erro": mensagem ou None}.
+    """
+    from src.performance_store import temas_para_revisao
+
+    executar = executar or executar_acao
+    temas = temas_para_revisao(curso_id, processed_dir)
+    if not temas:
+        return {"temas": [], "questoes": [], "falhas": [], "erro": MSG_SEM_TEMAS_FRACOS}
+    temas = temas[:quantidade]
+    from src import cota_groq
+    from src.agente_gerador.service import CUSTO_GERACAO_ESTIMADO, MENSAGEM_SEM_COTA, MODELO
+
+    # Confere a cota das gerações todas antes da 1ª, para não gastar metade e parar.
+    if not cota_groq.tem_saldo(MODELO, CUSTO_GERACAO_ESTIMADO * len(temas)):
+        return {"temas": [t["tema"] for t in temas], "questoes": [], "falhas": [],
+                "erro": MENSAGEM_SEM_COTA}
+    questoes: List[Dict[str, Any]] = []
+    falhas: List[Dict[str, Any]] = []
+    for tema, parte in zip(temas, dividir_quantidade(quantidade, len(temas))):
+        res = executar(
+            "GERAR_QUESTOES", curso_id, tema=tema["tema"], quantidade=parte,
+            dificuldade=dificuldade, foco=tema["assuntos_errados"], course_name=course_name,
+        )
+        gerador = (res.get("resultados") or {}).get("gerador") or {}
+        if res.get("erro") or gerador.get("status") != "ok":
+            falhas.append({"tema": tema["tema"],
+                           "mensagem": res.get("erro") or gerador.get("mensagem")})
+            continue
+        questoes += gerador.get("questoes", [])
+    for numero, questao in enumerate(questoes, start=1):
+        questao["id"] = f"q{numero}"
+    return {"temas": [t["tema"] for t in temas], "questoes": questoes, "falhas": falhas,
+            "erro": None}
 
 
 def saldo_cota_groq() -> Dict[str, Dict[str, int]]:

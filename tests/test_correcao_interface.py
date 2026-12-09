@@ -357,3 +357,32 @@ def test_respostas_para_o_tutor():
         "d1": {"nota": 0.5, "classificacao": "parcialmente_correta"},
         "d2": {"nota": 0.5, "classificacao": "parcialmente_incorreta"},
     }
+
+
+def test_simulado_de_revisao_sem_temas_fracos_avisa(app_test, monkeypatch):
+    from src import performance_store
+
+    monkeypatch.setattr(performance_store, "temas_para_revisao", lambda *a, **k: [])
+    at = app_test
+    at.run()
+    at.button(key="btn_revisao").click().run()
+    assert not at.exception
+    assert any(acoes.MSG_SEM_TEMAS_FRACOS in w.value for w in at.warning)
+    assert len(at.radio) == 0
+
+
+def test_simulado_de_revisao_mostra_questoes_e_grava_no_historico(app_test, monkeypatch):
+    from src import performance_store
+    from src.agente_gerador import historico
+
+    monkeypatch.setattr(performance_store, "temas_para_revisao", lambda *a, **k: [
+        {"tema": "Camada de Rede", "media": 2.5, "n": 4, "assuntos_errados": ["roteamento"]}])
+    at = app_test
+    at.run()
+    at.button(key="btn_revisao").click().run()
+    assert not at.exception
+    assert any("Camada de Rede" in i.value for i in at.info)
+    assert len(at.radio) == 1 and len(at.text_area) == 1
+    assert acoes.__dict__["_ultimo_pedido"]["foco"] == ["roteamento"]
+    salvo = historico.ultimo(42)
+    assert salvo["revisao"] is True and salvo["tema"] == "revisão: Camada de Rede"
