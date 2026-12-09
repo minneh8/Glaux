@@ -8,12 +8,14 @@ import logging
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from api import config, dados
+from api.auth import router as router_auth
 from api.db import Banco
-from api.erros import instalar_tratadores
+from api.erros import corpo_erro, instalar_tratadores
 from api.jobs import GerenciadorJobs
 from api.rotas import router
 
@@ -23,7 +25,8 @@ logger = logging.getLogger("glaux.api")
 def completar_nomes(servicos) -> None:
     """Cursos locais sem curso.json (sincronizados antes da API) ganham o nome vindo do Canvas.
 
-    Roda uma vez, em segundo plano, ao subir a API. Sem rede ou sem token, não faz nada.
+    Roda uma vez, em segundo plano, ao subir a API. Sem rede ou sem token, não faz nada
+    (com PERMITIR_TOKEN_ENV=false não há token: os nomes chegam na sincronização do aluno).
     """
     from src.agente_canvas.catalogo import gravar_json_atomico
 
@@ -62,11 +65,23 @@ def criar_app(servicos=None, jobs: GerenciadorJobs | None = None, buscar_nomes: 
     app = FastAPI(title="Glaux API", version="0.1.0", lifespan=ciclo)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=config.ORIGENS_PERMITIDAS,
-        allow_methods=["GET", "POST", "DELETE"],
+        allow_origins=config.origens_front(),
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type"],
     )
+
+    @app.middleware("http")
+    async def bloquear_csrf(request: Request, call_next):
+        """Escrita só vinda do front: o cookie de sessão vai junto em qualquer requisição do navegador."""
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith("/api/"):
+            origem = (request.headers.get("origin") or "").rstrip("/")
+            if origem not in config.origens_front():
+                return JSONResponse(corpo_erro("Requisição recusada.", "Origem não permitida."), status_code=403)
+        return await call_next(request)
+
     instalar_tratadores(app)
+    app.include_router(router_auth)
     app.include_router(router)
 
     @app.get("/api/saude")

@@ -22,6 +22,7 @@ GUARDAR_POR = timedelta(hours=1)
 class Job:
     id: str
     tipo: str
+    dono: int = 0  # usuário que criou: só ele consulta ou cancela
     estado: str = "rodando"  # rodando | ok | erro | cancelado
     progresso: dict | None = None
     resultado: Any = None
@@ -59,8 +60,8 @@ class GerenciadorJobs:
         self._pool = None if sincrono else ThreadPoolExecutor(max_workers=max_workers,
                                                               thread_name_prefix="glaux-job")
 
-    def criar(self, tipo: str, tarefa: Callable[[Job], Any]) -> Job:
-        job = Job(id=uuid.uuid4().hex[:12], tipo=tipo)
+    def criar(self, tipo: str, tarefa: Callable[[Job], Any], dono: int = 0) -> Job:
+        job = Job(id=uuid.uuid4().hex[:12], tipo=tipo, dono=dono)
         with self._lock:
             self._limpar_antigos()
             self._jobs[job.id] = job
@@ -70,20 +71,32 @@ class GerenciadorJobs:
             self._pool.submit(self._rodar, job, tarefa)
         return job
 
-    def obter(self, job_id: str) -> Job | None:
+    def obter(self, job_id: str, dono: int | None = None) -> Job | None:
+        """O job, ou None se não existe ou é de outro usuário (dono=None: sem checar)."""
         with self._lock:
-            return self._jobs.get(job_id)
+            job = self._jobs.get(job_id)
+        return job if job and (dono is None or job.dono == dono) else None
 
-    def cancelar(self, job_id: str) -> Job | None:
-        job = self.obter(job_id)
+    def cancelar(self, job_id: str, dono: int | None = None) -> Job | None:
+        job = self.obter(job_id, dono)
         if job and job.estado == "rodando":
             job._cancelado.set()
             job.estado = "cancelado"
         return job
 
-    def rodando(self, tipo: str) -> Job | None:
+    def rodando(self, tipo: str, dono: int | None = None) -> Job | None:
         with self._lock:
-            return next((j for j in self._jobs.values() if j.tipo == tipo and j.estado == "rodando"), None)
+            return next((j for j in self._jobs.values() if j.tipo == tipo and j.estado == "rodando"
+                         and (dono is None or j.dono == dono)), None)
+
+    def cancelar_do_dono(self, dono: int) -> None:
+        """Conta excluída: cancela o que ainda está rodando e esquece os jobs dela."""
+        with self._lock:
+            for job in [j for j in self._jobs.values() if j.dono == dono]:
+                if job.estado == "rodando":
+                    job._cancelado.set()
+                    job.estado = "cancelado"
+                del self._jobs[job.id]
 
     def encerrar(self) -> None:
         if self._pool:

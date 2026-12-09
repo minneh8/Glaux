@@ -6,7 +6,7 @@ from src.agente_canvas.service import CanvasAuthError, CanvasUnavailableError
 from src.agente_gerador.models import ResultadoGeracao
 
 from api import dados
-from tests.api.conftest import CURSO
+from tests.api.conftest import CURSO, cadastrar
 
 MID = str(CURSO)
 
@@ -32,15 +32,13 @@ def test_perfil_usa_o_nome_do_canvas_e_comeca_incompleto(cliente):
     assert r["perfilCompleto"] is False and r["materiasAcompanhadas"] is None and r["temRotina"] is False
 
 
-def test_perfil_sem_canvas_ainda_abre(cliente, servicos):
-    def falha():
-        raise CanvasUnavailableError("fora do ar")
-
-    servicos.perfil_canvas = falha
-    r = cliente.get("/api/perfil")
+def test_perfil_sem_canvas_ainda_abre(anonimo):
+    cadastrar(anonimo, nome="ana souza", email="ana@exemplo.com", token=None)
+    r = anonimo.get("/api/perfil")
     assert r.status_code == 200
     assert r.json()["canvasConectado"] is False
-    assert r.json()["fontes"]["nome"] == "mock"
+    assert r.json()["nome"] == "Ana Souza"  # o nome da conta, formatado
+    assert r.json()["fontes"]["nome"] == "conta"
 
 
 def test_materias_no_formato_do_front(cliente):

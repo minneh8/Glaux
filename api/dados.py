@@ -107,8 +107,17 @@ def nome_exibido(course_id: int, raw: Path) -> str:
     return info["nome"] if info["generico"] else nome_bonito(info["nome"])
 
 
-def cursos(raw: Path) -> list[int]:
-    return cursos_locais(str(raw))
+def cursos(raw: Path, banco: Banco | None = None) -> list[int]:
+    """Cursos com pasta local; com um usuário, só os dele (matrículas vindas do token)."""
+    ids = cursos_locais(str(raw))
+    permitidos = banco.matriculas() if banco is not None else None
+    return ids if permitidos is None else [c for c in ids if c in permitidos]
+
+
+def pasta_pessoal(course_id: int, raw: Path, banco: Banco | None = None) -> Path:
+    """Onde ficam assignments/atividades/notas do aluno (por usuário; sem usuário, a pasta raw)."""
+    base = banco.pasta_raw_pessoal if banco is not None and banco.pasta_raw_pessoal else raw
+    return base / str(course_id)
 
 
 # ---------------------------------------------------------------------------
@@ -142,8 +151,8 @@ def materiais(course_id: int, raw: Path) -> list[dict]:
     return itens
 
 
-def tarefas(course_id: int, raw: Path) -> list[dict]:
-    return ler_json(raw / str(course_id) / "assignments.json", []) or []
+def tarefas(course_id: int, raw: Path, banco: Banco | None = None) -> list[dict]:
+    return ler_json(pasta_pessoal(course_id, raw, banco) / "assignments.json", []) or []
 
 
 # ---------------------------------------------------------------------------
@@ -155,16 +164,16 @@ CATEGORIAS_NA_MEDIA = ("tarefa", "avaliacao", "componente_nota")
 _ESTADOS_ENTREGUE = {"submitted", "graded", "pending_review"}
 
 
-def _dados_atividades(course_id: int, raw: Path) -> dict:
+def _dados_atividades(course_id: int, raw: Path, banco: Banco | None = None) -> dict:
     """atividades.json (salvar_extras_curso); se ainda não existir, monta do formato antigo
     (assignments.json + notas.json), sem tipos de submissão nem grupos."""
-    pasta = raw / str(course_id)
+    pasta = pasta_pessoal(course_id, raw, banco)
     dados_ = ler_json(pasta / "atividades.json", None)
     if isinstance(dados_, dict) and isinstance(dados_.get("atividades"), list):
         return dados_
     notas = {n.get("id"): n for n in ler_json(pasta / "notas.json", []) or []}
     atividades_ = []
-    for t in tarefas(course_id, raw):
+    for t in tarefas(course_id, raw, banco):
         n = notas.get(t.get("id")) or {}
         atividades_.append({
             "id": t.get("id"),
@@ -191,7 +200,7 @@ def atividades(course_id: int, raw: Path, banco: Banco | None = None) -> list[di
     ambíguos e enquanto nome, grupo e tipos não mudarem."""
     from src.agente_canvas.classificar_atividades import chave_cache, classificar
 
-    d = _dados_atividades(course_id, raw)
+    d = _dados_atividades(course_id, raw, banco)
     grupos = {g.get("id"): g for g in d.get("grupos") or []}
     manuais = banco.classificacoes_manuais(course_id) if banco else {}
     cache = banco.classificacoes_llm(course_id) if banco else {}
@@ -240,8 +249,8 @@ def resolver_ambiguas(course_id: int, raw: Path, banco: Banco, perguntar) -> int
     return perguntas
 
 
-def aplicar_pesos_grupos(course_id: int, raw: Path) -> bool:
-    return bool(_dados_atividades(course_id, raw).get("aplicar_pesos_grupos"))
+def aplicar_pesos_grupos(course_id: int, raw: Path, banco: Banco | None = None) -> bool:
+    return bool(_dados_atividades(course_id, raw, banco).get("aplicar_pesos_grupos"))
 
 
 def entregue(a: dict) -> bool:
@@ -326,7 +335,7 @@ def turmas_irmas(raw: Path, ids: list[int] | None = None) -> dict[int, int]:
 
 def cursos_visiveis(raw: Path, banco: Banco | None) -> list[int]:
     """As matérias que o aluno acompanha (todas, enquanto ele não escolheu)."""
-    ids = cursos(raw)
+    ids = cursos(raw, banco)
     escolhidas = banco.perfil()["materias"] if banco else None
     if escolhidas is None:
         return ids
@@ -334,22 +343,22 @@ def cursos_visiveis(raw: Path, banco: Banco | None) -> list[int]:
     return [c for c in ids if c in marcadas]
 
 
-def sugestao_curso(raw: Path) -> str | None:
+def sugestao_curso(raw: Path, banco: Banco | None = None) -> str | None:
     """Curso mais citado nos nomes das matérias (ex.: "… - ENGENHARIA DE SOFTWARE")."""
-    nomes = [_norm(info_curso(c, raw)["nome"]) for c in cursos(raw)]
+    nomes = [_norm(info_curso(c, raw)["nome"]) for c in cursos(raw, banco)]
     contagem = {curso: sum(_norm(curso) in n for n in nomes) for curso in CURSOS_CONHECIDOS}
     melhor = max(contagem, key=contagem.get) if contagem else None
     return melhor if melhor and contagem[melhor] > 0 else None
 
 
-def _turma_principal(raw: Path) -> str | None:
-    turmas = [t for t in (turma_de(c, raw) for c in cursos(raw)) if t]
+def _turma_principal(raw: Path, banco: Banco | None = None) -> str | None:
+    turmas = [t for t in (turma_de(c, raw) for c in cursos(raw, banco)) if t]
     return max(set(turmas), key=turmas.count) if turmas else None
 
 
-def sugestao_semestre(raw: Path) -> int | None:
+def sugestao_semestre(raw: Path, banco: Banco | None = None) -> int | None:
     """O código da turma mais comum ("06") costuma ser o semestre."""
-    t = _turma_principal(raw)
+    t = _turma_principal(raw, banco)
     return int(t) if t and 1 <= int(t) <= 10 else None
 
 
@@ -357,13 +366,13 @@ def candidatas_materias(raw: Path, banco: Banco) -> list[dict]:
     """Matérias do Canvas para o passo 2 do assistente, com a sugestão de marcar ou não."""
     todas = listar_materias(raw, banco, todas=True)
     por_id = {m["id"]: m for m in todas}
-    irmas = turmas_irmas(raw)
-    principal = _turma_principal(raw)
+    irmas = turmas_irmas(raw, cursos(raw, banco))
+    principal = _turma_principal(raw, banco)
     escolhidas = banco.perfil()["materias"]
     saida = []
     for m in todas:
         cid = int(m["id"])
-        n_mat, n_tar = len(m["materiais"]), len(tarefas(cid, raw))
+        n_mat, n_tar = len(m["materiais"]), len(tarefas(cid, raw, banco))
         sugerida, motivo, aviso, etiqueta = True, None, None, None
         if principal and turma_de(cid, raw) not in (None, principal):
             etiqueta = "outra turma"
@@ -371,8 +380,8 @@ def candidatas_materias(raw: Path, banco: Banco) -> list[dict]:
             teoria = por_id.get(str(irmas[cid]))
             sugerida = False
             motivo = "turma prática sem materiais"
-            nomes_teoria = {_norm(t.get("name")) for t in tarefas(irmas[cid], raw)}
-            if teoria and any(_norm(t.get("name")) in nomes_teoria for t in tarefas(cid, raw)):
+            nomes_teoria = {_norm(t.get("name")) for t in tarefas(irmas[cid], raw, banco)}
+            if teoria and any(_norm(t.get("name")) in nomes_teoria for t in tarefas(cid, raw, banco)):
                 motivo += f", tarefa repetida da {teoria['sigla']}"
         elif _RE_NAO_DISCIPLINA.search(_norm(m["nome"])):
             sugerida, motivo = False, "não parece ser uma disciplina"
@@ -396,7 +405,7 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
     siglas e cores são calculadas sobre todas, para não mudarem quando ele desmarca uma.
     Tarefas com o mesmo nome na turma prática e na teórica aparecem só na teórica.
     """
-    ids = cursos(raw)
+    ids = cursos(raw, banco)
     visiveis = set(ids if todas else cursos_visiveis(raw, banco))
     syncs = banco.syncs()
     vistas = banco.vistas()
@@ -413,7 +422,7 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
             sigla = f"{sigla}{siglas_usadas[sigla]}"
         sync = syncs.get(cid) or {}
         pasta = raw / str(cid)
-        ultima = sync.get("ultima") or _mtime_iso(pasta / "_arquivos.json", pasta / "assignments.json") \
+        ultima = sync.get("ultima") or _mtime_iso(pasta / "_arquivos.json", pasta_pessoal(cid, raw, banco) / "assignments.json") \
             or iso(agora())
         base_acesso = para_datetime(sync.get("anterior")) or (para_datetime(ultima) - timedelta(days=7))
         saida.append({
@@ -443,13 +452,14 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
     return saida
 
 
-def course_id_de(materia_id: str, raw: Path) -> int | None:
-    """Converte o id do front ("93491") no course_id, se a matéria existir localmente."""
+def course_id_de(materia_id: str, raw: Path, banco: Banco | None = None) -> int | None:
+    """Converte o id do front ("93491") no course_id, se a matéria existir localmente
+    e (com um usuário) se ele estiver matriculado nela."""
     try:
         cid = int(materia_id)
     except (TypeError, ValueError):
         return None
-    return cid if cid in cursos(raw) else None
+    return cid if cid in cursos(raw, banco) else None
 
 
 # ---------------------------------------------------------------------------
@@ -579,7 +589,7 @@ def avaliacoes(raw: Path, banco: Banco | None = None,
                por_curso: dict[int, list[dict]] | None = None) -> list[dict]:
     """Notas lançadas no que conta na média, em 0–10 (médias consolidadas ficam de fora)."""
     saida = []
-    for cid in (list(por_curso) if por_curso is not None else cursos(raw)):
+    for cid in (list(por_curso) if por_curso is not None else cursos(raw, banco)):
         lista = por_curso[cid] if por_curso is not None else atividades(cid, raw, banco)
         for a in lista:
             nota = _nota_0a10(a)
@@ -658,10 +668,10 @@ def plano(raw: Path, materias_: list[dict], banco: Banco | None = None,
     fracos = {m["id"]: [t["nome"] for t in m["topicos"][:3]] for m in materias_}
     agora_utc = datetime.now(timezone.utc)
     saida, fontes = [], {}
-    for cid in (list(por_curso) if por_curso is not None else cursos(raw)):
+    for cid in (list(por_curso) if por_curso is not None else cursos(raw, banco)):
         lista = por_curso[cid] if por_curso is not None else atividades(cid, raw, banco)
         itens = [a for a in lista if _conta_na_media(a)]
-        pesos, fontes[str(cid)] = pesos_do_curso(itens, aplicar_pesos_grupos(cid, raw))
+        pesos, fontes[str(cid)] = pesos_do_curso(itens, aplicar_pesos_grupos(cid, raw, banco))
         itens.sort(key=lambda a: (a.get("due_at") is None, a.get("due_at") or ""))
         provas = 0
         for a in itens:
@@ -689,7 +699,7 @@ def base_desempenho(raw: Path, banco: Banco) -> dict:
     hoje = agora()
     materias_ = listar_materias(raw, banco)
     por_curso = {cid: atividades(cid, raw, banco) for cid in cursos_visiveis(raw, banco)}
-    itens_plano, fontes_pesos = plano(raw, materias_, por_curso=por_curso)
+    itens_plano, fontes_pesos = plano(raw, materias_, banco, por_curso=por_curso)
     lista_semanas = semanas(hoje)
     rotulos = [s.date().isoformat() for s in lista_semanas]
 

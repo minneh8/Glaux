@@ -4,8 +4,10 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
+from api import contas
 from api.jobs import GerenciadorJobs
 from api.main import criar_app
 from src.agente_gerador.models import ResultadoGeracao
@@ -14,6 +16,10 @@ from src.state import CanvasCourse
 
 CURSO = 101
 NOME_CANVAS = "ESTUDOS DE BANCO DE DADOS I - PRATICA"
+ORIGEM = "http://localhost:5173"
+SENHA = "senha-forte-123"
+# O primeiro usuário cadastrado no banco temporário de cada teste.
+UID = 1
 
 
 def _iso(dias: float) -> str:
@@ -25,6 +31,11 @@ def _gravar(caminho, dados) -> None:
     caminho.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
 
 
+def pessoal(raiz, cid=CURSO, uid=UID):
+    """Pasta dos JSONs pessoais (assignments, atividades, notas) de um usuário."""
+    return raiz / "usuarios" / str(uid) / "raw" / str(cid)
+
+
 def montar_dados(raiz) -> None:
     pasta = raiz / "raw" / str(CURSO)
     _gravar(pasta / "_arquivos.json", {
@@ -32,14 +43,14 @@ def montar_dados(raiz) -> None:
         "12": {"nome": "Lista 1.pdf", "categoria": "listas", "updated_at": _iso(-2)},
         "13": {"nome": "Elmasri.pdf", "categoria": "livros", "updated_at": _iso(-30)},
     })
-    _gravar(pasta / "assignments.json", [
+    _gravar(pessoal(raiz) / "assignments.json", [
         {"id": 1, "name": "Prova 1", "due_at": _iso(5), "submitted": False},
         {"id": 2, "name": "Lista 1 - SQL", "due_at": _iso(-3), "submitted": True},
         {"id": 3, "name": "Projeto final", "due_at": _iso(20), "submitted": False},
         {"id": 4, "name": "Sem data", "due_at": None, "submitted": False},
     ])
     _gravar(pasta / "curso.json", {"id": CURSO, "nome": NOME_CANVAS, "professores": ["Marina Lopes"]})
-    _gravar(pasta / "notas.json", [
+    _gravar(pessoal(raiz) / "notas.json", [
         {"id": 2, "name": "Lista 1 - SQL", "score": 8, "points_possible": 10, "graded_at": _iso(-1)},
     ])
     _gravar(pasta / "avisos.json", [
@@ -91,15 +102,25 @@ class ServicosFalsos:
         self.chamadas_resumo: list[tuple] = []
         self.chamadas_llm_atividade: list[str] = []
         self.resposta_llm_atividade = (None, True)
+        # Canvas falso por token: perfil (id, nome) e cursos que o token enxerga.
+        self.tokens_invalidos: set[str] = {"token-invalido-xyz"}
+        self.perfis: dict[str, dict] = {}
+        self.cursos: dict[str, list] = {}
+        self.chamadas_canvas: list[tuple] = []
 
-    def canvas(self):
-        return object()
+    def canvas(self, token=None, uid=None):
+        from src.agente_canvas.service import CanvasAuthError
 
-    def perfil_canvas(self):
-        return {"nome": "Caio Peccinato", "avatar": ""}
+        if token in self.tokens_invalidos:
+            raise CanvasAuthError("Token inválido.")
+        self.chamadas_canvas.append((token, uid))
+        return {"token": token, "uid": uid}
+
+    def perfil_canvas(self, svc):
+        return dict(self.perfis.get(svc["token"], {"id": "777", "nome": "Caio Peccinato", "avatar": ""}))
 
     def cursos_canvas(self, svc):
-        return [CanvasCourse(id=CURSO, name=NOME_CANVAS)]
+        return list(self.cursos.get(svc["token"], [CanvasCourse(id=CURSO, name=NOME_CANVAS)]))
 
     def sincronizar_curso(self, svc, course_id):
         if self.erro_sync:
@@ -139,10 +160,57 @@ def servicos():
     return ServicosFalsos()
 
 
+@pytest.fixture(autouse=True)
+def chaves(monkeypatch):
+    """Chaves de teste no lugar das do .env (cada teste tem as suas)."""
+    monkeypatch.setenv("APP_SECRET_KEY", "chave-de-teste-" + "x" * 40)
+    monkeypatch.setenv("FERNET_KEY", Fernet.generate_key().decode())
+    monkeypatch.setenv("FRONT_ORIGIN", ORIGEM)
+    monkeypatch.delenv("PERMITIR_TOKEN_ENV", raising=False)
+    monkeypatch.delenv("COOKIE_SEGURO", raising=False)
+    from api.auth import limite_login
+
+    limite_login._tentativas.clear()
+
+
+def cadastrar(c, email="caio@exemplo.com", nome="Caio Peccinato", token: str | None = "token-canvas-caio"):
+    """Cadastra (a sessão fica no cookie do cliente) e, se 	oken, conecta o Canvas falso."""
+    r = c.post("/api/auth/cadastro", json={"nome": nome, "email": email, "senha": SENHA})
+    assert r.status_code == 201, r.text
+    if token:
+        r2 = c.put("/api/auth/canvas-token", json={"token": token})
+        assert r2.status_code == 200, r2.text
+    return r.json()
+
+
+def banco_do_cliente(c, uid=UID):
+    """O banco visto pelo usuário uid (para preparar dados direto no teste)."""
+    return contas.banco_do_usuario(c.app.state.banco, uid)
+
+
+def matricular(c, *cids, uid=UID):
+    """Acrescenta matérias às matrículas do usuário (como se o token dele as enxergasse)."""
+    banco = banco_do_cliente(c, uid)
+    atuais = banco.matriculas() or set()
+    banco.definir_matriculas({cid: str(cid) for cid in atuais | {int(x) for x in cids}})
+
+
 @pytest.fixture
-def cliente(tmp_path, monkeypatch, servicos):
+def app(tmp_path, monkeypatch, servicos):
     monkeypatch.setenv("GLAUX_DATA_DIR", str(tmp_path))
     montar_dados(tmp_path)
-    app = criar_app(servicos=servicos, jobs=GerenciadorJobs(sincrono=True), buscar_nomes=False)
-    with TestClient(app) as c:
+    return criar_app(servicos=servicos, jobs=GerenciadorJobs(sincrono=True), buscar_nomes=False)
+
+
+@pytest.fixture
+def anonimo(app):
+    """Cliente sem login (com a origem do front, para passar na proteção de CSRF)."""
+    with TestClient(app, headers={"Origin": ORIGEM}) as c:
         yield c
+
+
+@pytest.fixture
+def cliente(anonimo):
+    """Cliente logado como o primeiro usuário, com o Canvas (falso) conectado."""
+    cadastrar(anonimo)
+    return anonimo

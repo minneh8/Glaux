@@ -8,9 +8,16 @@ da raiz do repositório.
 import os
 from pathlib import Path
 
+ORIGEM_FRONT_PADRAO = "http://localhost:5173"
+
 RAIZ_REPO = Path(__file__).resolve().parents[1]
 
-ORIGENS_PERMITIDAS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+def origens_front() -> list[str]:
+    """FRONT_ORIGIN do .env (várias separadas por vírgula): únicas origens aceitas em POST/PUT/PATCH/DELETE."""
+    valor = os.getenv("FRONT_ORIGIN") or ORIGEM_FRONT_PADRAO
+    return [o.strip().rstrip("/") for o in valor.split(",") if o.strip()]
 
 
 def dir_dados() -> Path:

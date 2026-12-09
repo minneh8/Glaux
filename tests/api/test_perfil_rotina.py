@@ -2,17 +2,19 @@
 
 import json
 
-from .conftest import CURSO, NOME_CANVAS, _gravar, _iso
+from .conftest import CURSO, NOME_CANVAS, _gravar, _iso, matricular, pessoal
 
 MID = str(CURSO)
 
 
-def _segundo_curso(tmp_path, cid: int, nome: str, materiais: bool = True, tarefas=None):
+def _segundo_curso(cliente, tmp_path, cid: int, nome: str, materiais: bool = True, tarefas=None):
+    """Outra matéria do aluno: pasta compartilhada, tarefas na pasta pessoal e matrícula."""
     pasta = tmp_path / "raw" / str(cid)
+    matricular(cliente, cid)
     _gravar(pasta / "curso.json", {"id": cid, "nome": nome, "professores": ["Prof"]})
     _gravar(pasta / "_arquivos.json", {"1": {"nome": "a.pdf", "categoria": "slides", "updated_at": _iso(-1)}}
             if materiais else {})
-    _gravar(pasta / "assignments.json", tarefas or [])
+    _gravar(pessoal(tmp_path, cid) / "assignments.json", tarefas or [])
 
 
 def test_salvar_perfil_e_media(cliente):
@@ -33,7 +35,7 @@ def test_perfil_valida_campos(cliente):
 
 
 def test_materias_desmarcadas_somem_do_app(cliente, tmp_path):
-    _segundo_curso(tmp_path, 202, "218131 - REDES (MAT) 0101-06-26-2s")
+    _segundo_curso(cliente, tmp_path, 202, "218131 - REDES (MAT) 0101-06-26-2s")
     assert {m["id"] for m in cliente.get("/api/materias").json()} == {MID, "202"}
     cliente.put("/api/perfil", json={"materiasAcompanhadas": ["202"]})
     assert [m["id"] for m in cliente.get("/api/materias").json()] == ["202"]
@@ -44,12 +46,12 @@ def test_materias_desmarcadas_somem_do_app(cliente, tmp_path):
 
 def test_sugestoes_do_assistente(cliente, tmp_path):
     # Turma teórica com a mesma tarefa da prática; a prática (curso da fixture) tem materiais.
-    _segundo_curso(tmp_path, 301, "218131P - PROJETO INTEGRADOR VI - ENGENHARIA DE SOFTWARE - PRÁTICA (MAT) 0102-06-26-2s",
+    _segundo_curso(cliente, tmp_path, 301, "218131P - PROJETO INTEGRADOR VI - ENGENHARIA DE SOFTWARE - PRÁTICA (MAT) 0102-06-26-2s",
                    materiais=False, tarefas=[{"id": 9, "name": "Relatório final", "due_at": _iso(3)}])
-    _segundo_curso(tmp_path, 302, "218131 - PROJETO INTEGRADOR VI - ENGENHARIA DE SOFTWARE (MAT) 0101-06-26-2s",
+    _segundo_curso(cliente, tmp_path, 302, "218131 - PROJETO INTEGRADOR VI - ENGENHARIA DE SOFTWARE (MAT) 0101-06-26-2s",
                    tarefas=[{"id": 8, "name": "Relatório final", "due_at": _iso(3)}])
-    _segundo_curso(tmp_path, 303, "218063 - INTRODUÇÃO ÀS TECNOLOGIAS PARA WEB (NOT) 0102-02-26-2s")
-    _segundo_curso(tmp_path, 304, "PROFOCO - Canal de avisos (MAT) 0101-06-26-2s", materiais=False)
+    _segundo_curso(cliente, tmp_path, 303, "218063 - INTRODUÇÃO ÀS TECNOLOGIAS PARA WEB (NOT) 0102-02-26-2s")
+    _segundo_curso(cliente, tmp_path, 304, "PROFOCO - Canal de avisos (MAT) 0101-06-26-2s", materiais=False)
     lista = {m["id"]: m for m in cliente.get("/api/perfil/materias").json()}
     assert lista["301"]["sugerida"] is False
     assert lista["301"]["motivo"] == "turma prática sem materiais, tarefa repetida da PI6"
@@ -103,7 +105,7 @@ def test_componente_da_nota_conta_na_media_mas_nao_vira_prazo(cliente, tmp_path)
         {"id": 2, "nome": "Lista 1", "submission_types": ["online_upload"], "points_possible": 10,
          "due_at": _iso(4), "envio": None},
     ]}
-    (tmp_path / "raw" / MID / "atividades.json").write_text(json.dumps(dados), encoding="utf-8")
+    (pessoal(tmp_path) / "atividades.json").write_text(json.dumps(dados), encoding="utf-8")
     m = cliente.get(f"/api/materias/{MID}").json()
     assert [p["titulo"] for p in m["prazos"]] == ["Lista 1"]
     b = cliente.get("/api/desempenho/base").json()

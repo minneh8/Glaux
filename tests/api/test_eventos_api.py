@@ -4,7 +4,7 @@ from datetime import date, datetime, time, timedelta
 
 import pytest
 
-from .conftest import CURSO
+from .conftest import CURSO, banco_do_cliente
 
 MID = str(CURSO)
 
@@ -167,7 +167,7 @@ def test_materia_vista_zera_o_badge(cliente):
     def novidades():
         return {m["id"]: m["novidades"] for m in cliente.get("/api/materias").json()}
 
-    banco = cliente.app.state.banco
+    banco = banco_do_cliente(cliente)
     banco.registrar_sync(CURSO, 3)
     assert novidades()[MID] == 3
     assert cliente.post(f"/api/materias/{MID}/visto").status_code == 204

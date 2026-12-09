@@ -4,7 +4,7 @@ import json
 
 from src.agente_canvas.classificar_atividades import Classificacao
 
-from .conftest import CURSO, _iso
+from .conftest import CURSO, _iso, pessoal
 
 MID = str(CURSO)
 
@@ -24,7 +24,7 @@ def _gravar_atividades(tmp_path, aplicar=True):
     dados = {"aplicar_pesos_grupos": aplicar,
              "grupos": [{"id": 10, "nome": "Provas", "peso": 60}, {"id": 20, "nome": "Trabalhos", "peso": 40}],
              "atividades": atividades}
-    (tmp_path / "raw" / MID / "atividades.json").write_text(json.dumps(dados), encoding="utf-8")
+    (pessoal(tmp_path) / "atividades.json").write_text(json.dumps(dados), encoding="utf-8")
 
 
 def test_media_consolidada_nao_vira_prazo_nem_evento(cliente, tmp_path):
