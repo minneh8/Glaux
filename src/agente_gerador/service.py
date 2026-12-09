@@ -71,7 +71,15 @@ MENSAGEM_SEM_COTA = (
 )
 
 _validar_questao = TypeAdapter(Questao).validate_python
-_DEPENDE_DA_ORDEM = re.compile(r"(?i:anteriores)|(?i:\balternativas?)\s+[A-D]\b")
+# Alternativas que citam outras ou a posição: não podem ser embaralhadas. As letras
+# só contam em maiúscula ("a alternativa a ser escolhida" não é a letra A).
+# "Ambos A e B" apareceu na avaliação de 09/12 e só escapou porque outra alternativa
+# dizia "anteriores".
+_DEPENDE_DA_ORDEM = re.compile(
+    r"(?i:\banteriores\b|\bacima\b|\bamb[oa]s\b)"
+    r"|(?i:\balternativas?)\s+[A-D]\b"
+    r"|\b[A-D](?:\s*,\s*[A-D])*\s+(?:e|ou)\s+[A-D]\b"
+)
 
 
 @dataclass(frozen=True)
