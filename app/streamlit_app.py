@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.agente_canvas.service import CanvasAuthError, CanvasUnavailableError  # noqa: E402
+from src.agente_gerador.apresentacao import paginas  # noqa: E402
 from src.interface import acoes  # noqa: E402
 
 st.set_page_config(page_title="Glaux", page_icon="🦉", layout="wide")
@@ -239,6 +240,8 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
     # de novo a cada clique, e sem isso elas sumiriam ao responder.
     st.session_state.setdefault("questoes", {})
     st.session_state.setdefault("correcoes", {})
+    # Cursos cujo simulado atual já foi salvo para o Tutor (um registro por simulado).
+    st.session_state.setdefault("desempenho_salvo", set())
     tema = st.text_input("Tema das questões", key="tema_quest",
                          placeholder="ex.: hipótese nula")
     quantidade = st.number_input("Quantidade", min_value=1, max_value=10, value=3, step=1)
@@ -259,6 +262,7 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         st.session_state.questoes[curso_id] = gerador.get("questoes", [])
         for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
             del st.session_state.correcoes[chave]
+        st.session_state.desempenho_salvo.discard(curso_id)
         rodape_execucao(res)
 
     questoes = st.session_state.questoes.get(curso_id, [])
@@ -268,19 +272,31 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         responder_questao(curso_id, i, q)
         ref = q.get("trecho_referencia", {})
         if ref:
-            st.caption(
-                f"Fonte: {ref.get('arquivo')}, "
-                f"p.{ref.get('pagina')}-{ref.get('pagina_fim')}")
+            inicio = ref.get("pagina")
+            st.caption(f"Fonte: {ref.get('arquivo')}, "
+                       f"{paginas(inicio, ref.get('pagina_fim') or inicio)}")
         st.divider()
 
     if questoes:
         salvar_desempenho(curso_id, questoes)
 
 
+MSG_DESEMPENHO_JA_SALVO = (
+    "O desempenho deste simulado já foi salvo. Gere novas questões para outro simulado."
+)
+
+
 def salvar_desempenho(curso_id: int, questoes: list[dict]) -> None:
-    """Manda ao Tutor as questões já corrigidas (nota de 0 a 10 e tópicos a revisar)."""
+    """Manda ao Tutor as questões já corrigidas (nota de 0 a 10 e tópicos a revisar).
+
+    Cada simulado é salvo uma vez só: cada gravação conta como um simulado novo na
+    média do Tutor, e um segundo clique contaria o mesmo simulado de novo.
+    """
     if not st.button("Salvar desempenho para o Tutor", key=f"btn_corrigir_{curso_id}",
                      type="primary"):
+        return
+    if curso_id in st.session_state.desempenho_salvo:
+        st.warning(MSG_DESEMPENHO_JA_SALVO)
         return
     respostas = acoes.respostas_para_o_tutor(
         curso_id, questoes, st.session_state.correcoes, st.session_state)
@@ -290,6 +306,7 @@ def salvar_desempenho(curso_id: int, questoes: list[dict]) -> None:
     resultado = acoes.corrigir_simulado(curso_id, questoes, respostas)
     if resultado["nota"] is None:
         return
+    st.session_state.desempenho_salvo.add(curso_id)
     st.success(
         f"Nota obtida: **{resultado['nota']:.1f} / 10.0** "
         f"({resultado['acertos']} de {resultado['total']} acertos). "
