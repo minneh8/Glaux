@@ -34,7 +34,7 @@ DIFICULDADES = ("facil", "medio", "dificil")
 DIFICULDADE_PADRAO = "medio"
 # Campos que só o código preenche: o que o LLM escrever neles é ignorado.
 CAMPOS_DO_CODIGO = frozenset({"aviso", "dificuldade", "tema"})
-TENTATIVAS = 2
+TENTATIVAS = 3
 
 MODELO = "openai/gpt-oss-20b"
 TEMPERATURA = 0.6
@@ -385,6 +385,9 @@ def gerar_questoes(
             logger.warning(
                 "Gerador de questões: tentativa %d de %d falhou: %s", tentativa, TENTATIVAS, erro
             )
+            if isinstance(erro, groq.GroqError) and cota_groq.eh_limite_diario(erro):
+                # Acabou a cota do dia: tentar de novo só gastaria tempo.
+                return ResultadoGeracao(status="erro", mensagem=MENSAGEM_SEM_COTA)
             continue
         if lote is None:
             if not aceitas:
