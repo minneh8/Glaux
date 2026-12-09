@@ -79,8 +79,15 @@ def letras_do_llm(conteudo: str | None) -> list[str]:
     ]
 
 
-def avaliar_tema(tema, grupo, curso, quantidade, buscar, chamar_llm, relogio) -> dict:
-    """Roda uma geração e devolve as métricas dela (sem nenhum texto do conteúdo)."""
+def avaliar_tema(
+    tema, grupo, curso, quantidade, buscar, chamar_llm, relogio, guardar_em=None
+) -> dict:
+    """Roda uma geração e devolve as métricas dela (sem nenhum texto do conteúdo).
+
+    Com guardar_em (uma pasta), grava também o resultado completo em
+    <pasta>/<grupo>_<tema>.json, para análise local (calibrar a checagem). Esse
+    arquivo tem o texto das questões: não vai para o relatório nem para o git.
+    """
     respostas = []
 
     def chamar_e_guardar(mensagens):
@@ -104,6 +111,12 @@ def avaliar_tema(tema, grupo, curso, quantidade, buscar, chamar_llm, relogio) ->
         service.logger.removeHandler(coletor)
         service.logger.setLevel(nivel_antes)
     tempo = relogio() - inicio
+    if guardar_em is not None:
+        guardar_em.mkdir(parents=True, exist_ok=True)
+        nome = "".join(c if c.isalnum() else "_" for c in f"{grupo}_{tema}")
+        (guardar_em / f"{nome}.json").write_text(
+            resultado.model_dump_json(indent=2), encoding="utf-8"
+        )
 
     antes, depois = [], []
     if resultado.status == "ok" and respostas and respostas[-1] is not None:
@@ -215,6 +228,10 @@ def main(argv=None, buscar=None, chamar_llm=None, dormir=time.sleep, relogio=tim
     parser.add_argument("--quantidade", type=int, default=3, help="questões por tema (padrão: 3)")
     parser.add_argument("--pausa", type=float, default=30.0, help="segundos entre temas")
     parser.add_argument("--saida", type=Path, help="arquivo .md para gravar o relatório")
+    parser.add_argument(
+        "--guardar-questoes", type=Path, metavar="PASTA",
+        help="grava as questões geradas (com texto) nesta pasta, para análise local",
+    )
     args = parser.parse_args(argv)
     if not args.dentro and not args.fora:
         parser.error("informe pelo menos um tema em --dentro ou --fora.")
@@ -235,7 +252,7 @@ def main(argv=None, buscar=None, chamar_llm=None, dormir=time.sleep, relogio=tim
             dormir(args.pausa)
         linha = avaliar_tema(
             tema, grupo, args.curso, args.quantidade, buscar,
-            chamar_llm or service.chamar_groq, relogio,
+            chamar_llm or service.chamar_groq, relogio, args.guardar_questoes,
         )
         linhas.append(linha)
         print(

@@ -156,3 +156,18 @@ def test_questoes_vindas():
     assert modulo.questoes_vindas(duas_questoes().conteudo) == 2
     assert modulo.questoes_vindas("não é JSON") is None
     assert modulo.questoes_vindas('{"outra": 1}') is None
+
+
+def test_guardar_questoes_grava_o_resultado_completo_fora_do_relatorio(capsys, tmp_path):
+    import json
+
+    pasta = tmp_path / "questoes"
+    argumentos = [
+        "--curso", "42", "--quantidade", "2", "--dentro", "overfitting",
+        "--guardar-questoes", str(pasta),
+    ]
+    rodar(argumentos, LLMFalso(duas_questoes()))
+
+    dados = json.loads((pasta / "dentro_overfitting.json").read_text(encoding="utf-8"))
+    assert dados["status"] == "ok" and len(dados["questoes"]) == 2
+    assert "Pergunta de múltipla escolha" not in capsys.readouterr().out
