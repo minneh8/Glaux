@@ -9,8 +9,18 @@ from typing import Any
 
 from src.state import GlauxState
 
+from src import cota_groq
+
 from . import historico
-from .service import DIFICULDADE_PADRAO, DIFICULDADES, TETO_QUESTOES, gerar_questoes
+from .service import (
+    CUSTO_GERACAO_ESTIMADO,
+    DIFICULDADE_PADRAO,
+    DIFICULDADES,
+    MENSAGEM_SEM_COTA,
+    MODELO,
+    TETO_QUESTOES,
+    gerar_questoes,
+)
 
 MENSAGEM_SEM_ALVO = "Não consegui gerar questões: faltou escolher o tema ou a disciplina."
 MENSAGEM_QUANTIDADE_INVALIDA = (
@@ -56,6 +66,14 @@ def gerador_questoes_node(state: GlauxState) -> dict[str, Any]:
             "generated_questions": [],
             "generation_status": "erro",
             "generation_message": MENSAGEM_DIFICULDADE_INVALIDA,
+        }
+
+    # Sem cota hoje (estimativa local), avisa em vez de falhar no meio da geração.
+    if not cota_groq.tem_saldo(MODELO, CUSTO_GERACAO_ESTIMADO):
+        return {
+            "generated_questions": [],
+            "generation_status": "erro",
+            "generation_message": MENSAGEM_SEM_COTA,
         }
 
     # Questões de simulados anteriores do mesmo tema, para não repetir.

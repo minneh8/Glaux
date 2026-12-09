@@ -17,6 +17,7 @@ from langchain_groq import ChatGroq
 from prompts.agente_gerador_prompts import PROMPT_SISTEMA_GERADOR, montar_prompt_usuario
 from pydantic import TypeAdapter, ValidationError
 
+from src import cota_groq
 from src.performance_store import registrar_desempenho_simulado
 from src.rag.busca import buscar_para_gerador as buscar_no_rag
 
@@ -41,6 +42,9 @@ TOP_P = 0.95
 LIMITE_TOKENS = 8000
 ESFORCO_RACIOCINIO = "low"
 TEMPO_LIMITE_S = 60
+# Tokens de uma geração (estimativa), para o aviso de cota antes de chamar o Groq.
+# PROVISÓRIO: será trocado pela média medida na avaliação de 09/12.
+CUSTO_GERACAO_ESTIMADO = 15000
 CAMINHO_ENV = Path(__file__).resolve().parents[2] / ".env"  # .env na raiz do projeto
 # Limite de tokens por minuto do Groq (429): espera uma vez, se o Groq pedir no
 # máximo isto. Esperas maiores falham na hora, e quem chama decide o que fazer
@@ -61,6 +65,10 @@ MENSAGEM_LLM_RECUSOU = (
     "Tente um tema mais específico ou peça menos questões."
 )
 MENSAGEM_ERRO = "Não consegui gerar as questões agora. Tente de novo em alguns minutos."
+MENSAGEM_SEM_COTA = (
+    "A cota diária do Groq para gerar questões acabou (ou está perto de acabar). "
+    "Tente de novo amanhã."
+)
 
 _validar_questao = TypeAdapter(Questao).validate_python
 _DEPENDE_DA_ORDEM = re.compile(r"(?i:anteriores)|(?i:\balternativas?)\s+[A-D]\b")
@@ -289,17 +297,27 @@ def chamar_groq(
         resposta = llm.invoke(mensagens)
     except groq.RateLimitError as erro:
         espera = _espera_pedida(erro)
+        if cota_groq.eh_limite_diario(erro):
+            cota_groq.marcar_esgotado(modelo)
+            raise
         if espera is None or espera > ESPERA_MAXIMA_429_S:
             raise
         logger.info("Groq pediu %.1f s de espera (429); tentando de novo", espera)
         dormir(espera)
-        resposta = llm.invoke(mensagens)
+        try:
+            resposta = llm.invoke(mensagens)
+        except groq.RateLimitError as segundo:
+            if cota_groq.eh_limite_diario(segundo):
+                cota_groq.marcar_esgotado(modelo)
+            raise
     conteudo = resposta.content if isinstance(resposta.content, str) else None
     uso = getattr(resposta, "usage_metadata", None) or {}
+    tokens = uso.get("total_tokens")
+    cota_groq.registrar(modelo, tokens)  # gasto do dia, para o aviso de cota
     return RespostaLLM(
         conteudo=conteudo,
         finish_reason=resposta.response_metadata.get("finish_reason"),
-        tokens=uso.get("total_tokens"),
+        tokens=tokens,
     )
 
 

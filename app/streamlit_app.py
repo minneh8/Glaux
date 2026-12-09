@@ -243,6 +243,16 @@ def responder_questao(curso_id: int, i: int, q: dict) -> None:
 DIFICULDADES = {"facil": "Fácil", "medio": "Médio", "dificil": "Difícil"}
 
 
+def mostrar_cota() -> None:
+    """Saldo de hoje da cota do Groq por modelo (estimativa deste computador)."""
+    partes = [
+        f"{modelo.split('/')[-1]}: {c['saldo'] // 1000} mil de {c['limite'] // 1000} mil tokens"
+        for modelo, c in acoes.saldo_cota_groq().items()
+    ]
+    st.caption("Cota de hoje no Groq (estimativa deste computador; gerador 20b, "
+               "corretor 120b com o 20b de reserva): " + " · ".join(partes))
+
+
 def limpar_simulado_da_tela(curso_id: int) -> None:
     """Tira da sessão as correções e respostas do simulado anterior deste curso."""
     for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
@@ -277,6 +287,7 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
     st.session_state.setdefault("desempenho_salvo", set())
     if curso_id not in st.session_state.questoes:
         carregar_simulado_salvo(curso_id)
+    mostrar_cota()
     tema = st.text_input("Tema das questões", key="tema_quest",
                          placeholder="ex.: hipótese nula")
     quantidade = st.number_input("Quantidade", min_value=1, max_value=10, value=3, step=1)

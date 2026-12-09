@@ -301,6 +301,34 @@ def test_gerar_de_novo_limpa_as_respostas_do_simulado_anterior(app_test):
     assert not any("Correta" in s.value for s in at.success)
 
 
+def test_sem_cota_de_nenhum_juiz_avisa_e_nao_corrige(monkeypatch):
+    from src import cota_groq
+    from src.agente_gerador import correcao
+
+    cota_groq.marcar_esgotado(correcao.MODELO_JUIZ)
+    cota_groq.marcar_esgotado(correcao.MODELO_RESERVA)
+    monkeypatch.setattr(correcao, "chamar_groq", None)  # se for chamado, quebra
+    resultado = acoes.corrigir_resposta(questao_dissertativa(), RESPOSTA)
+    assert resultado == {"erro": acoes.MSG_SEM_COTA_CORRETOR, "correcao": None}
+    # múltipla escolha não usa o Groq: continua corrigindo
+    assert acoes.corrigir_resposta(questao_multipla(), "B")["erro"] is None
+
+
+def test_saldo_da_cota_por_modelo():
+    from src import cota_groq
+
+    cota_groq.registrar("openai/gpt-oss-20b", 5000)
+    saldo = acoes.saldo_cota_groq()
+    assert set(saldo) == {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
+    assert saldo["openai/gpt-oss-20b"] == {"gasto": 5000, "saldo": 195000, "limite": 200000}
+
+
+def test_aba_mostra_a_cota_de_hoje(app_test):
+    at = app_test
+    at.run()
+    assert any("Cota de hoje no Groq" in c.value for c in at.caption)
+
+
 def _resultado(classificacao, nota=0.5):
     return {
         "erro": None,
