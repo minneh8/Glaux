@@ -157,9 +157,13 @@ def _app_questoes():
 
 
 @pytest.fixture
-def app_test(monkeypatch):
+def app_test(monkeypatch, tmp_path):
     testing = pytest.importorskip("streamlit.testing.v1")
+    from src.agente_gerador import historico
+
     monkeypatch.chdir(ROOT)
+    # O histórico dos simulados vai para uma pasta temporária, nunca para data/.
+    monkeypatch.setattr(historico, "DIR_SIMULADOS", tmp_path / "simulados")
     original = acoes.corrigir_resposta, acoes.executar_acao, acoes.corrigir_simulado
     yield testing.AppTest.from_function(_app_questoes, default_timeout=30)
     acoes.corrigir_resposta, acoes.executar_acao, acoes.corrigir_simulado = original
@@ -245,6 +249,42 @@ def test_fonte_mostra_uma_pagina_sem_intervalo(app_test):
     at.button(key="btn_quest").click().run()
     fontes = [c.value for c in at.caption if c.value.startswith("Fonte:")]
     assert fontes and all(f == "Fonte: aula_01.pdf, p. 3" for f in fontes)
+
+
+def test_recarregar_a_pagina_mantem_simulado_respostas_e_correcoes(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.text_area(key="resp_42_2").input("Divide em k partes.")
+    at.button(key="btn_corr_42_2").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+
+    recarregada = type(at).from_function(_app_questoes, default_timeout=30)  # sessão nova
+    recarregada.run()
+    assert not recarregada.exception
+    assert recarregada.radio(key="resp_42_1").value == "B"
+    assert recarregada.text_area(key="resp_42_2").value == "Divide em k partes."
+    assert any("Correta" in s.value for s in recarregada.success)
+    assert any("Parcialmente correta" in i.value for i in recarregada.info)
+    recarregada.button(key="btn_corrigir_42").click().run()  # já salvo antes de recarregar
+    from app.streamlit_app import MSG_DESEMPENHO_JA_SALVO
+
+    assert any(MSG_DESEMPENHO_JA_SALVO in w.value for w in recarregada.warning)
+
+
+def test_gerar_de_novo_limpa_as_respostas_do_simulado_anterior(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.button(key="btn_quest").click().run()
+    assert at.radio(key="resp_42_1").value is None
+    assert not any("Correta" in s.value for s in at.success)
 
 
 def _resultado(classificacao, nota=0.5):
