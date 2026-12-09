@@ -192,7 +192,7 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
         "",
         f"Gerado por `scripts/avaliar_gerador.py` em {hoje}. Curso {curso}, {quantidade} "
         f"questões por tema, uma geração por tema. Modelo `{service.MODELO}`, "
-        f"`K_MINIMO={service.K_MINIMO}`, `SCORE_MINIMO={service.SCORE_MINIMO}`. "
+        f"`K_BUSCA={service.K_BUSCA}`, `MAX_TRECHOS={service.MAX_TRECHOS}`, `SCORE_MINIMO={service.SCORE_MINIMO}`. "
         "Busca: `buscar_para_gerador` (listas, slides e livros).",
         "Só métricas automáticas: nenhum texto dos PDFs nem das questões.",
         "",
