@@ -21,14 +21,23 @@ from src import cota_groq
 from src.performance_store import registrar_desempenho_simulado
 from src.rag.busca import buscar_para_gerador as buscar_no_rag
 
-from .checagem import Embutir, checar
+from .checagem import Embutir, checar, palavras_de_conteudo
+from .texto import normalizar
 from .models import LETRAS, Questao, QuestaoMultiplaEscolha, ResultadoGeracao
 
 logger = logging.getLogger(__name__)
 
 TETO_QUESTOES = 10
 SCORE_MINIMO = 0.80
-K_MINIMO = 10
+# Busca: K_BUSCA trechos do RAG; depois de tirar páginas repetidas e trechos quase
+# iguais (agenda repetida, capas parecidas: Jaccard das palavras >= CORTE_QUASE_IGUAL),
+# vão ao LLM até MAX_TRECHOS. Medido no curso 94256 em 09/12: agendas e capas
+# repetidas ficam entre 0,71 e 1,00; trechos diferentes, no máximo 0,45. Com só 10
+# trechos, capas e ementa ocupavam todos em temas amplos ("conceitos básicos de
+# comunicação de dados") e o conteúdo ficava de fora.
+K_BUSCA = 30
+MAX_TRECHOS = 20
+CORTE_QUASE_IGUAL = 0.7
 TIPOS_VALIDOS = ("multipla_escolha", "dissertativa")
 DIFICULDADES = ("facil", "medio", "dificil")
 DIFICULDADE_PADRAO = "medio"
@@ -60,6 +69,10 @@ MENSAGEM_RAG_VAZIO = (
 MENSAGEM_SEM_MATERIAL = (
     'Não encontrei material sobre "{tema}" nesta disciplina. '
     "Confira se o tema está escrito como nas aulas."
+)
+MENSAGEM_TEMA_FORA = (
+    'Não encontrei no material desta disciplina as palavras "{faltam}" do tema '
+    '"{tema}". Escreva o tema com os termos usados nas aulas.'
 )
 MENSAGEM_LLM_RECUSOU = (
     'O material encontrado sobre "{tema}" não é suficiente para {quantidade} questões. '
@@ -106,18 +119,51 @@ class Lote:
     descartes: list[str]
 
 
-def selecionar_trechos(trechos: Sequence[dict], limiar: float = SCORE_MINIMO) -> list[dict]:
+def selecionar_trechos(
+    trechos: Sequence[dict], limiar: float = SCORE_MINIMO, maximo: int = MAX_TRECHOS
+) -> list[dict]:
+    """Os trechos acima do limiar, do maior score para o menor, sem repetição.
+
+    Pula a mesma página, o mesmo texto e o trecho quase igual a um já escolhido
+    (ver CORTE_QUASE_IGUAL). Devolve no máximo `maximo`.
+    """
     validos = [t for t in trechos if t["score"] >= limiar and str(t["texto"]).strip()]
     escolhidos, paginas_vistas, textos_vistos = [], set(), set()
+    palavras_escolhidas: list[set[str]] = []
     for trecho in sorted(validos, key=lambda t: t["score"], reverse=True):
+        if len(escolhidos) >= maximo:
+            break
         pagina = (trecho["arquivo"], trecho["pagina"])
         texto = _texto_normalizado(trecho["texto"])
         if pagina in paginas_vistas or texto in textos_vistos:
             continue
+        palavras = palavras_de_conteudo(trecho["texto"])
+        if any(_jaccard(palavras, outras) >= CORTE_QUASE_IGUAL for outras in palavras_escolhidas):
+            continue
         paginas_vistas.add(pagina)
         textos_vistos.add(texto)
+        palavras_escolhidas.append(palavras)
         escolhidos.append(trecho)
     return escolhidos
+
+
+def palavras_do_tema_ausentes(tema: str, trechos: Sequence[dict]) -> list[str]:
+    """Palavras de conteúdo do tema que não começam nenhuma palavra dos trechos.
+
+    Comparação sem acento e sem maiúsculas, pelo começo da palavra ("rede" acha
+    "redes"; "bolo" não acha "símbolo"). Medido em 09/12 no curso 94256: barrou 10 de
+    12 temas de fora e nenhum de 20 de dentro. Sinônimo que o material não usa
+    ("gestão" quando as aulas dizem "gerência") também é barrado.
+    """
+    texto = " ".join(normalizar(t["texto"]) for t in trechos)
+    return [
+        p for p in sorted(palavras_de_conteudo(tema))
+        if not re.search(r"\b" + re.escape(p), texto)
+    ]
+
+
+def _jaccard(a: set[str], b: set[str]) -> float:
+    return len(a & b) / len(a | b) if a | b else 0.0
 
 
 def _texto_normalizado(texto: str) -> str:
@@ -360,13 +406,21 @@ def gerar_questoes(
     tipos = _validar_entrada(tema, course_id, quantidade, tipos, dificuldade)
     tema = tema.strip()
 
-    recuperados = buscar(tema, course_id, k=max(K_MINIMO, quantidade))
+    recuperados = buscar(tema, course_id, k=max(K_BUSCA, 2 * quantidade))
     if not recuperados:
         return ResultadoGeracao(status="sem_material", mensagem=MENSAGEM_RAG_VAZIO)
-    trechos = selecionar_trechos(recuperados)
+    trechos = selecionar_trechos(recuperados, maximo=max(MAX_TRECHOS, quantidade))
     if not trechos:
         return ResultadoGeracao(
             status="sem_material", mensagem=MENSAGEM_SEM_MATERIAL.format(tema=tema)
+        )
+    faltam = palavras_do_tema_ausentes(tema, trechos)
+    if faltam:
+        # O E5 dá score parecido a temas de fora ("gestão da qualidade" ~ "gerência
+        # de redes"); sem as palavras do tema nos trechos, nem chama o LLM.
+        return ResultadoGeracao(
+            status="sem_material",
+            mensagem=MENSAGEM_TEMA_FORA.format(faltam=", ".join(faltam), tema=tema),
         )
     trechos = trechos_novos_primeiro(trechos, anteriores)
     enunciados_anteriores = [str(a.get("enunciado") or "") for a in anteriores]

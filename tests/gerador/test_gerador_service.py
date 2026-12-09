@@ -389,11 +389,11 @@ def sem_material_do_llm() -> RespostaLLM:
 
 def test_llm_recusa_e_vira_sem_material_sem_nova_tentativa(buscar):
     llm = LLMFalso(sem_material_do_llm())  # só uma resposta na fila: uma segunda chamada falharia
-    resultado = gerar(buscar, llm, quantidade=3, tema="  redes neurais  ")
+    resultado = gerar(buscar, llm, quantidade=3, tema="  validação cruzada  ")
     assert resultado.status == "sem_material"
     assert resultado.questoes == []
     assert resultado.mensagem == (
-        'O material encontrado sobre "redes neurais" não é suficiente para 3 questões. '
+        'O material encontrado sobre "validação cruzada" não é suficiente para 3 questões. '
         "Tente um tema mais específico ou peça menos questões."
     )
     assert len(llm.chamadas) == 1
@@ -472,7 +472,7 @@ def test_selecionar_trechos_tira_o_mesmo_texto_vindo_de_outro_arquivo():
     ]
 
 
-@pytest.mark.parametrize(("quantidade", "k"), [(1, 10), (5, 10), (10, 10)])
+@pytest.mark.parametrize(("quantidade", "k"), [(1, 30), (10, 30), (service.TETO_QUESTOES, max(30, 2 * service.TETO_QUESTOES))])
 def test_k_do_rag_acompanha_a_quantidade(quantidade, k):
     buscar = BuscarFalso([])  # sem material: aqui só interessa a chamada ao RAG
     gerar(buscar, LLMFalso(), quantidade=quantidade)
@@ -714,3 +714,48 @@ def test_limite_diario_do_groq_para_sem_tentar_de_novo(buscar):
     assert resultado.status == "erro"
     assert resultado.mensagem == service.MENSAGEM_SEM_COTA
     assert len(llm.chamadas) == 1
+
+
+def test_trechos_quase_iguais_viram_um_so():
+    from src.agente_gerador.service import selecionar_trechos
+
+    agenda = "Capítulo 1b Conceitos Básicos 1. A base teórica 2. Definições Bibliografia Tanenbaum"
+    trechos = [
+        {"arquivo": "a.pdf", "pagina": 2, "score": 0.89, "texto": agenda},
+        {"arquivo": "a.pdf", "pagina": 3, "score": 0.89, "texto": agenda.replace("1b", "1b -")},
+        {"arquivo": "a.pdf", "pagina": 4, "score": 0.84, "texto": "Sinal é uma sequência de estados."},
+    ]
+    escolhidos = selecionar_trechos(trechos)
+    assert [t["pagina"] for t in escolhidos] == [2, 4]
+
+
+def test_no_maximo_max_trechos_vao_ao_llm():
+    from src.agente_gerador.service import selecionar_trechos
+
+    trechos = [{"arquivo": "a.pdf", "pagina": n, "score": 0.9 - n / 1000,
+                "texto": f"palavra{n} distinta{n} conteudo{n} assunto{n}"} for n in range(40)]
+    assert len(selecionar_trechos(trechos)) == service.MAX_TRECHOS
+    assert len(selecionar_trechos(trechos, maximo=25)) == 25
+
+
+
+def test_tema_sem_as_palavras_nos_trechos_nem_chama_o_llm(buscar):
+    llm = LLMFalso()  # qualquer chamada quebraria o teste
+    resultado = gerar(buscar, llm, tema="gestão da qualidade")
+    assert resultado.status == "sem_material"
+    assert resultado.mensagem == service.MENSAGEM_TEMA_FORA.format(
+        faltam="gestao, qualidade", tema="gestão da qualidade")
+    assert llm.chamadas == []
+
+
+@pytest.mark.parametrize(("tema", "faltam"), [
+    ("overfitting", []),
+    ("Validação Cruzada", []),        # sem acento e sem maiúsculas
+    ("modelos", ["modelos"]),         # palavra do tema maior que a do texto: não acha
+    ("model", []),                    # começo de "modelo"
+    ("bolo", ["bolo"]),               # não vale no meio da palavra
+    ("DNS", []),                      # sem palavra de conteúdo: não barra
+])
+def test_palavras_do_tema_ausentes(tema, faltam):
+    trechos = [{"texto": "Overfitting: o modelo memoriza. Na validação cruzada... símbolo"}]
+    assert service.palavras_do_tema_ausentes(tema, trechos) == faltam

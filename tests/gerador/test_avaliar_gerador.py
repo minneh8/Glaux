@@ -63,7 +63,7 @@ def test_mede_status_chamadas_falhas_e_letras(capsys, caplog, tmp_path):
     outras_duas = resposta(
         questao_multipla(3, TRECHOS[2], correta="B"), questao_dissertativa(4, TRECHOS[1])
     )
-    llm = LLMFalso(duas_questoes(), so_uma, outras_duas, SEM_MATERIAL)
+    llm = LLMFalso(duas_questoes(), so_uma, outras_duas)  # "fotossíntese" nem chama o LLM
     saida = tmp_path / "avaliacao" / "resultado.md"
     argumentos = [
         "--curso", "42", "--quantidade", "2", "--pausa", "5",
@@ -79,7 +79,7 @@ def test_mede_status_chamadas_falhas_e_letras(capsys, caplog, tmp_path):
     assert pausas == [5.0, 5.0]  # entre os temas, não antes do primeiro
     assert "| dentro | overfitting | 2 | 2 | ok | 1 | — | — | 2.0 | B → " in texto
     assert "| dentro | regularização | 2 | 1, 2 | ok | 2 | quantidade errada | — | 2.0 | B → " in texto
-    assert "| fora | fotossíntese | 2 | 0 | sem_material | 1 | — | — | 2.0 | — |" in texto
+    assert "| fora | fotossíntese | 2 | — | sem_material | 0 | — | — |" in texto
     assert "- Temas de dentro (2): ok 2 · sem_material 0 · erro 0" in texto
     assert "- Temas de fora (1): ok 0 · sem_material 1 · erro 0" in texto
     assert "- ok na 1ª tentativa: 1 de 2" in texto
