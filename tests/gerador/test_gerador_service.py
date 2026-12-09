@@ -141,35 +141,7 @@ def test_mensagens_tem_regras_no_system_e_dados_no_user(buscar):
     assert "<quantidade>2</quantidade>" in usuario["content"]
 
 
-# --- Saídas inválidas: nunca viram questão ------------------------------------
-
-
-def test_correta_ausente_gera_erro(buscar):
-    invalida = resposta(questao_multipla(1), sem_chave(questao_multipla(2, TRECHOS[1]), "correta"))
-    llm = LLMFalso(invalida, invalida)
-    resultado = gerar(buscar, llm, tipos=("multipla_escolha",))
-    assert resultado.status == "erro"
-    assert resultado.questoes == []  # nem a questão boa é devolvida
-    assert len(llm.chamadas) == 2
-
-
-@pytest.mark.parametrize(
-    "ref",
-    [
-        {"arquivo": "aula_que_nao_existe.pdf", "pagina": 3},
-        {"arquivo": "aula_ficticia_01.pdf", "pagina": 99},
-        {"arquivo": "aula_ficticia_01.pdf", "pagina": "3"},  # página como texto
-        {"arquivo": "aula_ficticia_01.pdf", "pagina": True},
-        referencia(TRECHO_FRACO),  # existe no RAG, mas foi descartado pelo score
-        None,
-    ],
-)
-def test_referencia_inventada_gera_erro(buscar, ref):
-    invalida = resposta(questao_multipla(1), questao_dissertativa(2, trecho_referencia=ref))
-    llm = LLMFalso(invalida, invalida)
-    resultado = gerar(buscar, llm)
-    assert resultado.status == "erro"
-    assert len(llm.chamadas) == 2
+# --- Resposta inteira inválida: nada se aproveita ------------------------------
 
 
 def test_json_truncado_gera_erro(buscar):
@@ -184,14 +156,7 @@ def test_json_truncado_gera_erro(buscar):
 def test_length_e_erro_mesmo_com_json_completo():
     completa = resposta(questao_multipla(1), questao_dissertativa(2), finish_reason="length")
     with pytest.raises(SaidaInvalida, match="truncada"):
-        validar_saida(completa, 2, AMBOS, TRECHOS_BONS)
-
-
-def test_tipo_nao_pedido_gera_erro(buscar):
-    fora_do_pedido = resposta(questao_multipla(1), questao_dissertativa(2))
-    llm = LLMFalso(fora_do_pedido, fora_do_pedido)
-    resultado = gerar(buscar, llm, tipos=("multipla_escolha",))
-    assert resultado.status == "erro"
+        validar_saida(completa, AMBOS, TRECHOS_BONS)
 
 
 @pytest.mark.parametrize(
@@ -201,55 +166,148 @@ def test_tipo_nao_pedido_gera_erro(buscar):
         RespostaLLM(conteudo=None, finish_reason="stop"),
         RespostaLLM(conteudo="[]", finish_reason="stop"),
         RespostaLLM(conteudo='{"perguntas": []}', finish_reason="stop"),
-        RespostaLLM(conteudo='{"questoes": ["q1", "q2"]}', finish_reason="stop"),
-        resposta(questao_multipla(1)),  # 1 questão, pedido de 2
-        resposta(questao_multipla(1), questao_dissertativa(2), questao_multipla(3)),  # 3
         resposta(questao_multipla(1), questao_dissertativa(2), finish_reason="content_filter"),
         resposta(questao_multipla(1), questao_dissertativa(2), finish_reason=None),
-        resposta(
-            questao_multipla(1, alternativas={"A": "a", "B": "b", "C": "c"}),
-            questao_dissertativa(2),
-        ),
-        resposta(
-            questao_multipla(1, alternativas={"A": "igual", "B": "Igual", "C": "c", "D": "d"}),
-            questao_dissertativa(2),
-        ),
-        resposta(questao_multipla(1, correta="E"), questao_dissertativa(2)),
-        resposta(questao_multipla(1), questao_dissertativa(2, enunciado="   ")),
-        resposta(questao_multipla(1), questao_dissertativa(2, tipo="resumo")),
     ],
     ids=[
         "texto-solto",
         "conteudo-vazio",
         "lista-no-lugar-de-objeto",
         "chave-errada",
-        "itens-que-nao-sao-objetos",
-        "faltou-questao",
-        "sobrou-questao",
         "content-filter",
         "sem-finish-reason",
-        "3-alternativas",
-        "alternativa-repetida",
-        "correta-fora-de-a-d",
-        "enunciado-vazio",
-        "tipo-desconhecido",
     ],
 )
 def test_saidas_invalidas_sao_recusadas(saida):
     with pytest.raises(SaidaInvalida):
-        validar_saida(saida, 2, AMBOS, TRECHOS_BONS)
+        validar_saida(saida, AMBOS, TRECHOS_BONS)
 
 
-# --- Nova tentativa ------------------------------------------------------------
+# --- Questão inválida: descartada, as outras se aproveitam ------------------------
 
 
-def test_invalida_na_primeira_e_valida_na_segunda(buscar):
-    faltou_uma = resposta(questao_multipla(1))
-    llm = LLMFalso(faltou_uma, resposta(questao_multipla(1), questao_dissertativa(2)))
+@pytest.mark.parametrize(
+    ("invalida", "motivo"),
+    [
+        ("q1", "não é um objeto JSON"),
+        (questao_multipla(9, alternativas={"A": "a", "B": "b", "C": "c"}), "inválida"),
+        (questao_multipla(9, alternativas={"A": "igual", "B": "Igual", "C": "c", "D": "d"}),
+         "inválida"),
+        (questao_multipla(9, correta="E"), "inválida"),
+        (sem_chave(questao_multipla(9), "correta"), "inválida"),
+        (questao_dissertativa(9, enunciado="   "), "inválida"),
+        (questao_dissertativa(9, tipo="resumo"), "fora dos pedidos"),
+    ],
+    ids=[
+        "item-que-nao-e-objeto",
+        "3-alternativas",
+        "alternativa-repetida",
+        "correta-fora-de-a-d",
+        "correta-ausente",
+        "enunciado-vazio",
+        "tipo-desconhecido",
+    ],
+)
+def test_questao_invalida_e_descartada_com_o_motivo(invalida, motivo):
+    lote = validar_saida(resposta(questao_multipla(1), invalida), AMBOS, TRECHOS_BONS)
+    assert len(lote.questoes) == 1
+    assert len(lote.descartes) == 1 and motivo in lote.descartes[0]
+    assert lote.descartes[0].startswith("a questão 2")
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        {"arquivo": "aula_que_nao_existe.pdf", "pagina": 3},
+        {"arquivo": "aula_ficticia_01.pdf", "pagina": 99},
+        {"arquivo": "aula_ficticia_01.pdf", "pagina": "3"},  # página como texto
+        {"arquivo": "aula_ficticia_01.pdf", "pagina": True},
+        referencia(TRECHO_FRACO),  # existe no RAG, mas foi descartado pelo score
+        None,
+    ],
+)
+def test_referencia_inventada_e_descartada(ref):
+    saida = resposta(questao_multipla(1), questao_dissertativa(2, trecho_referencia=ref))
+    lote = validar_saida(saida, AMBOS, TRECHOS_BONS)
+    assert [q.tipo for q in lote.questoes] == ["multipla_escolha"]
+    assert "não foi recuperado" in lote.descartes[0]
+
+
+def test_tipo_nao_pedido_e_descartado():
+    saida = resposta(questao_multipla(1), questao_dissertativa(2))
+    lote = validar_saida(saida, ("multipla_escolha",), TRECHOS_BONS)
+    assert [q.tipo for q in lote.questoes] == ["multipla_escolha"]
+    assert "fora dos pedidos" in lote.descartes[0]
+
+
+# --- Cortar e completar --------------------------------------------------------------
+
+
+def test_questoes_a_mais_sao_cortadas(buscar):
+    tres = resposta(questao_multipla(1), questao_dissertativa(2), questao_multipla(3, TRECHOS[2]))
+    llm = LLMFalso(tres)
+    resultado = gerar(buscar, llm, quantidade=2)
+    assert resultado.status == "ok"
+    assert [q.id for q in resultado.questoes] == ["q1", "q2"]
+    assert len(llm.chamadas) == 1
+
+
+def test_questoes_a_menos_sao_completadas_na_segunda_chamada(buscar):
+    so_uma = resposta(questao_multipla(1))
+    llm = LLMFalso(so_uma, resposta(questao_dissertativa(1)))
+    resultado = gerar(buscar, llm, quantidade=2)
+
+    assert resultado.status == "ok"
+    assert [q.tipo for q in resultado.questoes] == ["multipla_escolha", "dissertativa"]
+    assert [q.id for q in resultado.questoes] == ["q1", "q2"]
+    segundo_pedido = llm.chamadas[1][1]["content"]
+    assert "<quantidade>1</quantidade>" in segundo_pedido  # só a que falta
+    assert "<ja_feitas>" in segundo_pedido
+    assert "Pergunta de múltipla escolha número 1?" in segundo_pedido
+    assert "<ja_feitas>" not in llm.chamadas[0][1]["content"]
+
+
+def test_questao_invalida_e_reposta_na_segunda_chamada(buscar, caplog):
+    com_invalida = resposta(questao_multipla(1), sem_chave(questao_multipla(2, TRECHOS[1]), "correta"))
+    llm = LLMFalso(com_invalida, resposta(questao_multipla(1, TRECHOS[2])))
+    with caplog.at_level(logging.WARNING, logger="src.agente_gerador.service"):
+        resultado = gerar(buscar, llm, tipos=("multipla_escolha",))
+    assert resultado.status == "ok"
+    assert len(resultado.questoes) == 2
+    assert "(descartada)" in caplog.text
+    assert "vieram 1 questões válidas, mas o pedido era 2" in caplog.text
+
+
+def test_se_ainda_faltar_depois_da_segunda_chamada_vira_erro(buscar):
+    so_uma = resposta(questao_multipla(1))
+    vazia = resposta()
+    llm = LLMFalso(so_uma, vazia)
+    resultado = gerar(buscar, llm, quantidade=2)
+    assert resultado.status == "erro"
+    assert resultado.questoes == []  # nem a questão boa é devolvida (decisão: sem parcial)
+    assert len(llm.chamadas) == 2
+
+
+def test_llm_recusar_completar_vira_erro_e_nao_sem_material(buscar):
+    llm = LLMFalso(resposta(questao_multipla(1)), sem_material_do_llm())
+    resultado = gerar(buscar, llm, quantidade=2)
+    assert resultado.status == "erro"
+
+
+def test_falha_inteira_na_primeira_repete_o_pedido_completo(buscar):
+    lixo = RespostaLLM(conteudo="lixo", finish_reason="stop")
+    llm = LLMFalso(lixo, resposta(questao_multipla(1), questao_dissertativa(2)))
     resultado = gerar(buscar, llm)
     assert resultado.status == "ok"
     assert len(llm.chamadas) == 2
-    assert llm.chamadas[0] == llm.chamadas[1]  # o mesmo pedido nas duas tentativas
+    assert llm.chamadas[0] == llm.chamadas[1]  # nada aceito: o mesmo pedido
+
+
+def test_copiar_o_exemplo_com_trecho_inventado_nao_vira_questao(buscar):
+    from prompts.agente_gerador_prompts import EXEMPLO_SAIDA as exemplo
+
+    copia = RespostaLLM(conteudo=json.dumps(exemplo), finish_reason="stop")
+    assert validar_saida(copia, AMBOS, TRECHOS_BONS).questoes == []
 
 
 def test_duas_falhas_viram_erro_com_mensagem(buscar):
@@ -334,13 +392,13 @@ def test_llm_recusa_e_vira_sem_material_sem_nova_tentativa(buscar):
 
 
 def test_validar_saida_devolve_none_quando_o_llm_recusa():
-    assert validar_saida(sem_material_do_llm(), 2, AMBOS, TRECHOS_BONS) is None
+    assert validar_saida(sem_material_do_llm(), AMBOS, TRECHOS_BONS) is None
 
 
 def test_sem_material_false_explicito_vale_como_resposta_normal():
     dados = json.loads(resposta(questao_multipla(1), questao_dissertativa(2)).conteudo)
     saida = RespostaLLM(conteudo=json.dumps({"sem_material": False, **dados}), finish_reason="stop")
-    assert len(validar_saida(saida, 2, AMBOS, TRECHOS_BONS)) == 2
+    assert len(validar_saida(saida, AMBOS, TRECHOS_BONS).questoes) == 2
 
 
 @pytest.mark.parametrize(
@@ -355,7 +413,7 @@ def test_sem_material_false_explicito_vale_como_resposta_normal():
 def test_sem_material_mal_formado_e_saida_invalida(conteudo):
     saida = RespostaLLM(conteudo=json.dumps(conteudo), finish_reason="stop")
     with pytest.raises(SaidaInvalida):
-        validar_saida(saida, 2, AMBOS, TRECHOS_BONS)
+        validar_saida(saida, AMBOS, TRECHOS_BONS)
 
 
 def test_recusa_com_questoes_usa_a_nova_tentativa(buscar):
@@ -451,8 +509,8 @@ def test_tipos_repetidos_viram_um_so(buscar):
 
 def test_exemplo_do_prompt_passa_na_validacao_do_codigo():
     saida = RespostaLLM(conteudo=json.dumps(EXEMPLO_SAIDA), finish_reason="stop")
-    questoes = validar_saida(saida, len(EXEMPLO_SAIDA["questoes"]), EXEMPLO_TIPOS, EXEMPLO_TRECHOS)
-    assert len(questoes) == 2
+    lote = validar_saida(saida, EXEMPLO_TIPOS, EXEMPLO_TRECHOS)
+    assert len(lote.questoes) == 2 and lote.descartes == []
 
 
 def test_copiar_o_exemplo_do_prompt_gera_erro(buscar):

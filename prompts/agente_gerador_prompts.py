@@ -22,26 +22,33 @@ def _json_linha(dados) -> str:
 
 
 def montar_prompt_usuario(
-    tema: str, quantidade: int, tipos: Sequence[str], trechos: Sequence[dict]
+    tema: str,
+    quantidade: int,
+    tipos: Sequence[str],
+    trechos: Sequence[dict],
+    ja_feitas: Sequence[dict] = (),
 ) -> str:
     """Monta a mensagem do usuário: os dados do pedido, cada um na sua tag.
 
     Dos trechos vão só arquivo, página e texto; score e pagina_fim ficam de fora
     (o LLM cita só arquivo e página, e o código copia o resto do trecho original).
+    ja_feitas (enunciado, arquivo e página das questões já aceitas) só vai quando
+    não está vazia.
     """
     material = [
         {"arquivo": t["arquivo"], "pagina": t["pagina"], "texto": t["texto"]} for t in trechos
     ]
-    return "\n".join(
-        [
-            f"<tema>{tema}</tema>",
-            f"<quantidade>{quantidade}</quantidade>",
-            f"<tipos>{json.dumps(list(tipos), ensure_ascii=False)}</tipos>",
-            "<trechos>",
-            _json(material),
-            "</trechos>",
-        ]
-    )
+    linhas = [
+        f"<tema>{tema}</tema>",
+        f"<quantidade>{quantidade}</quantidade>",
+        f"<tipos>{json.dumps(list(tipos), ensure_ascii=False)}</tipos>",
+        "<trechos>",
+        _json(material),
+        "</trechos>",
+    ]
+    if ja_feitas:
+        linhas += ["<ja_feitas>", _json(list(ja_feitas)), "</ja_feitas>"]
+    return "\n".join(linhas)
 
 
 FORMATO_RESPOSTA = {
@@ -151,7 +158,8 @@ A mensagem do usuário traz:
 - <tema>: o assunto das questões;
 - <quantidade>: quantas questões criar, no total;
 - <tipos>: os tipos permitidos, entre "multipla_escolha" e "dissertativa";
-- <trechos>: uma lista JSON de trechos do material, cada um com "arquivo", "pagina" e "texto".
+- <trechos>: uma lista JSON de trechos do material, cada um com "arquivo", "pagina" e "texto";
+- <ja_feitas> (às vezes): questões que o aluno já tem, com "enunciado", "arquivo" e "pagina".
 
 Regras:
 1. Use somente o conteúdo entre <trechos> e </trechos>.
@@ -185,8 +193,10 @@ particulares, exemplos). O aluno não precisa citar nenhum deles;
    - "peso" de cada item: 3 para a ideia central, 2 para ideia importante e 1 para detalhe \
 ou exemplo.
 10. Em "assunto", escreva o subtema da questão em poucas palavras.
-11. Escreva em português do Brasil.
-12. Responda somente com o JSON, sem nenhum texto antes ou depois.
+11. Se vier <ja_feitas>, não repita nenhuma dessas questões nem pergunte a mesma coisa com \
+outras palavras. Prefira trechos que nenhuma delas usou. <quantidade> conta só as questões novas.
+12. Escreva em português do Brasil.
+13. Responda somente com o JSON, sem nenhum texto antes ou depois.
 
 Formato da resposta (os "..." e os números são só marcadores):
 {_json(FORMATO_RESPOSTA)}

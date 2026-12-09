@@ -42,6 +42,12 @@ def motivo_da_falha(mensagem: str) -> str:
         return "resposta cortada (length)"
     if "não foi recuperado" in mensagem:
         return "referência inventada"
+    if "fora dos pedidos" in mensagem:
+        return "tipo não pedido"
+    if "é inválida" in mensagem:
+        return "questão inválida"
+    if "recusou completar" in mensagem:
+        return "recusou completar"
     return "outra"
 
 
