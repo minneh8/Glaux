@@ -118,8 +118,10 @@ def checar(
             descartes.append(f"a questão {questao.id} repete o enunciado de outra")
             continue
         if isinstance(questao, QuestaoMultiplaEscolha):
-            if maior_similaridade_alternativas(questao, embutir) >= CORTE_ALTERNATIVAS:
-                descartes.append(f"a questão {questao.id} tem alternativas quase iguais")
+            similaridade = maior_similaridade_alternativas(questao, embutir)
+            if similaridade >= CORTE_ALTERNATIVAS:
+                descartes.append(f"a questão {questao.id} tem alternativas quase iguais "
+                                 f"(similaridade {similaridade:.3f})")
                 continue
             if correta_sem_apoio(questao):
                 questao = questao.model_copy(update={"aviso": AVISO_CORRETA_SEM_APOIO})

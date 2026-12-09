@@ -674,3 +674,22 @@ def test_429_duas_vezes_seguidas_falha_depois_de_uma_espera(monkeypatch):
         service.chamar_groq([])
     assert esperas == [2.0]
     assert len(chamadas) == 2
+
+
+def test_strings_vazias_entre_as_questoes_sao_ignoradas(buscar, caplog):
+    # Padrão visto no gpt-oss-20b em 09/12: [{q1}, "", {q2}, "", {q3}].
+    q = [questao_multipla(i, TRECHOS[i - 1], enunciado=f"Pergunta {i}?") for i in (1, 2, 3)]
+    llm = LLMFalso(resposta(q[0], "", q[1], "  ", q[2]))
+    resultado = gerar_questoes("overfitting", 42, 3, ("multipla_escolha",),
+                               buscar=buscar, chamar_llm=llm)
+    assert resultado.status == "ok" and len(resultado.questoes) == 3
+    assert len(llm.chamadas) == 1
+    assert "descartada" not in caplog.text
+
+
+def test_string_com_texto_continua_descartada(buscar):
+    q1 = questao_multipla(1, TRECHOS[0])
+    llm = LLMFalso(resposta(q1, "lixo"))
+    resultado = gerar_questoes("overfitting", 42, 1, ("multipla_escolha",),
+                               buscar=buscar, chamar_llm=llm)
+    assert resultado.status == "ok" and len(resultado.questoes) == 1
