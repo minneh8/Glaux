@@ -23,10 +23,15 @@ from .texto import normalizar
 
 Embutir = Callable[[list[str]], list[list[float]]]
 
-# Cortes de similaridade de cosseno do E5 (vetores normalizados).
-# PROVISÓRIOS: serão trocados pelos medidos nas questões da avaliação de 09/12.
-CORTE_ENUNCIADO = 0.95
-CORTE_ALTERNATIVAS = 0.97
+# Cortes de similaridade de cosseno do E5 (vetores normalizados), medidos nas 42
+# questões de múltipla escolha e 180 pares de enunciados da avaliação de 09/12
+# (avaliacao/gerador_resultados_antes.md). O E5 comprime tudo: pares de enunciados
+# DIFERENTES no mesmo simulado foram de 0,858 a 0,979, e alternativas legítimas
+# ("Camada de Rede" x "Camada de Enlace") chegaram a 0,977. Nenhum par repetido de
+# verdade apareceu. Os cortes ficam acima de todo par legítimo medido: só pegam texto
+# quase idêntico. A proteção principal contra repetição é o texto normalizado igual.
+CORTE_ENUNCIADO = 0.985
+CORTE_ALTERNATIVAS = 0.985
 
 AVISO_CORRETA_SEM_APOIO = (
     "A alternativa correta não usa nenhum termo do material citado. "
