@@ -1,9 +1,9 @@
 """Divisão das páginas extraídas em trechos (chunks) para indexação.
 
 Fluxo de gerar_chunks:
-    1. filtrar_paginas: descarta páginas curtas, de título, separadores de
-       seção, páginas de navegação (referências, sumário...) e overlays do
-       Beamer;
+    1. filtrar_paginas: descarta páginas curtas, cópias de páginas de outro
+       PDF (fica a 1ª), de título, separadores de seção, páginas de navegação
+       (referências, sumário...) e overlays do Beamer;
     2. preparar_texto: junta linhas quebradas e desfaz hifenização;
     3. agrupa páginas consecutivas do MESMO PDF em janelas;
     4. dividir_texto: divide chunks acima de MAX_TOKENS_CHUNK tokens.
@@ -46,6 +46,11 @@ PREFIXO_PASSAGE = "passage: "
 # Linhas com menos de MIN_PALAVRAS_LINHA_REPETIDA palavras são rótulos ou
 # cabeçalhos ("Conteúdo", "Exercício 1") e não contam como repetidas.
 MIN_PALAVRAS_LINHA_REPETIDA = 4
+
+# Página copiada de outro PDF: linha em exatamente 2 PDFs é sinal de cópia; em
+# MIN_ARQUIVOS_CABECALHO PDFs ou mais, é cabeçalho/rodapé da disciplina ou do
+# livro ("Computer Networks, Fifth Edition by Andrew Tanenbaum...").
+MIN_ARQUIVOS_CABECALHO = 3
 
 # Página de navegação: o título (1ª linha depois do cabeçalho de navegação,
 # se houver) é um destes, comparado sem diferenciar maiúsculas nem acentos e
@@ -239,8 +244,15 @@ def filtrar_paginas(paginas: list[dict]) -> tuple[list[dict], list[dict]]:
 
     Descarta, nesta ordem:
       - "curta": menos de MIN_CARACTERES caracteres;
+      - "duplicada": mais da metade das linhas se repete em outros PDFs, no
+        máximo metade é cabeçalho (linha em MIN_ARQUIVOS_CABECALHO+ PDFs) e as
+        demais repetidas estão em UM só outro PDF, que vem antes na lista (o
+        mesmo PDF baixado duas vezes, ou slides copiados de outro capítulo).
+        Só a 1ª cópia fica; ela segue para as regras abaixo, menos a de
+        "título";
       - "título": mais da metade das linhas normalizadas (minúsculas,
-        espaços colapsados) aparece em 2 ou mais PDFs diferentes do curso.
+        espaços colapsados) aparece em 2 ou mais PDFs diferentes do curso
+        (repetida em 3+ PDFs: capa, cabeçalho da disciplina).
         Linhas com menos de MIN_PALAVRAS_LINHA_REPETIDA palavras (rótulos e
         cabeçalhos) não contam como repetidas, então um cabeçalho repetido
         sozinho não descarta a página;
@@ -272,14 +284,30 @@ def filtrar_paginas(paginas: list[dict]) -> tuple[list[dict], list[dict]]:
         return {"arquivo": p["arquivo"], "pagina": p["pagina"], "motivo": motivo, "detalhe": detalhe}
 
     cabecalhos = _cabecalhos_por_arquivo(paginas)
+    ordem_arquivo: dict[str, int] = {}
+    for p in paginas:
+        ordem_arquivo.setdefault(p["arquivo"], len(ordem_arquivo))
 
     candidatas, descartadas = [], []
     for p, linhas in zip(paginas, linhas_por_pagina):
-        repetidas = sum(1 for l in linhas if repetida(l))
+        linhas_repetidas = [l for l in linhas if repetida(l)]
+        repetidas = len(linhas_repetidas)
+        maioria_repetida = bool(linhas) and repetidas > len(linhas) / 2
+        # Linhas em 2 PDFs só: o outro PDF onde elas estão, se for um só, tem a cópia.
+        cabecalho = [l for l in linhas_repetidas
+                     if len(arquivos_por_linha[l]) >= MIN_ARQUIVOS_CABECALHO]
+        de_copia = [l for l in linhas_repetidas
+                    if len(arquivos_por_linha[l]) < MIN_ARQUIVOS_CABECALHO]
+        outros = set().union(*(arquivos_por_linha[l] for l in de_copia)) - {p["arquivo"]}
+        copia = (maioria_repetida and len(cabecalho) <= len(linhas) / 2
+                 and len(outros) == 1)
         titulo = _titulo(p["texto"], cabecalhos[p["arquivo"]])
         if len(p["texto"]) < MIN_CARACTERES:
             descartadas.append(descarte(p, "curta", f"menos de {MIN_CARACTERES} caracteres"))
-        elif linhas and repetidas > len(linhas) / 2:
+        elif copia and ordem_arquivo[next(iter(outros))] < ordem_arquivo[p["arquivo"]]:
+            descartadas.append(descarte(
+                p, "duplicada", f"{repetidas}/{len(linhas)} linhas iguais às de {next(iter(outros))}"))
+        elif maioria_repetida and not copia:
             descartadas.append(descarte(
                 p, "título", f"{repetidas}/{len(linhas)} linhas repetidas em 2+ PDFs"))
         elif _eh_separador(p["texto"]):
