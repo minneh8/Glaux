@@ -19,9 +19,10 @@ import { DesempenhoPage } from './pages/DesempenhoPage'
 import { ConfiguracoesPage } from './pages/ConfiguracoesPage'
 import { ResumosPage } from './pages/ResumosPage'
 import { ExerciciosPage } from './pages/ExerciciosPage'
+import { AjudaPage } from './pages/AjudaPage'
 import { useTooltipTruncado } from './hooks/useTooltipTruncado'
 
-const EM_CONSTRUCAO: PageId[] = ['ajuda']
+const EM_CONSTRUCAO: PageId[] = []
 
 function Layout() {
   const location = useLocation()
@@ -60,6 +61,7 @@ function Layout() {
               <Route path="exercicios" element={<ExerciciosPage />} />
               <Route path="desempenho" element={<DesempenhoPage />} />
               <Route path="configuracoes" element={<ConfiguracoesPage />} />
+              <Route path="ajuda" element={<AjudaPage />} />
               {EM_CONSTRUCAO.map((p) => (
                 <Route key={p} path={p} element={<EmConstrucao page={p} />} />
               ))}
