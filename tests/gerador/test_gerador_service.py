@@ -147,10 +147,10 @@ def test_mensagens_tem_regras_no_system_e_dados_no_user(buscar):
 def test_json_truncado_gera_erro(buscar):
     cortado_no_meio = '{"questoes": [{"id": "q1", "tipo": "multi'
     truncada = RespostaLLM(conteudo=cortado_no_meio, finish_reason="length")
-    llm = LLMFalso(truncada, truncada)
+    llm = LLMFalso(truncada, truncada, truncada)
     resultado = gerar(buscar, llm)
     assert resultado.status == "erro"
-    assert len(llm.chamadas) == 2
+    assert len(llm.chamadas) == 3
 
 
 def test_length_e_erro_mesmo_com_json_completo():
@@ -278,18 +278,26 @@ def test_questao_invalida_e_reposta_na_segunda_chamada(buscar, caplog):
     assert "vieram 1 questões válidas, mas o pedido era 2" in caplog.text
 
 
-def test_se_ainda_faltar_depois_da_segunda_chamada_vira_erro(buscar):
+def test_se_ainda_faltar_depois_da_ultima_chamada_vira_erro(buscar):
     so_uma = resposta(questao_multipla(1))
     vazia = resposta()
-    llm = LLMFalso(so_uma, vazia)
+    llm = LLMFalso(so_uma, vazia, vazia)
     resultado = gerar(buscar, llm, quantidade=2)
     assert resultado.status == "erro"
     assert resultado.questoes == []  # nem a questão boa é devolvida (decisão: sem parcial)
-    assert len(llm.chamadas) == 2
+    assert len(llm.chamadas) == 3
+
+
+def test_terceira_chamada_completa_o_que_faltou(buscar):
+    q2 = questao_multipla(2, TRECHOS[1], enunciado="Outra pergunta?")
+    llm = LLMFalso(resposta(questao_multipla(1)), resposta(), resposta(q2))
+    resultado = gerar(buscar, llm, quantidade=2)
+    assert resultado.status == "ok" and len(resultado.questoes) == 2
+    assert len(llm.chamadas) == 3
 
 
 def test_llm_recusar_completar_vira_erro_e_nao_sem_material(buscar):
-    llm = LLMFalso(resposta(questao_multipla(1)), sem_material_do_llm())
+    llm = LLMFalso(resposta(questao_multipla(1)), sem_material_do_llm(), sem_material_do_llm())
     resultado = gerar(buscar, llm, quantidade=2)
     assert resultado.status == "erro"
 
@@ -310,14 +318,14 @@ def test_copiar_o_exemplo_com_trecho_inventado_nao_vira_questao(buscar):
     assert validar_saida(copia, AMBOS, TRECHOS_BONS).questoes == []
 
 
-def test_duas_falhas_viram_erro_com_mensagem(buscar):
+def test_tres_falhas_viram_erro_com_mensagem(buscar):
     lixo = RespostaLLM(conteudo="lixo", finish_reason="stop")
-    llm = LLMFalso(lixo, lixo)
+    llm = LLMFalso(lixo, lixo, lixo)
     resultado = gerar(buscar, llm)
     assert resultado.status == "erro"
     assert resultado.mensagem == service.MENSAGEM_ERRO
     assert resultado.questoes == []
-    assert len(llm.chamadas) == service.TENTATIVAS == 2
+    assert len(llm.chamadas) == service.TENTATIVAS == 3
 
 
 def test_falha_da_api_conta_como_tentativa(buscar):
@@ -327,8 +335,8 @@ def test_falha_da_api_conta_como_tentativa(buscar):
     assert len(llm.chamadas) == 2
 
 
-def test_duas_falhas_da_api_viram_erro(buscar):
-    llm = LLMFalso(erro_de_conexao(), erro_de_conexao())
+def test_tres_falhas_da_api_viram_erro(buscar):
+    llm = LLMFalso(erro_de_conexao(), erro_de_conexao(), erro_de_conexao())
     assert gerar(buscar, llm).status == "erro"
 
 
@@ -340,10 +348,10 @@ def test_erro_de_programacao_nao_e_engolido(buscar):
 
 def test_motivo_da_falha_vai_para_o_log(buscar, caplog):
     truncada = RespostaLLM(conteudo='{"questoes": [', finish_reason="length")
-    llm = LLMFalso(truncada, truncada)
+    llm = LLMFalso(truncada, truncada, truncada)
     with caplog.at_level(logging.WARNING, logger="src.agente_gerador.service"):
         gerar(buscar, llm)
-    assert caplog.text.count("truncada") == 2
+    assert caplog.text.count("truncada") == 3
 
 
 # --- Sem material ------------------------------------------------------------------
@@ -515,7 +523,7 @@ def test_exemplo_do_prompt_passa_na_validacao_do_codigo():
 
 def test_copiar_o_exemplo_do_prompt_gera_erro(buscar):
     copia = RespostaLLM(conteudo=json.dumps(EXEMPLO_SAIDA), finish_reason="stop")
-    llm = LLMFalso(copia, copia)
+    llm = LLMFalso(copia, copia, copia)
     assert gerar(buscar, llm).status == "erro"  # exemplo_ficticio.pdf nunca está nos trechos
 
 
@@ -693,3 +701,16 @@ def test_string_com_texto_continua_descartada(buscar):
     resultado = gerar_questoes("overfitting", 42, 1, ("multipla_escolha",),
                                buscar=buscar, chamar_llm=llm)
     assert resultado.status == "ok" and len(resultado.questoes) == 1
+
+
+def test_limite_diario_do_groq_para_sem_tentar_de_novo(buscar):
+    pedido = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    por_dia = groq.RateLimitError(
+        "Error code: 429 - Rate limit reached ... tokens per day (TPD): Limit 200000",
+        response=httpx.Response(429, request=pedido), body=None,
+    )
+    llm = LLMFalso(por_dia)
+    resultado = gerar(buscar, llm)
+    assert resultado.status == "erro"
+    assert resultado.mensagem == service.MENSAGEM_SEM_COTA
+    assert len(llm.chamadas) == 1

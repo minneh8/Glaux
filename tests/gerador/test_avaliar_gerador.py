@@ -103,13 +103,13 @@ def test_falha_da_api_conta_chamada_e_motivo(capsys):
     limite = groq.RateLimitError(
         "Error code: 429 - limite", response=httpx.Response(429, request=pedido), body=None
     )
-    llm = LLMFalso(limite, limite)
+    llm = LLMFalso(limite, limite, limite)
 
     rodar(["--curso", "42", "--quantidade", "2", "--dentro", "overfitting"], llm)
 
     texto = capsys.readouterr().out
-    falhas = "limite do Groq (429), limite do Groq (429)"
-    assert f"| dentro | overfitting | 2 | — | erro | 2 | {falhas} | — |" in texto
+    falhas = "limite do Groq (429), limite do Groq (429), limite do Groq (429)"
+    assert f"| dentro | overfitting | 2 | — | erro | 3 | {falhas} | — |" in texto
 
 
 @pytest.mark.parametrize(
