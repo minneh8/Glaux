@@ -180,7 +180,9 @@ def validar_saida(
         raise SaidaInvalida(f"JSON inválido: {erro}") from erro
     if not isinstance(dados, dict) or not isinstance(dados.get("questoes"), list):
         raise SaidaInvalida('o JSON deve ser um objeto com a lista "questoes"')
-    itens = dados["questoes"]
+    # O gpt-oss-20b às vezes separa as questões com strings vazias ([{q1}, "", {q2}]):
+    # elas não têm conteúdo, então são ignoradas em vez de contar como questão inválida.
+    itens = [i for i in dados["questoes"] if not (isinstance(i, str) and not i.strip())]
     sem_material = dados.get("sem_material", False)
     if not isinstance(sem_material, bool):
         raise SaidaInvalida(f'"sem_material" deve ser true ou false, e veio {sem_material!r}')
