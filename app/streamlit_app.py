@@ -269,6 +269,8 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
     for i, q in enumerate(questoes, start=1):
         st.markdown(f"**Questão {i} ({q.get('assunto', '')})**")
         st.markdown(q.get("enunciado", ""))
+        if q.get("aviso"):
+            st.warning(q["aviso"])
         responder_questao(curso_id, i, q)
         ref = q.get("trecho_referencia", {})
         if ref:

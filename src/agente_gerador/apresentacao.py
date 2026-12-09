@@ -25,6 +25,8 @@ def formatar(resultado: ResultadoGeracao) -> str:
             for letra, texto in questao.alternativas.items():
                 marca = "*" if letra == questao.correta else " "
                 linhas.append(f"   {marca} {letra}) {texto}")
+            if questao.aviso:
+                linhas.append(f"  aviso: {questao.aviso}")
         ref = questao.trecho_referencia
         resumo = ref.texto if len(ref.texto) <= TAMANHO_FONTE else ref.texto[:TAMANHO_FONTE] + "..."
         linhas.append(f"  fonte: {ref.arquivo}, {paginas(ref.pagina, ref.pagina_fim)}: {resumo}")

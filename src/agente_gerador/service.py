@@ -20,6 +20,7 @@ from pydantic import TypeAdapter, ValidationError
 from src.performance_store import registrar_desempenho_simulado
 from src.rag.busca import buscar_para_gerador as buscar_no_rag
 
+from .checagem import Embutir, checar
 from .models import LETRAS, Questao, QuestaoMultiplaEscolha, ResultadoGeracao
 
 logger = logging.getLogger(__name__)
@@ -186,8 +187,9 @@ def _validar_item(
             f"a questão {numero} cita um trecho que não foi recuperado: "
             f"{item.get('trecho_referencia')!r}"
         )
+    # aviso é só do código (checagem.py): o que o LLM puser ali é ignorado.
     completa = {
-        **item,
+        **{chave: valor for chave, valor in item.items() if chave != "aviso"},
         "id": f"q{numero}",
         "trecho_referencia": {
             "arquivo": original["arquivo"],
@@ -224,6 +226,13 @@ def embaralhar_alternativas(questoes: Sequence[Questao], rng: random.Random) -> 
         embaralhada = {"alternativas": alternativas, "correta": correta}
         resultado.append(questao.model_copy(update=embaralhada))
     return resultado
+
+
+def _embutir_padrao() -> Embutir:
+    """O E5 do RAG. Import tardio: só carrega o modelo quando a checagem precisa."""
+    from src.rag.embeddings import embeddings_passages
+
+    return embeddings_passages
 
 
 def chamar_groq(
@@ -295,6 +304,7 @@ def gerar_questoes(
     buscar: Buscar = buscar_no_rag,
     chamar_llm: ChamarLLM = chamar_groq,
     rng: random.Random | None = None,
+    embutir: Embutir | None = None,
 ) -> ResultadoGeracao:
     tipos = _validar_entrada(tema, course_id, quantidade, tipos)
     tema = tema.strip()
@@ -337,13 +347,19 @@ def gerar_questoes(
                 "Gerador de questões: tentativa %d de %d: %s (descartada)",
                 tentativa, TENTATIVAS, motivo,
             )
-        aceitas += lote.questoes[:faltam]
+        checagem = checar(lote.questoes, aceitas, embutir=embutir or _embutir_padrao())
+        for motivo in checagem.descartes:
+            logger.warning(
+                "Gerador de questões: tentativa %d de %d: %s (descartada)",
+                tentativa, TENTATIVAS, motivo,
+            )
+        aceitas += checagem.aprovadas[:faltam]
         if len(aceitas) == quantidade:
             break
         logger.warning(
             "Gerador de questões: tentativa %d de %d: vieram %d questões válidas, "
             "mas o pedido era %d",
-            tentativa, TENTATIVAS, len(lote.questoes), faltam,
+            tentativa, TENTATIVAS, len(checagem.aprovadas), faltam,
         )
     if len(aceitas) < quantidade:
         return ResultadoGeracao(status="erro", mensagem=MENSAGEM_ERRO)

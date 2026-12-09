@@ -114,3 +114,33 @@ class LLMFalso:
         if isinstance(item, BaseException):
             raise item
         return item
+
+
+class EmbutirFalso:
+    """E5 falso: cada texto normalizado diferente ganha um vetor da base canônica.
+
+    Textos iguais (depois de normalizar) dão cosseno 1; diferentes, cosseno 0.
+    vetores_fixos força o vetor de um texto, para testar os cortes da checagem.
+    """
+
+    DIMENSAO = 512
+
+    def __init__(self, vetores_fixos: dict[str, list[float]] | None = None):
+        from src.agente_gerador.texto import normalizar
+
+        self._normalizar = normalizar
+        self.fixos = vetores_fixos or {}
+        self.indices: dict[str, int] = {}
+
+    def __call__(self, textos: list[str]) -> list[list[float]]:
+        vetores = []
+        for texto in textos:
+            if texto in self.fixos:
+                vetores.append(self.fixos[texto])
+                continue
+            chave = self._normalizar(texto)
+            indice = self.indices.setdefault(chave, len(self.indices))
+            vetor = [0.0] * self.DIMENSAO
+            vetor[indice % self.DIMENSAO] = 1.0
+            vetores.append(vetor)
+        return vetores
