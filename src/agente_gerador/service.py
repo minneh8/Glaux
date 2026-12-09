@@ -43,8 +43,9 @@ LIMITE_TOKENS = 8000
 ESFORCO_RACIOCINIO = "low"
 TEMPO_LIMITE_S = 60
 # Tokens de uma geração (estimativa), para o aviso de cota antes de chamar o Groq.
-# PROVISÓRIO: será trocado pela média medida na avaliação de 09/12.
-CUSTO_GERACAO_ESTIMADO = 15000
+# Avaliação de 09/12: média de 4,2 mil (5 questões) e 5,7 mil (10 questões) por
+# geração; o pior caso, com duas chamadas, foi 9,5 mil.
+CUSTO_GERACAO_ESTIMADO = 10000
 CAMINHO_ENV = Path(__file__).resolve().parents[2] / ".env"  # .env na raiz do projeto
 # Limite de tokens por minuto do Groq (429): espera uma vez, se o Groq pedir no
 # máximo isto. Esperas maiores falham na hora, e quem chama decide o que fazer
