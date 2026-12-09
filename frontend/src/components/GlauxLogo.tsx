@@ -1,19 +1,19 @@
-/** Logo provisório: uma coruja minimalista (glaux = coruja, em grego). */
-export function GlauxLogo({ className = '' }: { className?: string }) {
+/** Logo do Glaux (coruja sobre o caderno). Troca para a versão de traço claro no tema escuro. */
+export function GlauxLogo({ tamanho = 36, className = '' }: { tamanho?: number; className?: string }) {
   return (
-    <div
-      className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-contrast shadow-sm ${className}`}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M5 5l3 2.5M19 5l-3 2.5" strokeLinecap="round" />
-        <circle cx="8.5" cy="11" r="3" />
-        <circle cx="15.5" cy="11" r="3" />
-        <circle cx="8.5" cy="11" r="0.9" fill="currentColor" stroke="none" />
-        <circle cx="15.5" cy="11" r="0.9" fill="currentColor" stroke="none" />
-        <path d="M11 15.5l1 1.5 1-1.5" strokeLinejoin="round" />
-        <path d="M6 15c.5 3 3 5 6 5s5.5-2 6-5" strokeLinecap="round" />
-      </svg>
-    </div>
+    <span className={`relative inline-block shrink-0 ${className}`} style={{ width: tamanho, height: tamanho }} aria-hidden="true">
+      <img src="/logo.png" alt="" width={tamanho} height={tamanho} className="h-full w-full object-contain dark:hidden" draggable={false} />
+      <img src="/logo-escuro.png" alt="" width={tamanho} height={tamanho} className="hidden h-full w-full object-contain dark:block" draggable={false} />
+    </span>
+  )
+}
+
+/** Logo + nome "Glaux" (topo das páginas, login e cadastro). */
+export function GlauxMarca({ tamanho = 36, className = '', nomeSempre = false }: { tamanho?: number; className?: string; nomeSempre?: boolean }) {
+  return (
+    <span className={`flex shrink-0 items-center gap-2 ${className}`}>
+      <GlauxLogo tamanho={tamanho} />
+      <span className={`${nomeSempre ? '' : 'hidden sm:inline'} text-lg font-semibold tracking-tight text-slate-900 dark:text-white`}>Glaux</span>
+    </span>
   )
 }
