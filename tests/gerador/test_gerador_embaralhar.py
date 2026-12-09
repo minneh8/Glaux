@@ -97,8 +97,14 @@ def test_dissertativa_fica_como_veio():
         {"A": "Só L1", "B": "Só L2", "C": "Outra", "D": "Nenhuma das ANTERIORES"},
         {"A": "Só L1", "B": "Só L2", "C": "Alternativa A e B", "D": "Outra"},
         {"A": "Só L1", "B": "As alternativas A e C", "C": "Outra", "D": "Mais uma"},
+        {"A": "Só L1", "B": "Só L2", "C": "Ambos A e B", "D": "Outra"},
+        {"A": "Só L1", "B": "Só L2", "C": "A, B e D", "D": "Outra"},
+        {"A": "Só L1", "B": "Só L2", "C": "A ou B", "D": "Outra"},
+        {"A": "Só L1", "B": "Só L2", "C": "Ambas", "D": "Outra"},
+        {"A": "Só L1", "B": "Só L2", "C": "Nenhuma das opções acima", "D": "Outra"},
     ],
-    ids=["todas-as-anteriores", "nenhuma-das-anteriores", "alternativa-A", "alternativas-A-e-C"],
+    ids=["todas-as-anteriores", "nenhuma-das-anteriores", "alternativa-A", "alternativas-A-e-C",
+         "ambos-A-e-B", "lista-de-letras", "A-ou-B", "ambas", "acima"],
 )
 def test_questao_que_depende_da_ordem_fica_na_ordem_original(alternativas):
     original = multipla(alternativas=alternativas, correta="C")
@@ -141,3 +147,13 @@ def test_gerar_questoes_embaralha_com_o_rng_passado(buscar):
     assert multipla_gerada.correta == "D"
     assert multipla_gerada.alternativas["D"] == "Opção A da questão 1"
     assert dissertativa_gerada.tipo == "dissertativa"
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["Camada de enlace e de rede", "IPv4 e IPv6", "Classe A e classe B de endereços"],
+)
+def test_texto_comum_com_e_nao_prende_a_ordem(texto):
+    # "Classe A e classe B": a letra precisa vir colada ao conector e à outra letra.
+    original = multipla(alternativas={"A": texto, "B": "b", "C": "c", "D": "d"})
+    assert not depende_da_ordem(original)
