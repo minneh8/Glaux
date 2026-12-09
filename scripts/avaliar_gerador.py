@@ -38,6 +38,8 @@ def motivo_da_falha(mensagem: str) -> str:
         return "JSON recusado pelo Groq (400)"
     if "vieram" in mensagem and "pedido era" in mensagem:
         return "quantidade errada"
+    if "finish_reason=length" in mensagem:
+        return "resposta cortada (length)"
     if "não foi recuperado" in mensagem:
         return "referência inventada"
     return "outra"
@@ -52,6 +54,16 @@ class _ColetorDeAvisos(logging.Handler):
 
     def emit(self, record):
         self.mensagens.append(record.getMessage())
+
+
+def questoes_vindas(conteudo: str | None) -> int | None:
+    """Quantas questões a resposta crua trouxe, ou None se não for o JSON esperado."""
+    try:
+        dados = json.loads(conteudo or "")
+    except json.JSONDecodeError:
+        return None
+    itens = dados.get("questoes") if isinstance(dados, dict) else None
+    return len(itens) if isinstance(itens, list) else None
 
 
 def letras_do_llm(conteudo: str | None) -> list[str]:
@@ -97,10 +109,15 @@ def avaliar_tema(tema, grupo, curso, quantidade, buscar, chamar_llm, relogio) ->
     if resultado.status == "ok" and respostas and respostas[-1] is not None:
         antes = letras_do_llm(respostas[-1].conteudo)
         depois = [q.correta for q in resultado.questoes if isinstance(q, QuestaoMultiplaEscolha)]
+    validas = [r for r in respostas if r is not None]
+    tokens = [r.tokens for r in validas if r.tokens is not None]
     return {
         "grupo": grupo,
         "tema": tema,
         "status": resultado.status,
+        "pedidas": quantidade,
+        "vindas": [questoes_vindas(r.conteudo) for r in validas],
+        "tokens": sum(tokens) if tokens else None,
         "chamadas": len(respostas),
         "falhas": [motivo_da_falha(m) for m in coletor.mensagens],
         "tempo_s": round(tempo, 1),
@@ -126,6 +143,12 @@ def resumir(linhas: list[dict]) -> dict:
         "falhas": Counter(motivo for linha in linhas for motivo in linha["falhas"]),
         "tempo_medio": round(sum(tempos) / len(tempos), 1) if tempos else 0.0,
         "tempo_max": max(tempos, default=0.0),
+        "tokens": sum(linha.get("tokens") or 0 for linha in linhas),
+        "tokens_medio": (
+            round(sum(com_tokens) / len(com_tokens))
+            if (com_tokens := [linha["tokens"] for linha in linhas if linha.get("tokens")])
+            else None
+        ),
         "antes": Counter(letra for linha in linhas for letra in linha["corretas_antes"]),
         "depois": Counter(letra for linha in linhas for letra in linha["corretas_depois"]),
     }
@@ -147,8 +170,9 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
         "Busca: `buscar_para_gerador` (listas, slides e livros).",
         "Só métricas automáticas: nenhum texto dos PDFs nem das questões.",
         "",
-        "| grupo | tema | status | chamadas | falhas | tempo (s) | correta antes → depois |",
-        "|---|---|---|---|---|---|---|",
+        "| grupo | tema | pedidas | vindas por chamada | status | chamadas | falhas | tokens "
+        "| tempo (s) | correta antes → depois |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for linha in linhas:
         falhas = ", ".join(linha["falhas"]) or "—"
@@ -157,9 +181,12 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
             if linha["corretas_antes"] or linha["corretas_depois"]
             else "—"
         )
+        vindas = ", ".join("?" if v is None else str(v) for v in linha.get("vindas", [])) or "—"
+        tokens = linha.get("tokens")
         saida.append(
-            f"| {linha['grupo']} | {linha['tema']} | {linha['status']} | {linha['chamadas']} "
-            f"| {falhas} | {linha['tempo_s']} | {letras} |"
+            f"| {linha['grupo']} | {linha['tema']} | {linha.get('pedidas', '—')} | {vindas} "
+            f"| {linha['status']} | {linha['chamadas']} | {falhas} "
+            f"| {'—' if tokens is None else tokens} | {linha['tempo_s']} | {letras} |"
         )
     falhas = ", ".join(f"{motivo} {n}" for motivo, n in resumo["falhas"].most_common()) or "nenhuma"
     saida += [
@@ -172,6 +199,8 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
         f"- ok na 1ª tentativa: {resumo['ok_primeira']} de {resumo['total_ok']}",
         f"- Retentativas: {resumo['retentativas']} (motivos: {falhas})",
         f"- Tempo por geração: média {resumo['tempo_medio']} s, máximo {resumo['tempo_max']} s",
+        f"- Tokens do Groq: total {resumo['tokens']}, média por geração que chamou o LLM "
+        f"{resumo['tokens_medio'] if resumo['tokens_medio'] is not None else '—'}",
         f"- Letra correta antes de embaralhar: {_contagem(resumo['antes'], LETRAS)}",
         f"- Letra correta depois de embaralhar: {_contagem(resumo['depois'], LETRAS)}",
     ]

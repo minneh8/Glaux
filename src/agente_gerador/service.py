@@ -65,6 +65,7 @@ _DEPENDE_DA_ORDEM = re.compile(r"(?i:anteriores)|(?i:\balternativas?)\s+[A-D]\b"
 class RespostaLLM:
     conteudo: str | None
     finish_reason: str | None
+    tokens: int | None = None  # total (entrada + saída) informado pelo Groq
 
 
 ChamarLLM = Callable[[list[dict]], RespostaLLM]
@@ -237,8 +238,11 @@ def chamar_groq(
         dormir(espera)
         resposta = llm.invoke(mensagens)
     conteudo = resposta.content if isinstance(resposta.content, str) else None
+    uso = getattr(resposta, "usage_metadata", None) or {}
     return RespostaLLM(
-        conteudo=conteudo, finish_reason=resposta.response_metadata.get("finish_reason")
+        conteudo=conteudo,
+        finish_reason=resposta.response_metadata.get("finish_reason"),
+        tokens=uso.get("total_tokens"),
     )
 
 
