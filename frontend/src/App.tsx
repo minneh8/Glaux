@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { Link2, Loader2 } from 'lucide-react'
 import type { PageId } from './types'
 import { ThemeProvider, useThemeContext } from './hooks/ThemeContext'
 import { useMotionPresets } from './lib/motion'
@@ -21,11 +22,17 @@ import { ResumosPage } from './pages/ResumosPage'
 import { ExerciciosPage } from './pages/ExerciciosPage'
 import { AjudaPage } from './pages/AjudaPage'
 import { useTooltipTruncado } from './hooks/useTooltipTruncado'
+import { ContaProvider, useConta } from './hooks/useConta'
+import { EntrarPage } from './pages/EntrarPage'
+import { CadastroPage } from './pages/CadastroPage'
+import { TelaConta } from './components/conta/TelaConta'
+import { botaoPrincipal } from './components/ui/estilos'
 
 const EM_CONSTRUCAO: PageId[] = []
 
 function Layout() {
   const location = useLocation()
+  const { conta } = useConta()
   const { pageTransition } = useMotionPresets()
   useTooltipTruncado()
   // Anima só quando muda a seção (1º segmento). Assim, de /materias para
@@ -41,6 +48,8 @@ function Layout() {
     <AmbientProvider>
       <div className="relative isolate flex h-full gap-3 overflow-hidden p-3 text-slate-900 dark:text-slate-100">
         <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        {conta && !conta.canvasConectado && <AvisoConectarCanvas />}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={secao}
@@ -48,7 +57,7 @@ function Layout() {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex min-w-0 flex-1 flex-col"
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
           >
             {/* `location` fixo: a página que está saindo continua mostrando a rota antiga. */}
             <Routes location={location}>
@@ -69,10 +78,65 @@ function Layout() {
             </Routes>
           </motion.div>
         </AnimatePresence>
+        </div>
       </div>
       <AssistentePerfil />
       <PilulaSincronizacao />
     </AmbientProvider>
+  )
+}
+
+/** Aviso persistente enquanto o aluno não conecta o Canvas (pulou no cadastro ou excluiu o token). */
+function AvisoConectarCanvas() {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-2.5 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-100"
+    >
+      <Link2 className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+      <span className="min-w-0 flex-1 font-medium">Conecte o Canvas para ver suas matérias.</span>
+      <Link
+        to="/configuracoes#conta"
+        className="rounded-lg font-semibold text-amber-800 underline underline-offset-2 hover:text-amber-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:text-amber-200 dark:hover:text-white"
+      >
+        Conectar agora
+      </Link>
+    </div>
+  )
+}
+
+/** Só entra quem tem sessão; sem ela, vai para /entrar (e volta para onde estava depois). */
+function RotaProtegida() {
+  const { conta, carregando, erro, recarregar } = useConta()
+  if (carregando) return <Carregando />
+  if (erro && !conta) {
+    return (
+      <TelaConta>
+        <p className="text-base font-semibold text-slate-900 dark:text-white" role="alert">
+          {erro}
+        </p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Confira se a API está rodando e tente de novo.</p>
+        <button type="button" onClick={() => void recarregar()} className={`${botaoPrincipal} mt-5`}>
+          Tentar de novo
+        </button>
+      </TelaConta>
+    )
+  }
+  if (!conta) return <Navigate to="/entrar" replace />
+  return <Layout />
+}
+
+/** Entrar e cadastro: esperam saber se já há sessão (para não piscar o formulário). */
+function RotaPublica({ children }: { children: ReactNode }) {
+  const { carregando } = useConta()
+  return carregando ? <Carregando /> : <>{children}</>
+}
+
+function Carregando() {
+  return (
+    <div className="grid h-full place-items-center" role="status" aria-label="Carregando">
+      <Loader2 className="h-6 w-6 animate-spin text-accent-600 dark:text-accent-400" aria-hidden="true" />
+    </div>
   )
 }
 
@@ -102,7 +166,13 @@ export default function App() {
       <Movimento>
         <ToastProvider>
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <Layout />
+            <ContaProvider>
+              <Routes>
+                <Route path="entrar" element={<RotaPublica><EntrarPage /></RotaPublica>} />
+                <Route path="cadastro" element={<RotaPublica><CadastroPage /></RotaPublica>} />
+                <Route path="*" element={<RotaProtegida />} />
+              </Routes>
+            </ContaProvider>
           </BrowserRouter>
         </ToastProvider>
       </Movimento>

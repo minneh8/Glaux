@@ -17,6 +17,7 @@ import type { Backend } from './backend'
 import type { StudyEvent } from '../types'
 import { ErroApi } from './http'
 import type { Correcao, Questao, RespostaQuestao, ResumoDaMateria } from './tipos'
+import { chaveLocal } from '../lib/usuarioLocal'
 
 // Implementação fictícia (VITE_USE_MOCK=true): funciona sem backend.
 
@@ -147,6 +148,18 @@ export const apiMock: Backend = {
   async getAvisosProfessor() {
     await delay()
     return AVISOS_PROFESSOR.map((a) => ({ ...a }))
+  },
+  async getAvisosLidos() {
+    try {
+      return JSON.parse(localStorage.getItem(chaveLocal('glaux-avisos-lidos')) ?? '[]') as string[]
+    } catch {
+      return []
+    }
+  },
+  async marcarAvisosLidos(ids: string[]) {
+    const atuais = new Set(await apiMock.getAvisosLidos())
+    ids.forEach((i) => atuais.add(i))
+    localStorage.setItem(chaveLocal('glaux-avisos-lidos'), JSON.stringify([...atuais].slice(-200)))
   },
   async getAvisosMateria(id: string) {
     await delay()

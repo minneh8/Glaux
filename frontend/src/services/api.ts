@@ -86,6 +86,9 @@ export function getAvisosProfessor(): Promise<AvisoProfessor[]> {
   return backend.getAvisosProfessor()
 }
 
+export const getAvisosLidos = () => backend.getAvisosLidos()
+export const marcarAvisosLidos = (ids: string[]) => backend.marcarAvisosLidos(ids)
+
 export function getAvisosMateria(id: string): Promise<AvisoProfessor[]> {
   return backend.getAvisosMateria(id)
 }

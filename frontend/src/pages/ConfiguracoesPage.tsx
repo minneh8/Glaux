@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useThemeContext } from '../hooks/ThemeContext'
 import type { Modo } from '../hooks/useTema'
 import { TEMAS } from '../lib/temas'
@@ -8,6 +9,7 @@ import { Toggle } from '../components/ui/Toggle'
 import { cardSolido } from '../components/ui/estilos'
 import { CardTema } from '../components/configuracoes/CardTema'
 import { PerfilRotina } from '../components/configuracoes/PerfilRotina'
+import { ContaSecao } from '../components/configuracoes/ContaSecao'
 
 const MODOS: { id: Modo; label: string }[] = [
   { id: 'light', label: 'Claro' },
@@ -17,12 +19,23 @@ const MODOS: { id: Modo; label: string }[] = [
 
 export function ConfiguracoesPage() {
   const { modo, tema, reduzirTransparencia, reduzirAnimacoes, atualizar } = useThemeContext()
+  const { hash } = useLocation()
+  // /configuracoes#conta (aviso "Conecte o Canvas" e menu do avatar) rola até a seção.
+  useEffect(() => {
+    if (!hash) return
+    const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350)
+    return () => window.clearTimeout(t)
+  }, [hash])
 
   return (
     <>
       <PageHeader title="Configurações" subtitle="Deixe o Glaux do seu jeito" />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6">
         <div className="mx-auto flex max-w-3xl flex-col gap-6">
+          <Secao titulo="Conta" id="conta">
+            <ContaSecao />
+          </Secao>
+
           <Secao titulo="Perfil e rotina" id="perfil">
             <PerfilRotina />
           </Secao>
@@ -75,7 +88,7 @@ export function ConfiguracoesPage() {
 
 function Secao({ titulo, id, children }: { titulo: string; id: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-titulo`} className={`${cardSolido} px-5 pt-4 sm:px-6`}>
+    <section id={id} aria-labelledby={`${id}-titulo`} className={`${cardSolido} scroll-mt-4 px-5 pt-4 sm:px-6`}>
       <h2 id={`${id}-titulo`} className="text-base font-semibold text-slate-900 dark:text-white">
         {titulo}
       </h2>

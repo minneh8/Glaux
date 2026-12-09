@@ -14,6 +14,12 @@ export class ErroApi extends Error {
 
 export const MSG_SEM_SERVIDOR = 'Não foi possível falar com o servidor do Glaux.'
 
+/** Disparado quando a API responde 401 (sessão expirada ou encerrada em outro dispositivo). */
+export const EVENTO_SESSAO_EXPIRADA = 'glaux:sessao-expirada'
+
+// 401 que fazem parte do fluxo normal: senha errada no login e "ainda não entrou" ao abrir o app.
+const ROTAS_401_ESPERADO = ['/auth/entrar', '/auth/eu']
+
 const erroCancelado = () => new DOMException('Cancelado pelo usuário.', 'AbortError')
 
 /** true quando o aluno cancelou (não é erro para mostrar). */
@@ -46,6 +52,9 @@ async function pedir<T>(metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', cam
   } catch {
     json = null
   }
+  if (resposta.status === 401 && !ROTAS_401_ESPERADO.includes(caminho)) {
+    window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA))
+  }
   if (!resposta.ok) {
     const corpoErro = (json ?? {}) as { erro?: string; detalhe?: string | null }
     // Proxy do Vite sem a API no ar responde 500/502 sem JSON.
@@ -61,7 +70,7 @@ export const get = <T>(caminho: string, signal?: AbortSignal) => pedir<T>('GET',
 export const post = <T>(caminho: string, corpo?: unknown, signal?: AbortSignal) => pedir<T>('POST', caminho, corpo ?? {}, signal)
 export const put = <T>(caminho: string, corpo: unknown) => pedir<T>('PUT', caminho, corpo)
 export const patch = <T>(caminho: string, corpo: unknown) => pedir<T>('PATCH', caminho, corpo)
-export const del = <T>(caminho: string) => pedir<T>('DELETE', caminho)
+export const del = <T>(caminho: string, corpo?: unknown) => pedir<T>('DELETE', caminho, corpo)
 
 interface JobJson<T> {
   job_id: string

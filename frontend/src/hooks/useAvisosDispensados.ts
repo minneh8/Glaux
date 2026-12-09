@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
 import { format } from 'date-fns'
+import { chaveLocal } from '../lib/usuarioLocal'
 
 const PREFIXO = 'glaux-avisos-dispensados-'
 
-/** Avisos dispensados ficam salvos só no dia em que foram dispensados. */
+/** Avisos dispensados ficam salvos só no dia em que foram dispensados (neste aparelho, por conta). */
 export function useAvisosDispensados() {
-  const chave = PREFIXO + format(new Date(), 'yyyy-MM-dd')
+  const chave = chaveLocal(PREFIXO + format(new Date(), 'yyyy-MM-dd'))
 
   const [ids, setIds] = useState<Set<string>>(() => {
     try {

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, Check, ChevronDown, Copy, Plus, Trash2 } from 'lucide-react'
 import type { AulaRotina, CandidataMateria, Perfil } from '../../data/mock'
 import { assistenteStore, type PassoAssistente } from '../../hooks/useAssistente'
+import { primeiraSyncPendente } from '../../lib/primeiraSync'
 import { useModalValor } from '../../hooks/useModalStore'
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { useMotionPresets } from '../../lib/motion'
@@ -83,11 +84,14 @@ export function AssistentePerfil() {
 
   // Primeira vez: abre sozinho se o perfil não está completo.
   useEffect(() => {
-    if (sessionStorage.getItem(CHAVE_ADIADO)) return
+    // Primeira sincronização em andamento: quem abre o assistente, no fim dela, é o Início.
+    if (sessionStorage.getItem(CHAVE_ADIADO) || primeiraSyncPendente()) return
     let vivo = true
     getPerfil()
       .then((p) => {
-        if (vivo && !p.perfilCompleto && p.canvasConectado && !assistenteStore.get()) assistenteStore.abrir({ passo: 1, sozinho: true })
+        // Curso e semestre já vêm do cadastro: começa nas matérias.
+        if (vivo && !p.perfilCompleto && p.canvasConectado && !assistenteStore.get())
+          assistenteStore.abrir({ passo: p.curso && p.semestre ? 2 : 1, sozinho: true })
       })
       .catch(() => {})
     return () => {

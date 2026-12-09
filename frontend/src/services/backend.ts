@@ -49,6 +49,9 @@ export interface Backend {
   getAvisosProfessor(): Promise<AvisoProfessor[]>
   /** Anúncios do professor de uma matéria (mesmo formato de getAvisosProfessor). */
   getAvisosMateria(id: string): Promise<AvisoProfessor[]>
+  /** Ids dos avisos que o aluno já abriu (salvos por conta). */
+  getAvisosLidos(): Promise<string[]>
+  marcarAvisosLidos(ids: string[]): Promise<void>
   /** Dados brutos do desempenho e do panorama (as contas ficam em utils/). */
   getDadosPanorama(): Promise<DadosPanorama>
   getPerfil(): Promise<Perfil>

@@ -1,8 +1,10 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getAvisosProfessor, getEventos, getMaterias, getPerfil } from '../services/api'
 import { useAsync } from '../hooks/useAsync'
 import { useNow } from '../hooks/useNow'
 import { useSincronizacao } from '../hooks/useSincronizacao'
+import { consumirPrimeiraSync } from '../lib/primeiraSync'
+import { abrirAssistente } from '../hooks/useAssistente'
 import { fmtPt, saudacao } from '../lib/time'
 import { PageHeader } from '../components/PageHeader'
 import { EventModal, useEventoModal } from '../components/EventModal'
@@ -29,6 +31,11 @@ export function InicioPage() {
   const erro = [perfilQ, materiasQ, eventosQ, avisosQ].find((q) => q.error && !q.data)?.error
 
   const sync = useSincronizacao(recarregar)
+  // Logo depois do cadastro com o Canvas conectado: sincroniza tudo e abre o assistente nas matérias.
+  const { sincronizarTudo } = sync
+  useEffect(() => {
+    if (consumirPrimeiraSync()) void sincronizarTudo().then(() => abrirAssistente(2))
+  }, [sincronizarTudo])
   useDadosAlterados(recarregar)
   // Estado do modal fora da página: abrir/fechar não re-renderiza o Início.
   const modal = useEventoModal()

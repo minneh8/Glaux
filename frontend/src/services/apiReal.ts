@@ -108,6 +108,8 @@ export const apiReal: Backend = {
   },
 
   getAvisosProfessor: () => get<AvisoProfessor[]>('/avisos'),
+  getAvisosLidos: () => get<string[]>('/avisos/lidos'),
+  marcarAvisosLidos: (ids) => post<void>('/avisos/lidos', { ids }),
   getAvisosMateria: (id) => get<AvisoProfessor[]>(`/materias/${encodeURIComponent(id)}/avisos`),
   getDadosPanorama: () => get<DadosPanorama>('/desempenho/base'),
   getPerfil: () => get<Perfil>('/perfil'),
