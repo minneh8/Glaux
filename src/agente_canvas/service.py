@@ -112,10 +112,15 @@ class CanvasService:
         raw_dir: str = "data/raw",
         state_dir: str = "data/canvas_state",
         classificador_llm=None,
+        pessoal_dir: str = None,
     ):
         """
         Args:
             state_dir: pasta do estado de sincronização por aluno.
+            pessoal_dir: onde gravar o que é só do dono do token (assignments.json,
+                atividades.json e notas.json, em <pessoal_dir>/<course_id>/). Padrão:
+                raw_dir (formato antigo, um aluno só). PDFs, catálogo, curso.json e
+                avisos.json ficam sempre em raw_dir, compartilhados entre alunos.
             classificador_llm: função (caminho, nome, modulo, paginas) -> dict,
                 usada quando as regras devolvem "indefinido". Padrão:
                 classificador_llm.classificar_llm (Groq). Os testes passam uma
@@ -127,6 +132,7 @@ class CanvasService:
         self.api_key = api_key or os.getenv("CANVAS_API_KEY")
         self.raw_dir = Path(raw_dir)
         self.state_dir = Path(state_dir)
+        self.pessoal_dir = Path(pessoal_dir) if pessoal_dir else self.raw_dir
         self.user_id: Optional[str] = None
         self.requisicoes = 0
         if classificador_llm is None:
@@ -338,7 +344,7 @@ class CanvasService:
 
         course = self._com_retentativas(
             lambda: self.canvas.get_course(course_id), f"abrir o curso {course_id}")
-        self._salvar_assignments(course, pasta)
+        self._salvar_assignments(course, self._pasta_pessoal(course_id))
         modulos = self._mapear_modulos_arquivos(course)
 
         estado_curso = None if completo else estado.do_curso(course_id)
@@ -595,6 +601,11 @@ class CanvasService:
             if sub.is_dir() and not any(sub.iterdir()):
                 sub.rmdir()
 
+    def _pasta_pessoal(self, course_id: int) -> Path:
+        pasta = (getattr(self, "pessoal_dir", None) or self.raw_dir) / str(course_id)
+        pasta.mkdir(parents=True, exist_ok=True)
+        return pasta
+
     def _salvar_assignments(self, course, pasta: Path) -> None:
         """Tarefas do curso (com description) em assignments.json, usado pelo Tutor."""
         tarefas = self._iterar_paginado(
@@ -615,7 +626,7 @@ class CanvasService:
     # Dados extras para a interface: professores, notas e anúncios
     # --------------------------------------------------------------------------
     def salvar_extras_curso(self, course_id: int, dias_avisos: int = 120) -> Dict[str, bool]:
-        """Grava curso.json (nome e professores), notas.json e avisos.json em data/raw/<id>/.
+        """Grava curso.json e avisos.json em raw_dir/<id>/ e notas.json/atividades.json na pasta pessoal.
 
         Usado pela API do frontend, depois de sincronizar_curso. Cada parte é
         independente: uma falha (ex.: anúncios desativados no curso) fica no log
@@ -626,6 +637,7 @@ class CanvasService:
         """
         pasta = self.raw_dir / str(course_id)
         pasta.mkdir(parents=True, exist_ok=True)
+        pessoal = self._pasta_pessoal(course_id)
         gravados = {"curso": False, "notas": False, "avisos": False, "atividades": False}
 
         course = self._com_retentativas(
@@ -674,7 +686,7 @@ class CanvasService:
                     "graded_at": envio.get("graded_at"),
                     "due_at": getattr(a, "due_at", None),
                 })
-            gravar_json_atomico(pasta / "notas.json", notas)
+            gravar_json_atomico(pessoal / "notas.json", notas)
 
         def salvar_avisos() -> None:
             inicio = (datetime.now(timezone.utc) - timedelta(days=dias_avisos)).date().isoformat()
@@ -698,7 +710,7 @@ class CanvasService:
             gravar_json_atomico(pasta / "avisos.json", avisos)
 
         def salvar_atividades() -> None:
-            gravar_json_atomico(pasta / "atividades.json", self._atividades_do_curso(course))
+            gravar_json_atomico(pessoal / "atividades.json", self._atividades_do_curso(course))
 
         parte("curso", salvar_curso)
         parte("notas", salvar_notas)

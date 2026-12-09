@@ -114,3 +114,16 @@ def test_salvar_extras_continua_quando_uma_parte_falha(tmp_path):
     svc.canvas = CanvasSemAvisos()
     svc.user_id = "1"
     assert svc.salvar_extras_curso(5) == {"curso": True, "notas": True, "avisos": False, "atividades": True}
+
+
+def test_salvar_extras_separa_o_que_e_pessoal(tmp_path):
+    svc = CanvasService.__new__(CanvasService)
+    svc.raw_dir = tmp_path / "raw"
+    svc.pessoal_dir = tmp_path / "usuarios" / "1" / "raw"
+    svc.canvas = _Canvas()
+    svc.user_id = "1"
+    svc.salvar_extras_curso(5)
+    # Compartilhado entre os alunos do curso.
+    assert sorted(p.name for p in (tmp_path / "raw" / "5").iterdir()) == ["avisos.json", "curso.json"]
+    # Só do dono do token: notas e entregas.
+    assert sorted(p.name for p in (tmp_path / "usuarios" / "1" / "raw" / "5").iterdir()) == ["atividades.json", "notas.json"]
