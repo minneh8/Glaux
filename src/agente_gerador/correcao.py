@@ -29,7 +29,6 @@ um falso, e só chamar_juiz() fala com a internet.
 import json
 import logging
 import re
-import unicodedata
 from collections.abc import Callable, Sequence
 from functools import partial
 
@@ -46,6 +45,7 @@ from .models import (
     Veredito,
 )
 from .service import RespostaLLM, chamar_groq
+from .texto import normalizar as _normalizar
 
 logger = logging.getLogger(__name__)
 
@@ -129,13 +129,6 @@ def juiz_com_modelo(modelo: str) -> ChamarLLM:
 
 
 # --- Funções puras -----------------------------------------------------------------------
-
-
-def _normalizar(texto: str) -> str:
-    """Sem acentos, minúsculas, só letras, números e um espaço entre as palavras."""
-    sem_acento = unicodedata.normalize("NFKD", texto or "")
-    sem_acento = "".join(c for c in sem_acento if not unicodedata.combining(c))
-    return " ".join(re.sub(r"[^\w]+", " ", sem_acento.casefold()).split())
 
 
 def em_branco(resposta: str) -> bool:

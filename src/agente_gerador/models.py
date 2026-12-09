@@ -47,6 +47,8 @@ class QuestaoMultiplaEscolha(BaseModel):
     correta: Letra
     assunto: TextoNaoVazio
     trecho_referencia: TrechoReferencia
+    # Preenchido pelo código (checagem.py), nunca pelo LLM: alerta para o aluno.
+    aviso: str | None = None
 
     @field_validator("alternativas")
     @classmethod

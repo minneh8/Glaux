@@ -269,7 +269,7 @@ def test_questoes_a_menos_sao_completadas_na_segunda_chamada(buscar):
 
 def test_questao_invalida_e_reposta_na_segunda_chamada(buscar, caplog):
     com_invalida = resposta(questao_multipla(1), sem_chave(questao_multipla(2, TRECHOS[1]), "correta"))
-    llm = LLMFalso(com_invalida, resposta(questao_multipla(1, TRECHOS[2])))
+    llm = LLMFalso(com_invalida, resposta(questao_multipla(3, TRECHOS[2])))
     with caplog.at_level(logging.WARNING, logger="src.agente_gerador.service"):
         resultado = gerar(buscar, llm, tipos=("multipla_escolha",))
     assert resultado.status == "ok"
