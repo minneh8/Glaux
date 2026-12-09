@@ -74,9 +74,9 @@ def test_mede_status_chamadas_falhas_e_letras(capsys, caplog, tmp_path):
     assert codigo == 0
     assert texto == capsys.readouterr().out
     assert pausas == [5.0, 5.0]  # entre os temas, não antes do primeiro
-    assert "| dentro | overfitting | ok | 1 | — | 2.0 | B → " in texto
-    assert "| dentro | regularização | ok | 2 | quantidade errada | 2.0 | B → " in texto
-    assert "| fora | fotossíntese | sem_material | 1 | — | 2.0 | — |" in texto
+    assert "| dentro | overfitting | 2 | 2 | ok | 1 | — | — | 2.0 | B → " in texto
+    assert "| dentro | regularização | 2 | 1, 2 | ok | 2 | quantidade errada | — | 2.0 | B → " in texto
+    assert "| fora | fotossíntese | 2 | 0 | sem_material | 1 | — | — | 2.0 | — |" in texto
     assert "- Temas de dentro (2): ok 2 · sem_material 0 · erro 0" in texto
     assert "- Temas de fora (1): ok 0 · sem_material 1 · erro 0" in texto
     assert "- ok na 1ª tentativa: 1 de 2" in texto
@@ -106,7 +106,7 @@ def test_falha_da_api_conta_chamada_e_motivo(capsys):
 
     texto = capsys.readouterr().out
     falhas = "limite do Groq (429), limite do Groq (429)"
-    assert f"| dentro | overfitting | erro | 2 | {falhas} |" in texto
+    assert f"| dentro | overfitting | 2 | — | erro | 2 | {falhas} | — |" in texto
 
 
 @pytest.mark.parametrize(
@@ -116,6 +116,8 @@ def test_falha_da_api_conta_chamada_e_motivo(capsys):
         ("tentativa 1 de 2 falhou: Error code: 400 - {...}", "JSON recusado pelo Groq (400)"),
         ("tentativa 1 de 2 falhou: vieram 5 questões, mas o pedido era 3", "quantidade errada"),
         ("a questão 1 cita um trecho que não foi recuperado: {...}", "referência inventada"),
+        ("resposta truncada: acabou o limite de tokens (finish_reason=length)",
+         "resposta cortada (length)"),
         ("JSON inválido: Expecting value", "outra"),
     ],
 )
@@ -136,3 +138,21 @@ def test_sem_temas_e_erro_do_argparse(capsys):
         rodar(["--curso", "42"], LLMFalso())
     assert saida.value.code == 2
     assert "pelo menos um tema" in capsys.readouterr().err
+
+
+def test_soma_os_tokens_informados_pelo_groq(capsys):
+    com_tokens = RespostaLLM(
+        conteudo=duas_questoes().conteudo, finish_reason="stop", tokens=1234
+    )
+    rodar(["--curso", "42", "--quantidade", "2", "--dentro", "overfitting"], LLMFalso(com_tokens))
+
+    texto = capsys.readouterr().out
+    assert "| dentro | overfitting | 2 | 2 | ok | 1 | — | 1234 | 2.0 |" in texto
+    assert "- Tokens do Groq: total 1234, média por geração que chamou o LLM 1234" in texto
+
+
+def test_questoes_vindas():
+    modulo = carregar_script()
+    assert modulo.questoes_vindas(duas_questoes().conteudo) == 2
+    assert modulo.questoes_vindas("não é JSON") is None
+    assert modulo.questoes_vindas('{"outra": 1}') is None
