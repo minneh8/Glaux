@@ -1,0 +1,670 @@
+"""Rotas da API. Contrato aprovado na Etapa 1 (ver api/README.md)."""
+
+import logging
+import uuid
+from datetime import date, datetime, timedelta
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, Field
+
+from api import calendario, config, dados, mock_dados, resumo_estruturado
+from api.db import Banco
+from api.erros import ErroAPI
+from api.jobs import GerenciadorJobs, Job
+
+logger = logging.getLogger("glaux.api")
+router = APIRouter(prefix="/api")
+
+AVISO_BAIXA_CONFIANCA = "Correção com baixa confiança. Confira com o professor."
+MSG_SEM_INDICE = (
+    "Esta matéria ainda não tem material indexado. Sincronize o Canvas e tente de novo."
+)
+MSG_SEM_RESUMO = "Não encontrei material suficiente sobre esse tema. Tente outro tema ou aula."
+
+
+# ---------------------------------------------------------------------------
+# Acesso ao estado da aplicação
+# ---------------------------------------------------------------------------
+def _banco(request: Request) -> Banco:
+    return request.app.state.banco
+
+
+def _jobs(request: Request) -> GerenciadorJobs:
+    return request.app.state.jobs
+
+
+def _servicos(request: Request):
+    return request.app.state.servicos
+
+
+def _materia_ou_404(materia_id: str) -> int:
+    cid = dados.course_id_de(materia_id, config.dir_raw())
+    if cid is None:
+        raise ErroAPI(404, "Matéria não encontrada.", f"Não há dados locais para a matéria {materia_id}.")
+    return cid
+
+
+
+# ---------------------------------------------------------------------------
+# Perfil, matérias, eventos, avisos
+# ---------------------------------------------------------------------------
+@router.get("/perfil")
+def perfil(request: Request):
+    banco = _banco(request)
+    nome = banco.kv_get("perfil_nome")
+    avatar = banco.kv_get("perfil_avatar") or ""
+    if not nome:
+        try:
+            p = _servicos(request).perfil_canvas()
+            nome, avatar = p.get("nome"), p.get("avatar") or ""
+            if nome:
+                banco.kv_set("perfil_nome", nome)
+                banco.kv_set("perfil_avatar", avatar)
+                banco.kv_set("canvas_ok", "1")
+        except Exception as e:  # noqa: BLE001 - sem Canvas, o perfil ainda abre
+            logger.info("Perfil sem Canvas: %s", e)
+    syncs = banco.syncs()
+    ultima = banco.kv_get("ultima_sync") or max((s["ultima"] for s in syncs.values()), default=None)
+    if not ultima:
+        materias = dados.listar_materias(config.dir_raw(), banco, todas=True)
+        ultima = max((m["ultimaSincronizacao"] for m in materias), default=dados.iso(dados.agora()))
+    return {
+        "nome": nome or mock_dados.PERFIL_NOME_PADRAO,
+        "avatarUrl": avatar,
+        "canvasConectado": bool(nome),
+        "ultimaSincronizacao": ultima,
+        **_perfil_aluno(banco),
+        "fontes": {"nome": "canvas" if nome else "mock", "curso": "perfil", "semestre": "perfil"},
+    }
+
+
+def _perfil_aluno(banco: Banco) -> dict:
+    p = banco.perfil()
+    raw = config.dir_raw()
+    tem_rotina = bool(banco.rotina())
+    return {
+        "curso": p["curso"],
+        "semestre": p["semestre"],
+        "mediaAprovacao": p["media_aprovacao"],
+        "materiasAcompanhadas": [str(x) for x in p["materias"]] if p["materias"] is not None else None,
+        "temRotina": tem_rotina,
+        # Completo: curso, semestre e matérias escolhidas (horários são opcionais).
+        "perfilCompleto": bool(p["curso"] and p["semestre"] and p["materias"] is not None
+                               and p["assistente_concluido"]),
+        "sugestoes": {"curso": dados.sugestao_curso(raw), "semestre": dados.sugestao_semestre(raw)},
+    }
+
+
+class PedidoPerfil(BaseModel):
+    curso: Optional[str] = Field(default=None, max_length=120)
+    semestre: Optional[int] = Field(default=None, ge=1, le=10)
+    mediaAprovacao: Optional[float] = Field(default=None, ge=0, le=10)
+    materiasAcompanhadas: Optional[list[str]] = None
+    assistenteConcluido: Optional[bool] = None
+
+
+@router.put("/perfil")
+def salvar_perfil(pedido: PedidoPerfil, request: Request):
+    banco = _banco(request)
+    campos: dict = {}
+    if pedido.curso is not None:
+        campos["curso"] = pedido.curso.strip() or None
+    if pedido.semestre is not None:
+        campos["semestre"] = pedido.semestre
+    if pedido.mediaAprovacao is not None:
+        campos["media_aprovacao"] = round(pedido.mediaAprovacao, 1)
+    if pedido.materiasAcompanhadas is not None:
+        validas = {str(c) for c in dados.cursos(config.dir_raw())}
+        invalidas = [m for m in pedido.materiasAcompanhadas if m not in validas]
+        if invalidas:
+            raise ErroAPI(422, "Matéria desconhecida.", f"Não há dados locais para: {', '.join(invalidas)}.")
+        campos["materias"] = [int(m) for m in pedido.materiasAcompanhadas]
+    if pedido.assistenteConcluido is not None:
+        campos["assistente_concluido"] = pedido.assistenteConcluido
+    banco.salvar_perfil(**campos)
+    return perfil(request)
+
+
+@router.get("/perfil/materias")
+def materias_do_perfil(request: Request):
+    """Todas as matérias do Canvas, com a sugestão de acompanhar ou não (assistente, passo 2)."""
+    return dados.candidatas_materias(config.dir_raw(), _banco(request))
+
+
+class AulaRotina(BaseModel):
+    materiaId: str
+    dia: int = Field(ge=0, le=6, description="0 = domingo")
+    inicio: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    fim: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    local: Optional[str] = Field(default=None, max_length=80)
+
+
+def _rotina_json(banco: Banco) -> list[dict]:
+    # Só as linhas que ainda valem (as encerradas pelo calendário, com "esta e as próximas", ficam de fora).
+    hoje = dados.agora().date().isoformat()
+    return [{"id": a["id"], "materiaId": str(a["course_id"]), "dia": a["dia"], "inicio": a["inicio"],
+             "fim": a["fim"], "local": a["local"]} for a in banco.rotina() if not a["ate"] or a["ate"] >= hoje]
+
+
+@router.get("/rotina")
+def rotina(request: Request):
+    return _rotina_json(_banco(request))
+
+
+@router.put("/rotina")
+def salvar_rotina(aulas: list[AulaRotina], request: Request):
+    validas = {str(c) for c in dados.cursos(config.dir_raw())}
+    for a in aulas:
+        if a.materiaId not in validas:
+            raise ErroAPI(422, "Matéria desconhecida.", f"Não há dados locais para a matéria {a.materiaId}.")
+        if a.fim <= a.inicio:
+            raise ErroAPI(422, "Horário inválido.", f"O fim ({a.fim}) precisa ser depois do início ({a.inicio}).")
+    banco = _banco(request)
+    banco.salvar_rotina([{"course_id": int(a.materiaId), "dia": a.dia, "inicio": a.inicio, "fim": a.fim,
+                          "local": (a.local or "").strip() or None} for a in aulas])
+    return _rotina_json(banco)
+
+
+@router.get("/materias")
+def materias(request: Request):
+    return dados.listar_materias(config.dir_raw(), _banco(request))
+
+
+@router.get("/materias/{materia_id}")
+def materia(materia_id: str, request: Request):
+    _materia_ou_404(materia_id)
+    for m in dados.listar_materias(config.dir_raw(), _banco(request), todas=True):
+        if m["id"] == materia_id:
+            return m
+    raise ErroAPI(404, "Matéria não encontrada.")
+
+
+@router.get("/eventos")
+def eventos(request: Request, inicio: Optional[datetime] = None, fim: Optional[datetime] = None):
+    hoje = dados.agora()
+    inicio = (inicio or hoje - timedelta(days=14)).astimezone()
+    fim = (fim or hoje + timedelta(days=35)).astimezone()
+    if fim < inicio:
+        raise ErroAPI(422, "Período inválido.", "A data de fim é anterior à de início.")
+    banco = _banco(request)
+    materias_ = dados.listar_materias(config.dir_raw(), banco)
+    return dados.listar_eventos(materias_, inicio, fim, calendario.ocorrencias(banco, materias_, inicio, fim))
+
+
+@router.get("/avisos")
+def avisos(request: Request):
+    return dados.listar_avisos(config.dir_raw(), _banco(request))
+
+
+@router.get("/desempenho/base")
+def desempenho_base(request: Request):
+    return dados.base_desempenho(config.dir_raw(), _banco(request))
+
+
+# ---------------------------------------------------------------------------
+# Atividades do Canvas: classificação (tarefa | avaliacao | nota_consolidada)
+# ---------------------------------------------------------------------------
+class PedidoCategoria(BaseModel):
+    categoria: Literal["tarefa", "avaliacao", "componente_nota", "nota_consolidada"]
+
+
+def _atividade_ou_404(atividade_id: str) -> tuple[int, int]:
+    """"93496-272230" → (course_id, assignment_id)."""
+    curso, _, aid = atividade_id.partition("-")
+    cid = dados.course_id_de(curso, config.dir_raw())
+    if cid is None or not aid.isdigit():
+        raise ErroAPI(404, "Atividade não encontrada.", f"Id inválido: {atividade_id}.")
+    if not any(str(a.get("id")) == aid for a in dados.atividades(cid, config.dir_raw())):
+        raise ErroAPI(404, "Atividade não encontrada.", "Sincronize o Canvas e tente de novo.")
+    return cid, int(aid)
+
+
+def _atividade_json(cid: int, a: dict) -> dict:
+    return {"id": f"{cid}-{a.get('id')}", "materiaId": str(cid), "nome": a.get("nome"),
+            "grupo": a.get("grupo"), "categoria": a["categoria"], "confianca": a["confianca"],
+            "motivo": a["motivo"], "origem": a["origem"]}
+
+
+@router.get("/materias/{materia_id}/atividades")
+def atividades_da_materia(materia_id: str, request: Request):
+    cid = _materia_ou_404(materia_id)
+    return [_atividade_json(cid, a) for a in dados.atividades(cid, config.dir_raw(), _banco(request))]
+
+
+@router.patch("/atividades/{atividade_id}")
+def corrigir_categoria(atividade_id: str, pedido: PedidoCategoria, request: Request):
+    cid, aid = _atividade_ou_404(atividade_id)
+    banco = _banco(request)
+    banco.salvar_classificacao_manual(cid, aid, pedido.categoria)
+    a = next(a for a in dados.atividades(cid, config.dir_raw(), banco) if a.get("id") == aid)
+    return _atividade_json(cid, a)
+
+
+# ---------------------------------------------------------------------------
+# Jobs
+# ---------------------------------------------------------------------------
+@router.get("/jobs/{job_id}")
+def job(job_id: str, request: Request):
+    j = _jobs(request).obter(job_id)
+    if not j:
+        raise ErroAPI(404, "Tarefa não encontrada.", "Ela pode ter expirado. Tente de novo.")
+    return j.para_json()
+
+
+@router.delete("/jobs/{job_id}")
+def cancelar_job(job_id: str, request: Request):
+    j = _jobs(request).cancelar(job_id)
+    if not j:
+        raise ErroAPI(404, "Tarefa não encontrada.")
+    return j.para_json()
+
+
+# ---------------------------------------------------------------------------
+# Sincronização (Agente Canvas)
+# ---------------------------------------------------------------------------
+class PedidoSync(BaseModel):
+    completo: bool = False
+
+
+def _tarefa_sync(request: Request, apenas: Optional[int]):
+    servicos, banco = _servicos(request), _banco(request)
+
+    def tarefa(job: Job) -> dict:
+        job.informar(materia="Conectando ao Canvas", indice=0, total=0)
+        svc = servicos.canvas()
+        try:
+            p = servicos.perfil_canvas()
+            if p.get("nome"):
+                banco.kv_set("perfil_nome", p["nome"])
+                banco.kv_set("perfil_avatar", p.get("avatar") or "")
+        except Exception as e:  # noqa: BLE001 - perfil é opcional; erro de token aparece abaixo
+            logger.info("Perfil indisponível na sincronização: %s", e)
+        cursos = servicos.cursos_canvas(svc)
+        if apenas is not None:
+            cursos = [c for c in cursos if c.id == apenas]
+            if not cursos:
+                raise ErroAPI(404, "Matéria não encontrada no Canvas.",
+                              "Ela pode ter sido encerrada ou removida da sua conta.")
+        total_novos = 0
+        for i, curso in enumerate(cursos, start=1):
+            if job.cancelado:
+                break
+            job.informar(materia=dados.nome_bonito(curso.name), indice=i, total=len(cursos))
+            r = servicos.sincronizar_curso(svc, curso.id)
+            novos = len(r.get("novos", [])) + len(r.get("atualizados", [])) + len(r.get("recuperados", []))
+            total_novos += novos
+            banco.registrar_sync(curso.id, novos)
+            try:
+                dados.resolver_ambiguas(curso.id, config.dir_raw(), banco, servicos.classificar_atividade_llm)
+            except Exception as e:  # noqa: BLE001 - a classificação não derruba a sincronização
+                logger.warning("Falha ao classificar atividades do curso %s: %s", curso.id, e)
+        banco.kv_set("ultima_sync", dados.iso(dados.agora()))
+        banco.kv_set("canvas_ok", "1")
+        return {"novos": total_novos, "materias": len(cursos)}
+
+    return tarefa
+
+
+@router.post("/sync", status_code=202)
+def sincronizar(request: Request, pedido: PedidoSync | None = None):
+    jobs = _jobs(request)
+    em_andamento = jobs.rodando("sync")
+    if em_andamento:
+        return {"job_id": em_andamento.id}
+    return {"job_id": jobs.criar("sync", _tarefa_sync(request, None)).id}
+
+
+@router.post("/sync/materias/{materia_id}", status_code=202)
+def sincronizar_materia(materia_id: str, request: Request):
+    jobs = _jobs(request)
+    if jobs.rodando("sync"):
+        raise ErroAPI(409, "Já existe uma sincronização em andamento.", "Espere ela terminar.")
+    cid = _materia_ou_404(materia_id)
+    return {"job_id": jobs.criar("sync_materia", _tarefa_sync(request, cid)).id}
+
+
+# ---------------------------------------------------------------------------
+# Resumos (Agente Tutor + RAG)
+# ---------------------------------------------------------------------------
+class PedidoResumo(BaseModel):
+    materia_id: str
+    tema: str = Field(min_length=2, max_length=200)
+
+
+@router.get("/resumos")
+def todos_resumos(request: Request):
+    return [resumo_estruturado.resumo_json(r, com_materia=True) for r in _banco(request).resumos()]
+
+
+@router.get("/materias/{materia_id}/resumos")
+def resumos_da_materia(materia_id: str, request: Request):
+    cid = _materia_ou_404(materia_id)
+    return [resumo_estruturado.resumo_json(r) for r in _banco(request).resumos(cid)]
+
+
+@router.post("/resumos", status_code=202)
+def gerar_resumo(pedido: PedidoResumo, request: Request):
+    from src.agente_tutor.service import MSG_RECUSA
+    from src.agente_tutor.service import MSG_SEM_RESUMO as MSG_TUTOR_SEM_RESUMO
+
+    cid = _materia_ou_404(pedido.materia_id)
+    servicos, banco = _servicos(request), _banco(request)
+    tema = pedido.tema.strip()
+    nome_canvas = dados.info_curso(cid, config.dir_raw())["nome"]
+
+    def tarefa(job: Job) -> dict:
+        job.informar(etapa="Buscando o material da aula")
+        resumo = servicos.gerar_resumo(cid, nome_canvas, tema)
+        if resumo.topic_title == "Matéria não indexada":
+            raise ErroAPI(422, "Material ainda não indexado.", MSG_SEM_INDICE)
+        texto = (resumo.summary_text or "").strip()
+        if not texto or texto in (MSG_RECUSA, MSG_TUTOR_SEM_RESUMO):
+            raise ErroAPI(422, "Não foi possível gerar o resumo.", MSG_SEM_RESUMO)
+        conteudo = dados.formatar_resumo(texto, resumo.sources_used)
+        job.informar(etapa="Organizando o resumo")
+        try:
+            resposta = servicos.estruturar_resumo(texto, resumo.sources_used)
+        except Exception as e:  # noqa: BLE001 - sem a estrutura, vale o markdown
+            logger.warning("Falha ao estruturar o resumo: %s", e)
+            resposta = ""
+        estrutura = resumo_estruturado.validar_json(resposta, texto, resumo.sources_used, tema)
+        titulo = estrutura.titulo if estrutura else resumo_estruturado.limpar_titulo(tema)
+        salvo = banco.salvar_resumo(f"r-{uuid.uuid4().hex[:10]}", cid, titulo, tema, conteudo,
+                                    estrutura.model_dump_json() if estrutura else None)
+        return resumo_estruturado.resumo_json(salvo, com_materia=True)
+
+    return {"job_id": _jobs(request).criar("resumo", tarefa).id}
+
+
+# ---------------------------------------------------------------------------
+# Exercícios (Agente Gerador + RAG)
+# ---------------------------------------------------------------------------
+TIPOS = {
+    "multipla_escolha": ("multipla_escolha",),
+    "dissertativa": ("dissertativa",),
+    "misto": ("multipla_escolha", "dissertativa"),
+}
+
+
+class PedidoQuestoes(BaseModel):
+    materia_id: str
+    topico: str = Field(min_length=2, max_length=200)
+    quantidade: Literal[5, 10] = 5
+    tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
+
+
+class PedidoResposta(BaseModel):
+    resposta: str = Field(max_length=5000)
+    autoavaliacao: Optional[Literal["acertou", "errou"]] = None
+
+
+def _referencia(q: dict, com_texto: bool) -> dict:
+    t = q.get("trecho_referencia") or {}
+    ref = {"arquivo": t.get("arquivo"), "pagina": t.get("pagina"), "paginaFim": t.get("pagina_fim")}
+    if com_texto:
+        ref["texto"] = t.get("texto")
+    return ref
+
+
+def questao_publica(q: dict) -> dict:
+    """O que o aluno vê antes de responder: sem a correta e sem o trecho."""
+    pub = {"id": q["id"], "tipo": q["tipo"], "enunciado": q["enunciado"], "assunto": q["assunto"],
+           "referencia": _referencia(q, com_texto=False)}
+    if q["tipo"] == "multipla_escolha":
+        pub["alternativas"] = [{"letra": l, "texto": t} for l, t in q["alternativas"].items()]
+    return pub
+
+
+def _revisar(q: dict) -> str:
+    ref = _referencia(q, com_texto=False)
+    if not ref["arquivo"]:
+        return ""
+    pags = f"p. {ref['pagina']}" if ref["paginaFim"] in (None, ref["pagina"]) \
+        else f"p. {ref['pagina']}–{ref['paginaFim']}"
+    return f"Revise: {ref['arquivo']}, {pags}."
+
+
+@router.post("/questoes", status_code=202)
+def gerar_questoes(pedido: PedidoQuestoes, request: Request):
+    cid = _materia_ou_404(pedido.materia_id)
+    servicos, banco = _servicos(request), _banco(request)
+    topico = pedido.topico.strip()
+
+    def tarefa(job: Job) -> dict:
+        job.informar(etapa="Buscando trechos do material")
+        resultado = servicos.gerar_questoes(topico, cid, pedido.quantidade, TIPOS[pedido.tipo])
+        if resultado.status == "erro":
+            raise ErroAPI(502, "Não foi possível gerar as questões.", resultado.mensagem)
+        if resultado.status != "ok":
+            return {"status": resultado.status, "mensagem": resultado.mensagem, "sessao_id": None,
+                    "questoes": []}
+        sessao_id = f"s-{uuid.uuid4().hex[:10]}"
+        questoes = []
+        for q in resultado.questoes:
+            d = q.model_dump()
+            d["id_original"] = d["id"]
+            d["id"] = f"{sessao_id}-{d['id']}"
+            questoes.append(d)
+        banco.criar_sessao(sessao_id, cid, topico, pedido.tipo, questoes)
+        return {"status": "ok", "mensagem": None, "sessao_id": sessao_id,
+                "materiaId": str(cid), "topico": topico,
+                "questoes": [questao_publica(q) for q in questoes]}
+
+    return {"job_id": _jobs(request).criar("questoes", tarefa).id}
+
+
+def _salvar_e_resumir(request: Request, q: dict, sessao_id: str, cid: int, resposta: str,
+                      acertou: bool, nota: float, classificacao: str, baixa: bool,
+                      explicacao: str) -> dict:
+    banco = _banco(request)
+    banco.salvar_resposta(q["id"], sessao_id, cid, q["assunto"], resposta, acertou, nota,
+                          classificacao, baixa)
+    _registrar_se_terminou(request, sessao_id, cid)
+    corpo = {
+        "estado": "corrigida",
+        "questao_id": q["id"],
+        "tipo": q["tipo"],
+        "acertou": acertou,
+        "classificacao": classificacao,
+        "nota": nota,
+        "explicacao": explicacao,
+        "referencia": _referencia(q, com_texto=True),
+        "baixa_confianca": baixa,
+        "aviso": AVISO_BAIXA_CONFIANCA if baixa else None,
+    }
+    if q["tipo"] == "multipla_escolha":
+        corpo["correta"] = q["correta"]
+    return corpo
+
+
+def _registrar_se_terminou(request: Request, sessao_id: str, cid: int) -> None:
+    """Quando todas as questões têm resposta, grava o simulado para o Tutor (uma vez só)."""
+    banco = _banco(request)
+    questoes = banco.questoes_da_sessao(sessao_id)
+    respostas = {r["questao_id"]: r for r in banco.respostas_da_sessao(sessao_id)}
+    if len(respostas) < len(questoes) or not banco.marcar_sessao_registrada(sessao_id):
+        return
+    mapa = {}
+    for q in questoes:
+        r = respostas[q["id"]]
+        mapa[q["id"]] = r["resposta"] if q["tipo"] == "multipla_escolha" \
+            else ("ACERTOU" if r["acertou"] else "ERROU")
+    try:
+        _servicos(request).registrar_simulado(cid, questoes, mapa)
+    except Exception as e:  # noqa: BLE001 - não impede o aluno de ver a correção
+        logger.warning("Falha ao registrar o simulado %s: %s", sessao_id, e)
+
+
+@router.post("/questoes/{questao_id}/resposta")
+def responder(questao_id: str, pedido: PedidoResposta, request: Request, response: Response):
+    banco = _banco(request)
+    achada = banco.questao(questao_id)
+    if not achada:
+        raise ErroAPI(404, "Questão não encontrada.", "Gere as questões de novo.")
+    q, sessao_id, cid = achada["dados"], achada["sessao_id"], achada["course_id"]
+    resposta = pedido.resposta.strip()
+
+    if q["tipo"] == "multipla_escolha":
+        letra = resposta.upper()
+        if letra not in q["alternativas"]:
+            raise ErroAPI(422, "Resposta inválida.", "Escolha uma das alternativas de A a D.")
+        acertou = letra == q["correta"]
+        if acertou:
+            explicacao = "Resposta correta."
+        else:
+            explicacao = f"Resposta incorreta. A correta é {q['correta']}) {q['alternativas'][q['correta']]}."
+        revisar = _revisar(q)
+        if revisar and not acertou:
+            explicacao += f"\n{revisar}"
+        return _salvar_e_resumir(request, q, sessao_id, cid, letra, acertou, 1.0 if acertou else 0.0,
+                                 "correta" if acertou else "incorreta", False, explicacao)
+
+    # Dissertativa
+    if not resposta:
+        raise ErroAPI(422, "Resposta em branco.", "Escreva sua resposta antes de enviar.")
+    def pedir_autoavaliacao(mensagem: str) -> dict:
+        return {
+            "estado": "autoavaliar",
+            "questao_id": q["id"],
+            "tipo": q["tipo"],
+            "referencia": _referencia(q, com_texto=True),
+            "mensagem": mensagem,
+        }
+
+    corretor = _servicos(request).corretor_dissertativa()
+    if corretor is not None and pedido.autoavaliacao is None:
+        def tarefa(job: Job) -> dict:
+            job.informar(etapa="Corrigindo sua resposta")
+            r = corretor(q, resposta)
+            if r.status != "ok":
+                # O juiz falhou: corrigir() devolve status "erro" para o aluno se autoavaliar.
+                return pedir_autoavaliacao("Não consegui corrigir automaticamente agora. "
+                                           "Compare sua resposta com o trecho do material e diga se acertou.")
+            acertou = r.classificacao in ("correta", "parcialmente_correta")
+            return _salvar_e_resumir(request, q, sessao_id, cid, resposta, acertou, float(r.nota),
+                                     r.classificacao, r.baixa_confianca, r.feedback)
+
+        response.status_code = 202
+        return {"job_id": _jobs(request).criar("correcao", tarefa).id}
+
+    # Sem o corretor automático (ou quando ele falhou): autoavaliação.
+    if pedido.autoavaliacao is None:
+        return pedir_autoavaliacao("Compare sua resposta com o trecho do material e diga se acertou.")
+    acertou = pedido.autoavaliacao == "acertou"
+    explicacao = "Autoavaliação registrada. " + (_revisar(q) or "")
+    return _salvar_e_resumir(request, q, sessao_id, cid, resposta, acertou, 1.0 if acertou else 0.0,
+                             "correta" if acertou else "incorreta", True, explicacao.strip())
+
+
+@router.get("/sessoes/{sessao_id}/resultado")
+def resultado_sessao(sessao_id: str, request: Request):
+    banco = _banco(request)
+    sessao = banco.sessao(sessao_id)
+    if not sessao:
+        raise ErroAPI(404, "Sessão não encontrada.")
+    questoes = banco.questoes_da_sessao(sessao_id)
+    respostas = {r["questao_id"]: r for r in banco.respostas_da_sessao(sessao_id)}
+    por_topico: dict[str, dict] = {}
+    for q in questoes:
+        t = por_topico.setdefault(q["assunto"], {"nome": q["assunto"], "acertos": 0, "total": 0})
+        t["total"] += 1
+        r = respostas.get(q["id"])
+        if r and r["acertou"]:
+            t["acertos"] += 1
+    return {
+        "sessao_id": sessao_id,
+        "materiaId": str(sessao["course_id"]),
+        "topico": sessao["topico"],
+        "total": len(questoes),
+        "respondidas": len(respostas),
+        "acertos": sum(1 for r in respostas.values() if r["acertou"]),
+        "porTopico": sorted(por_topico.values(), key=lambda t: t["acertos"] / t["total"]),
+        "erradas": [q["id"] for q in questoes if q["id"] in respostas and not respostas[q["id"]]["acertou"]],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Novidades por matéria (badges da sincronização)
+# ---------------------------------------------------------------------------
+@router.post("/materias/{materia_id}/visto", status_code=204)
+def marcar_materia_vista(materia_id: str, request: Request):
+    """O aluno abriu a matéria: o badge de novidades dela some."""
+    _banco(request).marcar_vista(_materia_ou_404(materia_id))
+    return Response(status_code=204)
+
+
+# ---------------------------------------------------------------------------
+# Eventos editáveis do calendário (api/calendario.py)
+# ---------------------------------------------------------------------------
+EscopoEvento = Literal["ocorrencia", "proximas", "todas"]
+
+
+class PedidoEvento(BaseModel):
+    titulo: str = Field(min_length=1, max_length=120)
+    tipo: Literal["estudo", "aula", "pessoal"] = "estudo"
+    materiaId: Optional[str] = None
+    inicio: datetime
+    fim: datetime
+    descricao: Optional[str] = Field(default=None, max_length=2000)
+    repetirAte: Optional[date] = None
+    origem: Literal["aluno", "tutor"] = "aluno"
+
+
+class PedidoAlterarEvento(BaseModel):
+    escopo: EscopoEvento = "ocorrencia"
+    inicio: Optional[datetime] = None
+    fim: Optional[datetime] = None
+    titulo: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    tipo: Optional[Literal["estudo", "aula", "pessoal"]] = None
+    materiaId: Optional[str] = None
+    descricao: Optional[str] = Field(default=None, max_length=2000)
+    repetirAte: Optional[date] = None
+
+
+def _materia_opcional(materia_id: Optional[str]) -> Optional[int]:
+    return _materia_ou_404(materia_id) if materia_id else None
+
+
+def _evento(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except calendario.ErroEvento as e:
+        raise ErroAPI(e.status, e.mensagem, e.detalhe) from None
+
+
+@router.post("/eventos", status_code=201)
+def criar_evento(pedido: PedidoEvento, request: Request):
+    evento_id, token = _evento(
+        calendario.criar, _banco(request), titulo=pedido.titulo.strip(), tipo=pedido.tipo,
+        inicio=pedido.inicio, fim=pedido.fim, materia_id=_materia_opcional(pedido.materiaId),
+        descricao=(pedido.descricao or "").strip() or None, repetir_ate=pedido.repetirAte, origem=pedido.origem)
+    return {"id": evento_id, "desfazer": token}
+
+
+@router.patch("/eventos/{evento_id}")
+def alterar_evento(evento_id: str, pedido: PedidoAlterarEvento, request: Request):
+    """Move, redimensiona ou edita. Só os campos enviados mudam."""
+    enviados = pedido.model_dump(exclude_unset=True)
+    dados_ = {k: enviados[k] for k in ("inicio", "fim", "tipo") if k in enviados}
+    if "titulo" in enviados:
+        dados_["titulo"] = pedido.titulo.strip()
+    if "descricao" in enviados:
+        dados_["descricao"] = (pedido.descricao or "").strip() or None
+    if "materiaId" in enviados:
+        dados_["materia_id"] = _materia_opcional(pedido.materiaId)
+    if "repetirAte" in enviados:
+        dados_["repetir_ate"] = pedido.repetirAte
+    token = _evento(calendario.alterar, _banco(request), evento_id, pedido.escopo, dados_)
+    return {"desfazer": token}
+
+
+@router.delete("/eventos/{evento_id}")
+def excluir_evento(evento_id: str, request: Request, escopo: EscopoEvento = "ocorrencia"):
+    return {"desfazer": _evento(calendario.excluir, _banco(request), evento_id, escopo)}
+
+
+@router.post("/eventos/desfazer/{token}", status_code=204)
+def desfazer_evento(token: str, request: Request):
+    _evento(calendario.desfazer, _banco(request), token)
+    return Response(status_code=204)
