@@ -10,8 +10,9 @@ Categorias:
     tarefa            entrega real do aluno (upload, texto, quiz, ferramenta externa, fórum,
                       termo de ciência/confirmação).
     avaliacao         prova/avaliação em sala (sem entrega online + nome de prova).
-    componente_nota   participação, presença, frequência, conceito: conta na média, mas
-                      não é entrega nem prova (nunca vira prazo nem evento).
+    componente_nota   participação, presença, frequência, conceito e qualquer "Nota de …"
+                      ("Nota de prova", "Nota da P1"): conta na média, mas não é entrega
+                      nem prova (nunca vira prazo nem evento).
     nota_consolidada  média ou nota final publicada pelo professor; não é atividade.
 
 Regras primeiro (classificar). Só quando elas não decidem (`ambigua=True`) o
@@ -62,6 +63,8 @@ _RE_TAREFA = re.compile(
     r"|seminarios?|questionarios?|quiz|forum|apresentac(ao|oes)|resenha|artigo|portfolio)\b"
 )
 _RE_TERMO = re.compile(r"\b(termos? de ciencia|ciente|cientes|confirmac(ao|oes)|de acordo)\b")
+# "Nota …" no começo, ou "nota de/da/do …", "nota prova", "nota P1" no meio ("Lista de notas fiscais" não).
+_RE_NOTA = re.compile(r"^notas?\b|\bnotas? (d[aeo]s?|prova|p ?[1-4]|av ?[1-4])\b")
 _RE_COMPONENTE = re.compile(r"\b(participac(ao|oes)|presencas?|frequencias?|conceito)\b")
 _RE_GRUPO_CONSOLIDADA =re.compile(r"\b(medias?|notas? finais?|nota final|resultados?|conceito final)\b")
 _RE_GRUPO_AVALIACAO = re.compile(r"\b(provas?|avaliac(ao|oes)|exames?)\b")
@@ -119,6 +122,15 @@ def classificar(atividade: dict, grupo: Optional[str] = None) -> Classificacao:
     # 0. Termo de ciência / confirmação: o aluno precisa responder, mesmo que cite a média.
     if nome_termo:
         return Classificacao("tarefa", 0.9, f'nome com "{nome_termo.group(0)}" (confirmação do aluno)')
+
+    # 0b. "Nota de prova", "Nota da P1", "Nota do seminário": é a nota lançada de algo,
+    # conta na média e nunca é prazo nem evento. "Nota final"/"média" seguem consolidadas.
+    # Vem antes das regras de avaliação e da LLM.
+    nome_nota = _RE_NOTA.search(nome)
+    if nome_nota:
+        if nome_cons:
+            return Classificacao("nota_consolidada", 0.95, f'nome com "{nome_cons.group(0)}"')
+        return Classificacao("componente_nota", 0.95, f'nome com "{nome_nota.group(0)}" (nota lançada, não é entrega)')
 
     # 1. Média / nota final.
     if nome_cons and sem_entrega:

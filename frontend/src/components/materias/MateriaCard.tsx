@@ -13,7 +13,7 @@ import {
   contarCategoria,
   diasAte,
   proximoPrazo,
-  textoVence,
+  textoPrazo,
 } from '../../lib/materias'
 import { MateriaArt } from '../ui/MateriaArt'
 import { StatusChip } from './StatusChip'
@@ -85,8 +85,8 @@ export function MateriaCard({ materia, atrasoBadge = 0 }: { materia: Materia; at
             }`}
           >
             <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate" title={`${prazo.titulo} · ${textoVence(dias!)}`}>
-              {prazo.titulo} · {textoVence(dias!)}
+            <span className="truncate" title={`${prazo.titulo} · ${textoPrazo(prazo, dias!)}`}>
+              {prazo.titulo} · {textoPrazo(prazo, dias!)}
             </span>
           </p>
         ) : (

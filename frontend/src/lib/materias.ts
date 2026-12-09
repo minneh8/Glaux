@@ -30,8 +30,20 @@ export const textoDias = (dias: number) => (dias <= 0 ? 'hoje' : dias === 1 ? 'a
 /** "em 5 dias", "amanhã", "hoje" */
 export const textoEm = (dias: number) => (dias <= 1 ? textoDias(dias) : `em ${textoDias(dias)}`)
 
-/** "vence hoje", "vence amanhã", "vence em 5 dias" */
+/** "vence hoje", "vence amanhã", "vence em 5 dias" (só para tarefas). */
 export const textoVence = (dias: number) => `vence ${textoEm(dias)}`
+
+/** Avaliação (prova em sala): nunca "vence" nem "entregar". */
+export const ehProva = (p: Prazo) => p.categoria === 'avaliacao' || (!p.categoria && p.tipo === 'prova')
+
+/** "Prova · qui 10/12 · 19:00" */
+export function textoProva(iso: string) {
+  const d = new Date(iso)
+  return `Prova · ${fmtPt(d, 'EEE dd/MM').replace('.', '')} · ${fmtPt(d, 'HH:mm')}`
+}
+
+/** Tarefa: "vence em 5 dias"; avaliação: "Prova · qui 10/12 · 19:00". */
+export const textoPrazo = (p: Prazo, dias: number) => (ehProva(p) ? textoProva(p.data) : textoVence(dias))
 
 /** Prazos ainda não entregues e que não passaram, do mais próximo ao mais distante. */
 export function prazosPendentes(m: Materia, agora: Date = new Date()): Prazo[] {

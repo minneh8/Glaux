@@ -6,6 +6,7 @@ import type { EstadoGeral } from '../../hooks/useSincronizacao'
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { useMotionPresets } from '../../lib/motion'
 import { resumoSemana, type LinhaSemana } from '../../lib/semana'
+import { textoProva } from '../../lib/materias'
 import { TONES } from '../../lib/tones'
 import { tempoRelativo } from '../../lib/time'
 import { Avatar } from '../Avatar'
@@ -195,7 +196,7 @@ function LinhaPrazo({ linha, prova = false, onClick }: { linha: LinhaSemana; pro
         {prazo.titulo}
       </span>
       <span className={`shrink-0 text-xs tabular-nums ${atrasada ? `font-semibold ${TONES.vermelho.text}` : 'text-slate-500 dark:text-slate-400'}`}>
-        {atrasada ? `atrasada · ${quando}` : quando}
+        {prova ? textoProva(prazo.data) : atrasada ? `atrasada · ${quando}` : quando}
       </span>
     </button>
   )

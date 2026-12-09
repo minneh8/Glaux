@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react'
 import type { Materia, Prazo, Topico } from '../../../data/mock'
 import { capitalize, fmtPt } from '../../../lib/time'
-import { DIAS_ATENCAO, diasAte, prazosPendentes, textoEm, toneAcerto, topicosPorAcerto } from '../../../lib/materias'
+import { DIAS_ATENCAO, diasAte, ehProva, prazosPendentes, textoEm, textoProva, toneAcerto, topicosPorAcerto } from '../../../lib/materias'
 import { useMotionPresets } from '../../../lib/motion'
 import { TONES } from '../../../lib/tones'
 import { PRAZO_ICONE, PRAZO_ROTULO, TituloSecao, cardSolido, linkDiscreto, textoVazio } from './comum'
@@ -214,12 +214,12 @@ function PrazoLinha({ prazo, agora }: { prazo: Prazo; agora: Date }) {
           {prazo.titulo}
         </p>
         <p className="text-xs text-slate-600 dark:text-slate-400">
-          {capitalize(fmtPt(data, "EEE, d 'de' MMM").replace('.', ''))}
+          {ehProva(prazo) ? textoProva(prazo.data) : capitalize(fmtPt(data, "EEE, d 'de' MMM").replace('.', ''))}
         </p>
       </div>
       {prazo.entregue ? (
         <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-          <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Entregue
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> {ehProva(prazo) ? 'Realizada' : 'Entregue'}
         </span>
       ) : encerrado ? (
         <span className="shrink-0 text-xs text-slate-600 dark:text-slate-400">Encerrado</span>

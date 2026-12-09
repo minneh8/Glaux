@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { CalendarCheck2 } from 'lucide-react'
 import type { Materia } from '../../../data/mock'
 import { MATERIA_CORES } from '../../../lib/materiaColors'
-import { DIAS_ATENCAO, acertoGeral, diasAte, proximoPrazo, textoEm } from '../../../lib/materias'
+import { DIAS_ATENCAO, acertoGeral, diasAte, ehProva, proximoPrazo, textoEm, textoProva } from '../../../lib/materias'
 import { materiaLayoutId, useMotionPresets } from '../../../lib/motion'
 import { MateriaArt, useParallax } from '../../ui/MateriaArt'
 import { PRAZO_ICONE, PRAZO_ROTULO } from './comum'
@@ -65,7 +65,7 @@ export function MateriaHero({ materia }: { materia: Materia }) {
           <span className="min-w-0 truncate text-slate-800 dark:text-slate-100" title={prazo.titulo}>
             <span className="font-semibold">{prazo.titulo}</span>
             <span className="text-slate-500 dark:text-slate-400"> · </span>
-            <span className={dias <= DIAS_ATENCAO ? 'font-semibold text-amber-700 dark:text-amber-400' : ''}>{textoEm(dias)}</span>
+            <span className={dias <= DIAS_ATENCAO ? 'font-semibold text-amber-700 dark:text-amber-400' : ''}>{ehProva(prazo) ? textoProva(prazo.data) : textoEm(dias)}</span>
           </span>
         ) : (
           <span className="text-slate-700 dark:text-slate-200">Nenhum prazo pela frente</span>

@@ -33,6 +33,19 @@ def test_omit_sem_entrega_vira_consolidada():
     assert classificar(at("Conceito", ["none"], omit=True)).categoria == "nota_consolidada"
 
 
+def test_nota_de_algo_e_componente_nunca_tarefa_nem_prova():
+    for nome, tipos in (("Nota de prova", ["on_paper"]), ("Nota da P1", ["none"]), ("Nota prova oral", []),
+                        ("Nota do seminário", ["online_upload"]), ("Seminário - nota do grupo", ["online_upload"])):
+        c = classificar(at(nome, tipos))
+        assert (c.categoria, c.ambigua) == ("componente_nota", False), nome
+
+
+def test_nota_final_continua_consolidada_e_notas_fiscais_nao_e_nota():
+    assert classificar(at("Nota final", ["none"])).categoria == "nota_consolidada"
+    assert classificar(at("Nota final", ["online_upload"])).categoria == "nota_consolidada"
+    assert classificar(at("Lista de notas fiscais", ["online_upload"])).categoria == "tarefa"
+
+
 def test_prova_em_sala():
     for nome in ("Prova 1", "P2", "Avaliação final", "Exame", "AV1"):
         c = classificar(at(nome, ["on_paper"]))
@@ -52,7 +65,8 @@ def test_quiz_semanal_chamado_teste_e_tarefa():
 
 def test_sinais_conflitantes_sao_ambiguos():
     assert classificar(at("Média Final", ["online_text_entry"])).ambigua
-    assert classificar(at("Nota Prova Oral", ["online_text_entry"])).ambigua
+    # "Nota …" deixou de ser ambígua: a regra da nota vem antes da LLM.
+    assert classificar(at("Nota Prova Oral", ["online_text_entry"])).categoria == "componente_nota"
     assert classificar(at("Item 3", ["none"])).ambigua
 
 
