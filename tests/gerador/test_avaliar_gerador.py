@@ -118,6 +118,11 @@ def test_falha_da_api_conta_chamada_e_motivo(capsys):
         ("a questão 1 cita um trecho que não foi recuperado: {...}", "referência inventada"),
         ("resposta truncada: acabou o limite de tokens (finish_reason=length)",
          "resposta cortada (length)"),
+        ("tentativa 1 de 2: a questão 2 é do tipo 'resumo', fora dos pedidos [...] (descartada)",
+         "tipo não pedido"),
+        ("tentativa 1 de 2: a questão 2 é inválida: correta: Field required (descartada)",
+         "questão inválida"),
+        ("tentativa 2 de 2 falhou: o LLM recusou completar", "recusou completar"),
         ("JSON inválido: Expecting value", "outra"),
     ],
 )

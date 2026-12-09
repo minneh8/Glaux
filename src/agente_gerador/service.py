@@ -73,7 +73,15 @@ Buscar = Callable[..., list[dict]]
 
 
 class SaidaInvalida(Exception):
-    """A saída do LLM não passou na validação. A mensagem diz o motivo."""
+    """A saída do LLM não pode ser usada (JSON, truncada, formato). A mensagem diz o motivo."""
+
+
+@dataclass(frozen=True)
+class Lote:
+    """Questões válidas de uma resposta do LLM e o motivo de cada uma descartada."""
+
+    questoes: list[Questao]
+    descartes: list[str]
 
 
 def selecionar_trechos(trechos: Sequence[dict], limiar: float = SCORE_MINIMO) -> list[dict]:
@@ -95,17 +103,41 @@ def _texto_normalizado(texto: str) -> str:
 
 
 def montar_mensagens(
-    tema: str, quantidade: int, tipos: Sequence[str], trechos: Sequence[dict]
+    tema: str,
+    quantidade: int,
+    tipos: Sequence[str],
+    trechos: Sequence[dict],
+    ja_feitas: Sequence[Questao] = (),
 ) -> list[dict]:
+    """Mensagens do pedido. ja_feitas são as questões já aceitas: o LLM não deve repeti-las."""
+    feitas = [
+        {
+            "enunciado": q.enunciado,
+            "arquivo": q.trecho_referencia.arquivo,
+            "pagina": q.trecho_referencia.pagina,
+        }
+        for q in ja_feitas
+    ]
+    usuario = montar_prompt_usuario(tema, quantidade, tipos, trechos, feitas)
     return [
         {"role": "system", "content": PROMPT_SISTEMA_GERADOR},
-        {"role": "user", "content": montar_prompt_usuario(tema, quantidade, tipos, trechos)},
+        {"role": "user", "content": usuario},
     ]
 
 
 def validar_saida(
-    resposta: RespostaLLM, quantidade: int, tipos: Sequence[str], trechos: Sequence[dict]
-) -> list[Questao] | None:
+    resposta: RespostaLLM, tipos: Sequence[str], trechos: Sequence[dict]
+) -> Lote | None:
+    """Confere a resposta do LLM e devolve as questões válidas, uma a uma.
+
+    Lança SaidaInvalida quando a resposta inteira não serve: truncada, parou por
+    outro motivo, JSON inválido, sem a lista "questoes" ou "sem_material" mal
+    formado. Devolve None quando o LLM diz que o material não basta.
+
+    Uma questão inválida (tipo não pedido, trecho não recuperado, campo errado)
+    não derruba as outras: vai para Lote.descartes com o motivo. Quem chama
+    decide se as válidas bastam (ver gerar_questoes).
+    """
     if resposta.finish_reason == "length":
         raise SaidaInvalida("resposta truncada: acabou o limite de tokens (finish_reason=length)")
     if resposta.finish_reason != "stop":
@@ -127,39 +159,47 @@ def validar_saida(
                 f'"sem_material" é true, mas vieram {len(itens)} questões (deve ser tudo ou nada)'
             )
         return None
-    if len(itens) != quantidade:
-        raise SaidaInvalida(f"vieram {len(itens)} questões, mas o pedido era {quantidade}")
 
     originais = {(t["arquivo"], t["pagina"]): t for t in trechos}
-    questoes = []
+    questoes, descartes = [], []
     for numero, item in enumerate(itens, start=1):
-        if not isinstance(item, dict):
-            raise SaidaInvalida(f"a questão {numero} não é um objeto JSON")
-        if item.get("tipo") not in tipos:
-            raise SaidaInvalida(
-                f"a questão {numero} é do tipo {item.get('tipo')!r}, fora dos pedidos {list(tipos)}"
-            )
-        original = _trecho_citado(item.get("trecho_referencia"), originais)
-        if original is None:
-            raise SaidaInvalida(
-                f"a questão {numero} cita um trecho que não foi recuperado: "
-                f"{item.get('trecho_referencia')!r}"
-            )
-        completa = {
-            **item,
-            "id": f"q{numero}",
-            "trecho_referencia": {
-                "arquivo": original["arquivo"],
-                "pagina": original["pagina"],
-                "pagina_fim": original["pagina_fim"],
-                "texto": original["texto"],
-            },
-        }
         try:
-            questoes.append(_validar_questao(completa))
-        except ValidationError as erro:
-            raise SaidaInvalida(f"a questão {numero} é inválida: {_resumo(erro)}") from erro
-    return questoes
+            questoes.append(_validar_item(numero, item, tipos, originais))
+        except SaidaInvalida as erro:
+            descartes.append(str(erro))
+    return Lote(questoes=questoes, descartes=descartes)
+
+
+def _validar_item(
+    numero: int, item: object, tipos: Sequence[str], originais: dict[tuple[str, int], dict]
+) -> Questao:
+    """Uma questão da resposta do LLM, validada, com o trecho original copiado do RAG."""
+    if not isinstance(item, dict):
+        raise SaidaInvalida(f"a questão {numero} não é um objeto JSON")
+    if item.get("tipo") not in tipos:
+        raise SaidaInvalida(
+            f"a questão {numero} é do tipo {item.get('tipo')!r}, fora dos pedidos {list(tipos)}"
+        )
+    original = _trecho_citado(item.get("trecho_referencia"), originais)
+    if original is None:
+        raise SaidaInvalida(
+            f"a questão {numero} cita um trecho que não foi recuperado: "
+            f"{item.get('trecho_referencia')!r}"
+        )
+    completa = {
+        **item,
+        "id": f"q{numero}",
+        "trecho_referencia": {
+            "arquivo": original["arquivo"],
+            "pagina": original["pagina"],
+            "pagina_fim": original["pagina_fim"],
+            "texto": original["texto"],
+        },
+    }
+    try:
+        return _validar_questao(completa)
+    except ValidationError as erro:
+        raise SaidaInvalida(f"a questão {numero} é inválida: {_resumo(erro)}") from erro
 
 
 def depende_da_ordem(questao: QuestaoMultiplaEscolha) -> bool:
@@ -268,23 +308,48 @@ def gerar_questoes(
             status="sem_material", mensagem=MENSAGEM_SEM_MATERIAL.format(tema=tema)
         )
 
-    mensagens = montar_mensagens(tema, quantidade, tipos, trechos)
+    # Cortar e completar: questões a mais são cortadas; se faltar alguma, a próxima
+    # tentativa pede só as que faltam, mostrando as já aceitas para não repetir.
+    aceitas: list[Questao] = []
     for tentativa in range(1, TENTATIVAS + 1):
+        faltam = quantidade - len(aceitas)
+        mensagens = montar_mensagens(tema, faltam, tipos, trechos, aceitas)
         try:
-            questoes = validar_saida(chamar_llm(mensagens), quantidade, tipos, trechos)
+            lote = validar_saida(chamar_llm(mensagens), tipos, trechos)
         except (SaidaInvalida, groq.GroqError) as erro:
             logger.warning(
                 "Gerador de questões: tentativa %d de %d falhou: %s", tentativa, TENTATIVAS, erro
             )
             continue
-        if questoes is None:
-            return ResultadoGeracao(
-                status="sem_material",
-                mensagem=MENSAGEM_LLM_RECUSOU.format(tema=tema, quantidade=quantidade),
+        if lote is None:
+            if not aceitas:
+                return ResultadoGeracao(
+                    status="sem_material",
+                    mensagem=MENSAGEM_LLM_RECUSOU.format(tema=tema, quantidade=quantidade),
+                )
+            logger.warning(
+                "Gerador de questões: tentativa %d de %d falhou: o LLM recusou completar",
+                tentativa, TENTATIVAS,
             )
-        questoes = embaralhar_alternativas(questoes, rng or random.Random())
-        return ResultadoGeracao(status="ok", questoes=questoes)
-    return ResultadoGeracao(status="erro", mensagem=MENSAGEM_ERRO)
+            continue
+        for motivo in lote.descartes:
+            logger.warning(
+                "Gerador de questões: tentativa %d de %d: %s (descartada)",
+                tentativa, TENTATIVAS, motivo,
+            )
+        aceitas += lote.questoes[:faltam]
+        if len(aceitas) == quantidade:
+            break
+        logger.warning(
+            "Gerador de questões: tentativa %d de %d: vieram %d questões válidas, "
+            "mas o pedido era %d",
+            tentativa, TENTATIVAS, len(lote.questoes), faltam,
+        )
+    if len(aceitas) < quantidade:
+        return ResultadoGeracao(status="erro", mensagem=MENSAGEM_ERRO)
+    numeradas = [q.model_copy(update={"id": f"q{n}"}) for n, q in enumerate(aceitas, start=1)]
+    questoes = embaralhar_alternativas(numeradas, rng or random.Random())
+    return ResultadoGeracao(status="ok", questoes=questoes)
 
 
 def _validar_entrada(
