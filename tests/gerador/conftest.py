@@ -17,3 +17,13 @@ def e5_falso(monkeypatch):
     falso = EmbutirFalso()
     monkeypatch.setattr(service, "_embutir_padrao", lambda: falso)
     return falso
+
+
+@pytest.fixture(autouse=True)
+def historico_temporario(monkeypatch, tmp_path):
+    """O histórico dos simulados fica numa pasta temporária, nunca em data/."""
+    from src.agente_gerador import historico
+
+    pasta = tmp_path / "simulados"
+    monkeypatch.setattr(historico, "DIR_SIMULADOS", pasta)
+    return pasta

@@ -29,6 +29,10 @@ TETO_QUESTOES = 10
 SCORE_MINIMO = 0.80
 K_MINIMO = 10
 TIPOS_VALIDOS = ("multipla_escolha", "dissertativa")
+DIFICULDADES = ("facil", "medio", "dificil")
+DIFICULDADE_PADRAO = "medio"
+# Campos que só o código preenche: o que o LLM escrever neles é ignorado.
+CAMPOS_DO_CODIGO = frozenset({"aviso", "dificuldade", "tema"})
 TENTATIVAS = 2
 
 MODELO = "openai/gpt-oss-20b"
@@ -103,23 +107,28 @@ def _texto_normalizado(texto: str) -> str:
     return " ".join(str(texto).split()).casefold()
 
 
+def _como_ja_feita(questao: Questao | Mapping[str, Any]) -> dict:
+    """Enunciado, arquivo e página de uma questão aceita ou do histórico, para <ja_feitas>."""
+    if isinstance(questao, Mapping):
+        return {k: questao[k] for k in ("enunciado", "arquivo", "pagina") if k in questao}
+    return {
+        "enunciado": questao.enunciado,
+        "arquivo": questao.trecho_referencia.arquivo,
+        "pagina": questao.trecho_referencia.pagina,
+    }
+
+
 def montar_mensagens(
     tema: str,
     quantidade: int,
     tipos: Sequence[str],
     trechos: Sequence[dict],
-    ja_feitas: Sequence[Questao] = (),
+    ja_feitas: Sequence[Questao | Mapping[str, Any]] = (),
+    dificuldade: str = DIFICULDADE_PADRAO,
 ) -> list[dict]:
-    """Mensagens do pedido. ja_feitas são as questões já aceitas: o LLM não deve repeti-las."""
-    feitas = [
-        {
-            "enunciado": q.enunciado,
-            "arquivo": q.trecho_referencia.arquivo,
-            "pagina": q.trecho_referencia.pagina,
-        }
-        for q in ja_feitas
-    ]
-    usuario = montar_prompt_usuario(tema, quantidade, tipos, trechos, feitas)
+    """Mensagens do pedido. ja_feitas (aceitas ou do histórico) o LLM não deve repetir."""
+    feitas = [_como_ja_feita(q) for q in ja_feitas]
+    usuario = montar_prompt_usuario(tema, quantidade, tipos, trechos, feitas, dificuldade)
     return [
         {"role": "system", "content": PROMPT_SISTEMA_GERADOR},
         {"role": "user", "content": usuario},
@@ -187,9 +196,8 @@ def _validar_item(
             f"a questão {numero} cita um trecho que não foi recuperado: "
             f"{item.get('trecho_referencia')!r}"
         )
-    # aviso é só do código (checagem.py): o que o LLM puser ali é ignorado.
     completa = {
-        **{chave: valor for chave, valor in item.items() if chave != "aviso"},
+        **{chave: valor for chave, valor in item.items() if chave not in CAMPOS_DO_CODIGO},
         "id": f"q{numero}",
         "trecho_referencia": {
             "arquivo": original["arquivo"],
@@ -305,8 +313,16 @@ def gerar_questoes(
     chamar_llm: ChamarLLM = chamar_groq,
     rng: random.Random | None = None,
     embutir: Embutir | None = None,
+    dificuldade: str = DIFICULDADE_PADRAO,
+    anteriores: Sequence[Mapping[str, Any]] = (),
 ) -> ResultadoGeracao:
-    tipos = _validar_entrada(tema, course_id, quantidade, tipos)
+    """Gera `quantidade` questões sobre `tema` com o material do curso.
+
+    anteriores: questões de simulados anteriores do mesmo tema ({"enunciado",
+    "arquivo", "pagina"}, ver historico.questoes_anteriores). Vão para <ja_feitas>,
+    seus trechos vão para o fim da lista e a checagem descarta enunciados repetidos.
+    """
+    tipos = _validar_entrada(tema, course_id, quantidade, tipos, dificuldade)
     tema = tema.strip()
 
     recuperados = buscar(tema, course_id, k=max(K_MINIMO, quantidade))
@@ -317,13 +333,17 @@ def gerar_questoes(
         return ResultadoGeracao(
             status="sem_material", mensagem=MENSAGEM_SEM_MATERIAL.format(tema=tema)
         )
+    trechos = trechos_novos_primeiro(trechos, anteriores)
+    enunciados_anteriores = [str(a.get("enunciado") or "") for a in anteriores]
 
     # Cortar e completar: questões a mais são cortadas; se faltar alguma, a próxima
     # tentativa pede só as que faltam, mostrando as já aceitas para não repetir.
     aceitas: list[Questao] = []
     for tentativa in range(1, TENTATIVAS + 1):
         faltam = quantidade - len(aceitas)
-        mensagens = montar_mensagens(tema, faltam, tipos, trechos, aceitas)
+        mensagens = montar_mensagens(
+            tema, faltam, tipos, trechos, [*anteriores, *aceitas], dificuldade
+        )
         try:
             lote = validar_saida(chamar_llm(mensagens), tipos, trechos)
         except (SaidaInvalida, groq.GroqError) as erro:
@@ -347,7 +367,12 @@ def gerar_questoes(
                 "Gerador de questões: tentativa %d de %d: %s (descartada)",
                 tentativa, TENTATIVAS, motivo,
             )
-        checagem = checar(lote.questoes, aceitas, embutir=embutir or _embutir_padrao())
+        checagem = checar(
+            lote.questoes,
+            aceitas,
+            embutir=embutir or _embutir_padrao(),
+            historico=[e for e in enunciados_anteriores if e],
+        )
         for motivo in checagem.descartes:
             logger.warning(
                 "Gerador de questões: tentativa %d de %d: %s (descartada)",
@@ -363,13 +388,29 @@ def gerar_questoes(
         )
     if len(aceitas) < quantidade:
         return ResultadoGeracao(status="erro", mensagem=MENSAGEM_ERRO)
-    numeradas = [q.model_copy(update={"id": f"q{n}"}) for n, q in enumerate(aceitas, start=1)]
+    numeradas = [
+        q.model_copy(update={"id": f"q{n}", "dificuldade": dificuldade, "tema": tema})
+        for n, q in enumerate(aceitas, start=1)
+    ]
     questoes = embaralhar_alternativas(numeradas, rng or random.Random())
     return ResultadoGeracao(status="ok", questoes=questoes)
 
 
+def trechos_novos_primeiro(
+    trechos: Sequence[dict], anteriores: Sequence[Mapping[str, Any]]
+) -> list[dict]:
+    """Os trechos que nenhuma questão anterior usou vêm antes; os usados vão para o fim.
+
+    Não remove nenhum: com pouco material, um trecho já usado ainda pode render
+    uma pergunta diferente.
+    """
+    usados = {(a.get("arquivo"), a.get("pagina")) for a in anteriores}
+    novos = [t for t in trechos if (t["arquivo"], t["pagina"]) not in usados]
+    return novos + [t for t in trechos if (t["arquivo"], t["pagina"]) in usados]
+
+
 def _validar_entrada(
-    tema: str, course_id: int, quantidade: int, tipos: Sequence[str]
+    tema: str, course_id: int, quantidade: int, tipos: Sequence[str], dificuldade: str
 ) -> tuple[str, ...]:
     if not isinstance(tema, str) or not tema.strip():
         raise ValueError("O tema não pode ser vazio.")
@@ -381,6 +422,8 @@ def _validar_entrada(
         raise ValueError(f"quantidade deve estar entre 1 e {TETO_QUESTOES}.")
     if isinstance(tipos, str):
         raise ValueError('tipos deve ser uma lista ou tupla, por exemplo ("dissertativa",).')
+    if dificuldade not in DIFICULDADES:
+        raise ValueError(f"dificuldade deve ser uma de {list(DIFICULDADES)}.")
     tipos = tuple(dict.fromkeys(tipos))
     if not tipos:
         raise ValueError("Peça pelo menos um tipo de questão.")

@@ -240,6 +240,9 @@ def responder_questao(curso_id: int, i: int, q: dict) -> None:
             mostrar_correcao(resultado["correcao"])
 
 
+DIFICULDADES = {"facil": "Fácil", "medio": "Médio", "dificil": "Difícil"}
+
+
 def limpar_simulado_da_tela(curso_id: int) -> None:
     """Tira da sessão as correções e respostas do simulado anterior deste curso."""
     for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
@@ -277,6 +280,10 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
     tema = st.text_input("Tema das questões", key="tema_quest",
                          placeholder="ex.: hipótese nula")
     quantidade = st.number_input("Quantidade", min_value=1, max_value=10, value=3, step=1)
+    dificuldade = st.selectbox(
+        "Dificuldade", list(DIFICULDADES), index=1, key="dificuldade_quest",
+        format_func=DIFICULDADES.get,
+        help="Fácil: lembrar o conceito. Médio: aplicar. Difícil: analisar e comparar.")
     if st.button("Gerar questões", key="btn_quest"):
         if not tema.strip():
             st.warning("Escreva um tema para gerar as questões.")
@@ -284,7 +291,8 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         garantir_modelo()
         with st.spinner("O Gerador está montando as questões..."):
             res = acoes.executar_acao("GERAR_QUESTOES", curso_id, tema=tema,
-                                      quantidade=int(quantidade), course_name=curso_nome)
+                                      quantidade=int(quantidade), course_name=curso_nome,
+                                      dificuldade=dificuldade)
         if res["erro"]:
             st.error(res["erro"])
             return
@@ -296,7 +304,8 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         limpar_simulado_da_tela(curso_id)
         st.session_state.simulado_id.pop(curso_id, None)
         if questoes_novas:
-            simulado = historico.novo_simulado(curso_id, tema.strip(), questoes_novas)
+            simulado = historico.novo_simulado(
+                curso_id, tema.strip(), questoes_novas, dificuldade=dificuldade)
             st.session_state.simulado_id[curso_id] = simulado["id"]
         rodape_execucao(res)
 
