@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.agente_canvas.service import CanvasAuthError, CanvasUnavailableError  # noqa: E402
+from src.agente_gerador import historico  # noqa: E402
 from src.agente_gerador.apresentacao import paginas  # noqa: E402
 from src.interface import acoes  # noqa: E402
 
@@ -226,7 +227,11 @@ def responder_questao(curso_id: int, i: int, q: dict) -> None:
             st.warning(acoes.MSG_LETRA_INVALIDA)
         else:
             with st.spinner("Corrigindo..."):
-                st.session_state.correcoes[chave] = acoes.corrigir_resposta(q, resposta or "")
+                resultado = acoes.corrigir_resposta(q, resposta or "")
+            st.session_state.correcoes[chave] = resultado
+            simulado_id = st.session_state.simulado_id.get(curso_id)
+            if simulado_id:
+                historico.registrar_correcao(curso_id, simulado_id, chave, resposta or "", resultado)
     resultado = st.session_state.correcoes.get(chave)
     if resultado:
         if resultado["erro"]:
@@ -235,13 +240,40 @@ def responder_questao(curso_id: int, i: int, q: dict) -> None:
             mostrar_correcao(resultado["correcao"])
 
 
+def limpar_simulado_da_tela(curso_id: int) -> None:
+    """Tira da sessão as correções e respostas do simulado anterior deste curso."""
+    for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
+        del st.session_state.correcoes[chave]
+    for chave in [c for c in st.session_state if str(c).startswith(f"resp_{curso_id}_")]:
+        del st.session_state[chave]
+    st.session_state.desempenho_salvo.discard(curso_id)
+
+
+def carregar_simulado_salvo(curso_id: int) -> None:
+    """Põe na sessão o último simulado do curso, como estava (respostas e correções)."""
+    simulado = historico.ultimo(curso_id)
+    st.session_state.questoes[curso_id] = simulado["questoes"] if simulado else []
+    if not simulado:
+        return
+    st.session_state.simulado_id[curso_id] = simulado["id"]
+    st.session_state.correcoes.update(simulado.get("correcoes", {}))
+    for chave, resposta in simulado.get("respostas", {}).items():
+        st.session_state[f"resp_{chave}"] = resposta
+    if simulado.get("salvo_para_tutor"):
+        st.session_state.desempenho_salvo.add(curso_id)
+
+
 def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
     # As questões e as correções ficam em session_state: o Streamlit roda o script
-    # de novo a cada clique, e sem isso elas sumiriam ao responder.
+    # de novo a cada clique, e sem isso elas sumiriam ao responder. Também ficam no
+    # histórico (data/processed/simulados/), para sobreviver a recarregar a página.
     st.session_state.setdefault("questoes", {})
     st.session_state.setdefault("correcoes", {})
+    st.session_state.setdefault("simulado_id", {})
     # Cursos cujo simulado atual já foi salvo para o Tutor (um registro por simulado).
     st.session_state.setdefault("desempenho_salvo", set())
+    if curso_id not in st.session_state.questoes:
+        carregar_simulado_salvo(curso_id)
     tema = st.text_input("Tema das questões", key="tema_quest",
                          placeholder="ex.: hipótese nula")
     quantidade = st.number_input("Quantidade", min_value=1, max_value=10, value=3, step=1)
@@ -259,10 +291,13 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         gerador = res["resultados"].get("gerador") or {}
         if gerador.get("status") != "ok":
             st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
-        st.session_state.questoes[curso_id] = gerador.get("questoes", [])
-        for chave in [c for c in st.session_state.correcoes if c.startswith(f"{curso_id}_")]:
-            del st.session_state.correcoes[chave]
-        st.session_state.desempenho_salvo.discard(curso_id)
+        questoes_novas = gerador.get("questoes", [])
+        st.session_state.questoes[curso_id] = questoes_novas
+        limpar_simulado_da_tela(curso_id)
+        st.session_state.simulado_id.pop(curso_id, None)
+        if questoes_novas:
+            simulado = historico.novo_simulado(curso_id, tema.strip(), questoes_novas)
+            st.session_state.simulado_id[curso_id] = simulado["id"]
         rodape_execucao(res)
 
     questoes = st.session_state.questoes.get(curso_id, [])
@@ -309,6 +344,9 @@ def salvar_desempenho(curso_id: int, questoes: list[dict]) -> None:
     if resultado["nota"] is None:
         return
     st.session_state.desempenho_salvo.add(curso_id)
+    simulado_id = st.session_state.simulado_id.get(curso_id)
+    if simulado_id:
+        historico.atualizar(curso_id, simulado_id, salvo_para_tutor=True)
     st.success(
         f"Nota obtida: **{resultado['nota']:.1f} / 10.0** "
         f"({resultado['acertos']:g} de {resultado['total']} pontos; dissertativa parcial "
