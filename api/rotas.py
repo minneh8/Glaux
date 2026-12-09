@@ -198,6 +198,12 @@ def avisos(request: Request):
     return dados.listar_avisos(config.dir_raw(), _banco(request))
 
 
+@router.get("/materias/{materia_id}/avisos")
+def avisos_da_materia(materia_id: str):
+    """Anúncios do professor daquela matéria (os avisos do Glaux são montados no front)."""
+    return dados.avisos_do_curso(_materia_ou_404(materia_id), config.dir_raw())
+
+
 @router.get("/desempenho/base")
 def desempenho_base(request: Request):
     return dados.base_desempenho(config.dir_raw(), _banco(request))

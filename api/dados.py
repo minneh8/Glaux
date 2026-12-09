@@ -455,21 +455,32 @@ def course_id_de(materia_id: str, raw: Path) -> int | None:
 # ---------------------------------------------------------------------------
 # Avisos dos professores
 # ---------------------------------------------------------------------------
-def listar_avisos(raw: Path, banco: Banco | None = None) -> list[dict]:
+def avisos_do_curso(cid: int, raw: Path) -> list[dict]:
+    """Anúncios do Canvas de um curso, do mais recente ao mais antigo.
+
+    `html` é a mensagem original do Canvas: o front sanitiza (DOMPurify) antes de mostrar.
+    `texto` é a mesma mensagem sem HTML (resumos e leitores de tela).
+    """
+    info = info_curso(cid, raw)
     saida = []
-    for cid in cursos_visiveis(raw, banco):
-        info = info_curso(cid, raw)
-        for a in ler_json(raw / str(cid) / "avisos.json", []) or []:
-            postado = para_datetime(a.get("posted_at"))
-            saida.append({
-                "id": f"{cid}-{a.get('id')}",
-                "titulo": titulo_frase(a.get("title")) or "Aviso sem título",
-                "texto": _remover_html(a.get("message")),
-                "professor": formatar_nome(a.get("author") or (info["professores"][0] if info["professores"] else "Professor")),
-                "materiaId": str(cid),
-                "publicadoEm": iso(postado) or iso(agora()),
-                "lido": False,
-            })
+    for a in ler_json(raw / str(cid) / "avisos.json", []) or []:
+        postado = para_datetime(a.get("posted_at"))
+        saida.append({
+            "id": f"{cid}-{a.get('id')}",
+            "titulo": titulo_frase(a.get("title")) or "Aviso sem título",
+            "texto": _remover_html(a.get("message")),
+            "html": a.get("message") or "",
+            "professor": formatar_nome(a.get("author") or (info["professores"][0] if info["professores"] else "Professor")),
+            "materiaId": str(cid),
+            "publicadoEm": iso(postado) or iso(agora()),
+            "lido": False,
+        })
+    saida.sort(key=lambda a: a["publicadoEm"], reverse=True)
+    return saida
+
+
+def listar_avisos(raw: Path, banco: Banco | None = None) -> list[dict]:
+    saida = [a for cid in cursos_visiveis(raw, banco) for a in avisos_do_curso(cid, raw)]
     saida.sort(key=lambda a: a["publicadoEm"], reverse=True)
     return saida
 

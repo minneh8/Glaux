@@ -12,6 +12,9 @@ import { useAvisosLidos } from '../../hooks/useAvisosLidos'
 import { Segmented, type SegmentedOption } from '../ui/Segmented'
 import { cardSolido, linkDiscreto } from '../ui/estilos'
 import { useToast } from '../Toast'
+import { sanitizarHtml } from '../../lib/html'
+import { formatarNome } from '../../lib/texto'
+import { fmtPt } from '../../lib/time'
 
 type Filtro = 'todos' | 'glaux' | 'professores'
 
@@ -107,18 +110,21 @@ export function AvisosCard({ eventos, materias, avisosProfessor, agora }: Props)
 // Balão
 // ---------------------------------------------------------------------------
 
-interface BalaoProps {
+export interface BalaoProps {
   aviso: Aviso
   materia?: Materia
   lido: boolean
   onLer: () => void
   onAcao: (acao: AcaoAviso) => void
-  onDispensar: () => void
+  /** Sem isso, o balão não tem o botão de dispensar (ex.: aba Avisos da matéria). */
+  onDispensar?: () => void
+  /** Nome da matéria junto do professor (no detalhe da matéria é redundante). */
+  mostrarMateria?: boolean
 }
 
 const corpoBalao = 'bg-white/80 dark:bg-slate-900/70'
 
-function Balao({ aviso, materia, lido, onLer, onAcao, onDispensar }: BalaoProps) {
+export function Balao({ aviso, materia, lido, onLer, onAcao, onDispensar, mostrarMateria = true }: BalaoProps) {
   const resumo = aviso.origem === 'professor' ? aviso.titulo : aviso.texto
 
   return (
@@ -141,9 +147,9 @@ function Balao({ aviso, materia, lido, onLer, onAcao, onDispensar }: BalaoProps)
           </span>
         )}
 
-        <div className="pr-7">
+        <div className={onDispensar ? 'pr-7' : ''}>
           {aviso.origem === 'professor' ? (
-            <ConteudoProfessor aviso={aviso} materia={materia} onLer={onLer} />
+            <ConteudoProfessor aviso={aviso} materia={materia} onLer={onLer} mostrarMateria={mostrarMateria} />
           ) : (
             <>
               <p className="text-sm leading-snug text-slate-800 dark:text-slate-100">{aviso.texto}</p>
@@ -171,6 +177,7 @@ function Balao({ aviso, materia, lido, onLer, onAcao, onDispensar }: BalaoProps)
           )}
         </div>
 
+        {onDispensar && (
         <button
           type="button"
           onClick={onDispensar}
@@ -181,13 +188,14 @@ function Balao({ aviso, materia, lido, onLer, onAcao, onDispensar }: BalaoProps)
         >
           <X className="h-4 w-4" />
         </button>
+        )}
       </div>
     </div>
   )
 }
 
 /** Só o título em 1 linha; clicar expande e mostra o texto completo. */
-function ConteudoProfessor({ aviso, materia, onLer }: { aviso: Extract<Aviso, { origem: 'professor' }>; materia?: Materia; onLer: () => void }) {
+function ConteudoProfessor({ aviso, materia, onLer, mostrarMateria }: { aviso: Extract<Aviso, { origem: 'professor' }>; materia?: Materia; onLer: () => void; mostrarMateria: boolean }) {
   const [aberto, setAberto] = useState(false)
   const { collapse } = useMotionPresets()
   const painelId = `aviso-${aviso.id}-texto`
@@ -206,18 +214,25 @@ function ConteudoProfessor({ aviso, materia, onLer }: { aviso: Extract<Aviso, { 
         aria-controls={painelId}
         className="block w-full rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
       >
-        <span className={`block text-sm font-medium text-slate-900 dark:text-slate-100 ${aberto ? '' : 'truncate'}`} title={aviso.titulo}>
+        <span className={`block text-sm font-semibold text-slate-900 dark:text-slate-100 ${aberto ? '' : 'truncate'}`} title={aviso.titulo}>
           {aviso.titulo}
         </span>
         <span className="mt-0.5 block truncate text-xs text-slate-600 dark:text-slate-400">
-          {aviso.professor}
-          {materia && ` · ${materia.nome}`}
+          {formatarNome(aviso.professor)}
+          {mostrarMateria && materia && ` · ${materia.nome}`}
+          {' · '}
+          <time dateTime={aviso.publicadoEm}>{fmtPt(new Date(aviso.publicadoEm), "d 'de' MMM").replace('.', '')}</time>
         </span>
       </button>
       <AnimatePresence initial={false}>
         {aberto && (
           <motion.div key="texto" id={painelId} variants={collapse} initial="closed" animate="open" exit="closed" className="overflow-hidden">
-            <p className="pt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{aviso.texto}</p>
+            {aviso.html ? (
+              // HTML do Canvas sanitizado (DOMPurify): mantém links, listas e negrito.
+              <div className="aviso-html pt-2.5" dangerouslySetInnerHTML={{ __html: sanitizarHtml(aviso.html) }} />
+            ) : (
+              <p className="pt-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{aviso.texto}</p>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { BookOpen, SearchX, Search, X } from 'lucide-react'
 import { motion } from 'motion/react'
-import { getMaterias, peekMaterias } from '../services/api'
+import { getAvisosProfessor, getMaterias, peekMaterias } from '../services/api'
+import { useAvisosLidos } from '../hooks/useAvisosLidos'
+import { useNow } from '../hooks/useNow'
+import { avisosDaMateria, contarNaoLidos } from '../lib/avisos'
 import { useAsync } from '../hooks/useAsync'
 import { calcularStatus, normalizar, temPrazoNaSemana } from '../lib/materias'
 import { PageHeader } from '../components/PageHeader'
@@ -24,6 +27,15 @@ export function MateriasPage() {
   const loading = carregando && !materias
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todas')
+  // Avisos não lidos por matéria (megafone no card), com a mesma conta da aba Avisos.
+  const agora = useNow()
+  const { data: avisosProfessor } = useAsync(getAvisosProfessor, [])
+  const { lidos } = useAvisosLidos()
+  const avisosNaoLidos = useMemo(() => {
+    const porMateria: Record<string, number> = {}
+    for (const m of materias ?? []) porMateria[m.id] = contarNaoLidos(avisosDaMateria(m, avisosProfessor ?? [], agora), lidos)
+    return porMateria
+  }, [materias, avisosProfessor, agora, lidos])
 
   const filtradas = useMemo(() => {
     const termo = normalizar(busca.trim())
@@ -114,7 +126,7 @@ export function MateriasPage() {
           <ul className="grid grid-cols-1 gap-5 pt-2 md:grid-cols-2 xl:grid-cols-3">
             {filtradas.map((m) => (
               <li key={m.id} className="flex">
-                <MateriaCard materia={m} atrasoBadge={atrasoBadge(m.id)} />
+                <MateriaCard materia={m} atrasoBadge={atrasoBadge(m.id)} avisosNaoLidos={avisosNaoLidos[m.id] ?? 0} />
               </li>
             ))}
           </ul>

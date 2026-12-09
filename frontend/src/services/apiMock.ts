@@ -148,6 +148,10 @@ export const apiMock: Backend = {
     await delay()
     return AVISOS_PROFESSOR.map((a) => ({ ...a }))
   },
+  async getAvisosMateria(id: string) {
+    await delay()
+    return AVISOS_PROFESSOR.filter((a) => a.materiaId === id).map((a) => ({ ...a }))
+  },
 
   async getDadosPanorama() {
     await delay()

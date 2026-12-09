@@ -31,6 +31,8 @@ export interface AvisoDoProfessor extends Base {
   origem: 'professor'
   titulo: string
   texto: string
+  /** HTML original do Canvas (sanitizar com lib/html.ts antes de mostrar). */
+  html?: string
   professor: string
   materiaId: string
   publicadoEm: string
@@ -45,6 +47,7 @@ export interface AvisoPrazo extends Base {
   horario: string
   /** Para ordenar do mais próximo ao mais distante */
   data: string
+  materiaId: string
   acao?: AcaoAviso
 }
 
@@ -84,6 +87,7 @@ export function gerarAvisos(eventos: StudyEvent[], materias: Materia[], agora: D
           texto: `${p.titulo} de ${m.nome} ${dias <= 0 ? 'é hoje' : dias === 1 ? 'é amanhã' : textoEm(dias)}`,
           horario: dias <= 1 ? fmtTime(data) : fmtPt(data, 'EEE, HH:mm').replace('.', ''),
           data: p.data,
+          materiaId: m.id,
           acao: { label: 'Revisar', to: rotaResumos(m.id, { gerar: true, tema: topicosPorAcerto(m)[0]?.nome ?? p.titulo }) },
         })
       } else if (dias <= 1) {
@@ -95,6 +99,7 @@ export function gerarAvisos(eventos: StudyEvent[], materias: Materia[], agora: D
           texto: `${p.titulo} vence ${dias <= 0 ? 'hoje' : 'amanhã'}`,
           horario: fmtTime(data),
           data: p.data,
+          materiaId: m.id,
           acao: verMateria,
         })
       }
@@ -176,3 +181,19 @@ export function listarAvisos(
 
 /** Filtro do card: Glaux = agentes, prazos e bem-estar. */
 export const ehDoGlaux = (a: Aviso) => a.origem !== 'professor'
+
+/**
+ * Avisos de uma matéria (aba Avisos do detalhe): os do Glaux sobre ela (prazo, prova,
+ * revisão sugerida) primeiro, depois os do professor, do mais recente ao mais antigo.
+ */
+export function avisosDaMateria(materia: Materia, avisosProfessor: AvisoProfessor[], agora: Date): Aviso[] {
+  const doGlaux = gerarAvisos([], [materia], agora).filter((a) => a.origem !== 'bem-estar')
+  const doProfessor: Aviso[] = avisosProfessor
+    .filter((a) => a.materiaId === materia.id)
+    .sort((a, b) => b.publicadoEm.localeCompare(a.publicadoEm))
+    .map((a) => ({ ...a, origem: 'professor' as const }))
+  return [...doGlaux, ...doProfessor]
+}
+
+/** Quantos ainda não foram lidos (lido no servidor ou aberto pelo aluno). */
+export const contarNaoLidos = (avisos: Aviso[], lidos: Set<string>) => avisos.filter((a) => !a.lido && !lidos.has(a.id)).length

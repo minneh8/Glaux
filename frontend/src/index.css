@@ -27,6 +27,31 @@
     @apply text-sm font-semibold text-slate-900 dark:text-slate-100;
   }
 
+  /* Texto em HTML dos anúncios do Canvas (já sanitizado em lib/html.ts). */
+  .aviso-html {
+    @apply space-y-2 text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300;
+  }
+  .aviso-html a {
+    @apply font-medium text-accent-700 underline underline-offset-2 hover:text-accent-900 dark:text-accent-300 dark:hover:text-accent-200;
+  }
+  .aviso-html ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+  .aviso-html ol {
+    @apply list-decimal space-y-1 pl-5;
+  }
+  .aviso-html strong,
+  .aviso-html b,
+  .aviso-html h1,
+  .aviso-html h2,
+  .aviso-html h3,
+  .aviso-html h4 {
+    @apply font-semibold text-slate-900 dark:text-slate-100;
+  }
+  .aviso-html blockquote {
+    @apply border-l-2 border-slate-300 pl-3 dark:border-white/20;
+  }
+
   /* Skeleton com brilho suave (1,5 s); parado com redução de movimento. */
   .skeleton {
     @apply relative overflow-hidden bg-slate-200/70 dark:bg-white/[0.06];

@@ -446,6 +446,8 @@ export interface AvisoProfessor {
   id: string
   titulo: string
   texto: string
+  /** Mensagem original do Canvas, em HTML (sanitizar antes de mostrar: lib/html.ts). */
+  html?: string
   /** Como aparece no Canvas, ex.: "Prof. Paulo Reis" */
   professor: string
   materiaId: string

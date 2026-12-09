@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, CheckCircle2, Clock, PencilLine, Presentation, type LucideIcon } from 'lucide-react'
+import { BookOpen, CheckCircle2, Clock, Megaphone, PencilLine, Presentation, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { CategoriaMaterial, Materia } from '../../data/mock'
 import { MATERIA_CORES } from '../../lib/materiaColors'
@@ -28,7 +28,7 @@ const CONTADORES: { categoria: CategoriaMaterial; icon: LucideIcon }[] = [
 ]
 
 /** trasoBadge: segundos até o badge de novidades aparecer (um card depois do outro). */
-export function MateriaCard({ materia, atrasoBadge = 0 }: { materia: Materia; atrasoBadge?: number }) {
+export function MateriaCard({ materia, atrasoBadge = 0, avisosNaoLidos = 0 }: { materia: Materia; atrasoBadge?: number; avisosNaoLidos?: number }) {
   const { sharedLayout } = useMotionPresets()
   const novidades = useNovidades().contagens[materia.id] ?? materia.novidades ?? 0
   const status = calcularStatus(materia)
@@ -113,6 +113,16 @@ export function MateriaCard({ materia, atrasoBadge = 0 }: { materia: Materia; at
             </span>
           )
         })}
+        {avisosNaoLidos > 0 && (
+          <span
+            className="ml-auto flex items-center gap-1 font-semibold text-accent-700 dark:text-accent-300"
+            title={` `}
+          >
+            <Megaphone className="h-4 w-4" aria-hidden="true" />
+            <span className="tabular-nums">{avisosNaoLidos}</span>
+            <span className="sr-only">{avisosNaoLidos === 1 ? 'aviso não lido' : 'avisos não lidos'}</span>
+          </span>
+        )}
       </div>
     </Link>
   )

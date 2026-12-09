@@ -47,6 +47,8 @@ export interface Backend {
   /** O aluno abriu a matéria: o badge de novidades dela some. */
   marcarMateriaVista(id: string): Promise<void>
   getAvisosProfessor(): Promise<AvisoProfessor[]>
+  /** Anúncios do professor de uma matéria (mesmo formato de getAvisosProfessor). */
+  getAvisosMateria(id: string): Promise<AvisoProfessor[]>
   /** Dados brutos do desempenho e do panorama (as contas ficam em utils/). */
   getDadosPanorama(): Promise<DadosPanorama>
   getPerfil(): Promise<Perfil>

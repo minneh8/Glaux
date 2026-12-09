@@ -79,7 +79,7 @@ def test_avisos_dos_professores(cliente):
     avisos = cliente.get("/api/avisos").json()
     assert avisos == [{
         "id": f"{MID}-7", "titulo": "Monitoria", "texto": "Monitoria & dúvidas",
-        "professor": "Marina Lopes", "materiaId": MID,
+        "html": "<p>Monitoria &amp; dúvidas</p>", "professor": "Marina Lopes", "materiaId": MID,
         "publicadoEm": avisos[0]["publicadoEm"], "lido": False,
     }]
 
@@ -330,3 +330,11 @@ def test_cors_so_para_o_vite(cliente):
     assert ok.headers.get("access-control-allow-origin") == "http://localhost:5173"
     outro = cliente.get("/api/saude", headers={"Origin": "http://exemplo.com"})
     assert "access-control-allow-origin" not in outro.headers
+
+
+def test_avisos_da_materia_trazem_html_original(cliente):
+    avisos = cliente.get(f"/api/materias/{CURSO}/avisos").json()
+    assert [a["titulo"] for a in avisos] == ["Monitoria"]
+    assert avisos[0]["html"] == "<p>Monitoria &amp; dúvidas</p>"  # o front sanitiza com DOMPurify
+    assert avisos[0]["texto"] == "Monitoria & dúvidas" and avisos[0]["professor"] == "Marina Lopes"
+    assert cliente.get("/api/materias/999999/avisos").status_code == 404

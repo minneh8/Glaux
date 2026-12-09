@@ -86,6 +86,10 @@ export function getAvisosProfessor(): Promise<AvisoProfessor[]> {
   return backend.getAvisosProfessor()
 }
 
+export function getAvisosMateria(id: string): Promise<AvisoProfessor[]> {
+  return backend.getAvisosMateria(id)
+}
+
 /** Desempenho já agregado (os cálculos ficam em utils/desempenho.ts). */
 export async function getDesempenho(filtro: { materiaId?: string; periodo: Periodo }): Promise<Desempenho> {
   const dados = await backend.getDadosPanorama()

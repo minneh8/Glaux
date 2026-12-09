@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
 import type { Materia } from '../data/mock'
-import { getMateria, marcarMateriaVista, peekMateria } from '../services/api'
+import { getAvisosMateria, getMateria, marcarMateriaVista, peekMateria } from '../services/api'
+import { useAvisosLidos } from '../hooks/useAvisosLidos'
+import { useNow } from '../hooks/useNow'
+import { avisosDaMateria, contarNaoLidos } from '../lib/avisos'
+import type { SegmentedOption } from '../components/ui/Segmented'
 import { useAsync } from '../hooks/useAsync'
 import { MATERIA_CORES } from '../lib/materiaColors'
 import { useMotionPresets } from '../lib/motion'
@@ -16,14 +20,16 @@ import { FocoAgora } from '../components/materias/detalhe/FocoAgora'
 import { PrazosLateral, Topicos } from '../components/materias/detalhe/VisaoGeral'
 import { Materiais } from '../components/materias/detalhe/Materiais'
 import { Resumos } from '../components/materias/detalhe/Resumos'
+import { Avisos } from '../components/materias/detalhe/Avisos'
 import { botaoPrincipal } from '../components/materias/detalhe/comum'
 import { ErroCarregar } from '../components/ui/EstadoTela'
 
-type Aba = 'visao-geral' | 'materiais' | 'resumos'
+type Aba = 'visao-geral' | 'materiais' | 'avisos' | 'resumos'
 
 const ABAS: { id: Aba; label: string }[] = [
   { id: 'visao-geral', label: 'Visão geral' },
   { id: 'materiais', label: 'Materiais' },
+  { id: 'avisos', label: 'Avisos' },
   { id: 'resumos', label: 'Resumos' },
 ]
 
@@ -69,6 +75,16 @@ export function MateriaDetalhePage() {
 function Conteudo({ materia }: { materia: Materia }) {
   const [params, setParams] = useSearchParams()
   const { staggerList, slideTab, fadeIn } = useMotionPresets()
+  const agora = useNow()
+  // Avisos: anúncios do professor (API) + avisos do Glaux sobre a matéria. O contador vai na aba.
+  const avisosQ = useAsync(() => getAvisosMateria(materia.id), [materia.id])
+  const { lidos, marcarLido } = useAvisosLidos()
+  const avisos = useMemo(
+    () => (avisosQ.data || avisosQ.error ? avisosDaMateria(materia, avisosQ.data ?? [], agora) : undefined),
+    [avisosQ.data, avisosQ.error, materia, agora],
+  )
+  const naoLidos = avisos ? contarNaoLidos(avisos, lidos) : 0
+  const opcoes: SegmentedOption<Aba>[] = ABAS.map((a) => (a.id === 'avisos' && naoLidos > 0 ? { ...a, count: naoLidos } : a))
 
   const abaParam = params.get('aba')
   const aba: Aba = ABAS.some((a) => a.id === abaParam) ? (abaParam as Aba) : 'visao-geral'
@@ -109,7 +125,7 @@ function Conteudo({ materia }: { materia: Materia }) {
         <motion.div variants={staggerList.container} initial="hidden" animate="show" className="min-w-0 lg:col-span-12">
           <motion.div variants={staggerList.item}>
             <Segmented
-              options={ABAS}
+              options={opcoes}
               value={aba}
               onChange={mudarAba}
               ariaLabel="Seções da matéria"
@@ -134,6 +150,7 @@ function Conteudo({ materia }: { materia: Materia }) {
             >
               {aba === 'visao-geral' && <Topicos materia={materia} />}
               {aba === 'materiais' && <Materiais materia={materia} />}
+              {aba === 'avisos' && <Avisos materia={materia} avisos={avisos} lidos={lidos} marcarLido={marcarLido} />}
               {aba === 'resumos' && <Resumos materia={materia} />}
             </motion.div>
           </AnimatePresence>
