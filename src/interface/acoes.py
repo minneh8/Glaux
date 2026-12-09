@@ -439,7 +439,7 @@ def carregar_prazos(
 
 
 def corrigir_simulado(
-    curso_id: int, questoes: list[dict], respostas: dict[str, str]
+    curso_id: int, questoes: list[dict], respostas: dict[str, Any]
 ) -> dict:
     """Corrige o simulado respondido no Streamlit e atualiza student_performance.json."""
     return avaliar_respostas_e_registrar(
@@ -448,25 +448,21 @@ def corrigir_simulado(
         respostas_aluno=respostas,
     )
 
-# Classes que contam como acerto no desempenho do Tutor, que só conhece acerto e erro.
-CLASSES_ACERTO_TUTOR = ("correta", "parcialmente_correta")
-
-
 def respostas_para_o_tutor(
     curso_id: int,
     questoes: list[dict],
     correcoes: Dict[str, Dict[str, Any]],
     respostas_dadas: Any,
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """Converte as correções da aba Questões no formato de corrigir_simulado.
 
     correcoes usa a chave "{curso_id}_{i}" (i começa em 1) e respostas_dadas a
     chave "resp_{curso_id}_{i}", como no Streamlit (st.session_state serve).
-    Múltipla escolha manda a letra marcada; dissertativa manda ACERTOU (correta ou
-    parcialmente correta) ou ERROU. Questão sem correção, ou com erro na correção,
+    Múltipla escolha manda a letra marcada; dissertativa manda a nota de 0 a 1 e
+    a classificação da correção. Questão sem correção, ou com erro na correção,
     fica de fora.
     """
-    respostas: dict[str, str] = {}
+    respostas: dict[str, Any] = {}
     for i, questao in enumerate(questoes, start=1):
         resultado = correcoes.get(f"{curso_id}_{i}")
         if not resultado or resultado.get("erro"):
@@ -478,6 +474,8 @@ def respostas_para_o_tutor(
         if questao.get("tipo") == "multipla_escolha":
             respostas[qid] = str(respostas_dadas.get(f"resp_{curso_id}_{i}") or "")
         else:
-            acertou = correcao["classificacao"] in CLASSES_ACERTO_TUTOR
-            respostas[qid] = "ACERTOU" if acertou else "ERROU"
+            respostas[qid] = {
+                "nota": correcao.get("nota"),
+                "classificacao": correcao["classificacao"],
+            }
     return respostas
