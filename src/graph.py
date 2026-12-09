@@ -121,7 +121,9 @@ def main() -> int:
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(safe_output, f, ensure_ascii=False, indent=2, default=str)
 
-    print(f"\nSaida do Agente Tutor salva em: {output_path}")
+    # O arquivo guarda o estado final inteiro; o Tutor pode não ter rodado
+    # (GERAR_QUESTOES não o aciona).
+    print(f"\nEstado final da esteira salvo em: {output_path}")
 
     # --------------------------------------------------------------------------
     #  QUESTOES DE ESTUDO (so com --questoes)

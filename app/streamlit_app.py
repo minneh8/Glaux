@@ -311,7 +311,8 @@ def salvar_desempenho(curso_id: int, questoes: list[dict]) -> None:
     st.session_state.desempenho_salvo.add(curso_id)
     st.success(
         f"Nota obtida: **{resultado['nota']:.1f} / 10.0** "
-        f"({resultado['acertos']} de {resultado['total']} acertos). "
+        f"({resultado['acertos']:g} de {resultado['total']} pontos; dissertativa parcial "
+        "vale parte do ponto). "
         "Desempenho salvo para o Agente Tutor!")
     if resultado["topicos_errados"]:
         st.warning("Tópicos priorizados para revisão: "

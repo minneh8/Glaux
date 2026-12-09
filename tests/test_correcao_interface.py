@@ -210,7 +210,8 @@ def test_salvar_desempenho_usa_as_correcoes(app_test):
     assert not at.exception
     assert any("5.0 / 10.0" in s.value for s in at.success)
     revisao = " ".join(w.value for w in at.warning)
-    assert "=B" in revisao and "=ACERTOU" in revisao  # parcialmente correta conta acerto
+    assert "=B" in revisao
+    assert "'nota': 0.67" in revisao and "parcialmente_correta" in revisao  # vale a nota
 
 
 def test_salvar_desempenho_duas_vezes_grava_um_simulado_so(app_test):
@@ -246,8 +247,11 @@ def test_fonte_mostra_uma_pagina_sem_intervalo(app_test):
     assert fontes and all(f == "Fonte: aula_01.pdf, p. 3" for f in fontes)
 
 
-def _resultado(classificacao):
-    return {"erro": None, "correcao": {"status": "ok", "classificacao": classificacao}}
+def _resultado(classificacao, nota=0.5):
+    return {
+        "erro": None,
+        "correcao": {"status": "ok", "classificacao": classificacao, "nota": nota},
+    }
 
 
 def test_respostas_para_o_tutor():
@@ -266,4 +270,8 @@ def test_respostas_para_o_tutor():
         "7_5": {"erro": None, "correcao": {"status": "erro", "classificacao": None}},
     }
     respostas = acoes.respostas_para_o_tutor(7, questoes, correcoes, {"resp_7_1": "C"})
-    assert respostas == {"m": "C", "d1": "ACERTOU", "d2": "ERROU"}
+    assert respostas == {
+        "m": "C",
+        "d1": {"nota": 0.5, "classificacao": "parcialmente_correta"},
+        "d2": {"nota": 0.5, "classificacao": "parcialmente_incorreta"},
+    }

@@ -413,56 +413,56 @@ def _resumo(erro: ValidationError) -> str:
     )
 
 
+# Classes da dissertativa que marcam o assunto como fraco para o Tutor.
+CLASSES_FRACAS = ("parcialmente_incorreta", "incorreta")
+
+
 def avaliar_respostas_e_registrar(
     course_id: int,
     questoes: Sequence[Mapping[str, Any]],
-    respostas_aluno: Mapping[str, str],
+    respostas_aluno: Mapping[str, Any],
     processed_dir: str = "data/processed",
 ) -> dict[str, Any]:
-    """Corrige as questões respondidas pelo aluno, calcula a nota (0 a 10)
-    e grava a média + tópicos errados em student_performance.json para o Tutor.
+    """Soma o desempenho do simulado (nota de 0 a 10) e grava em student_performance.json.
+
+    respostas_aluno, por id de questão:
+    - múltipla escolha: a letra marcada (vale 1 ou 0);
+    - dissertativa: {"nota": 0 a 1, "classificacao": ...} da correção; vale a nota,
+      então uma resposta parcialmente correta conta parcialmente. O assunto vira
+      tópico fraco quando a classe está em CLASSES_FRACAS.
+    Questão sem resposta fica de fora.
     """
     avaliaveis = 0
-    acertos = 0
+    pontos = 0.0
     topicos_errados: list[str] = []
     detalhes: list[dict[str, Any]] = []
 
     for idx, q in enumerate(questoes, start=1):
         qid = str(q.get("id") or f"q{idx}")
-        tipo = q.get("tipo")
         assunto = str(q.get("assunto") or "").strip()
-        resposta_marcada = (respostas_aluno.get(qid) or "").strip()
+        resposta = respostas_aluno.get(qid)
 
-        if tipo == "multipla_escolha":
-            avaliaveis += 1
+        if q.get("tipo") == "multipla_escolha":
+            marcada = str(resposta or "").strip().upper()
+            if not marcada:
+                continue
             correta = str(q.get("correta") or "").strip().upper()
-            acertou = resposta_marcada.upper() == correta
-            if acertou:
-                acertos += 1
-            elif assunto:
-                topicos_errados.append(assunto)
+            credito, fraco = (1.0, False) if marcada == correta else (0.0, True)
+            detalhe = {"resposta_aluno": marcada, "correta": correta}
+        elif isinstance(resposta, Mapping) and resposta.get("nota") is not None:
+            credito = min(max(float(resposta["nota"]), 0.0), 1.0)
+            fraco = resposta.get("classificacao") in CLASSES_FRACAS
+            detalhe = {"classificacao": resposta.get("classificacao"), "correta": "Rubrica"}
+        else:
+            continue
 
-            detalhes.append({
-                "id": qid,
-                "acertou": acertou,
-                "resposta_aluno": resposta_marcada.upper() or "—",
-                "correta": correta,
-                "assunto": assunto,
-            })
-        elif resposta_marcada.upper() in ("ACERTOU", "ERROU"):
-            avaliaveis += 1
-            acertou = resposta_marcada.upper() == "ACERTOU"
-            if acertou:
-                acertos += 1
-            elif assunto:
-                topicos_errados.append(assunto)
-            detalhes.append({
-                "id": qid,
-                "acertou": acertou,
-                "resposta_aluno": resposta_marcada.upper(),
-                "correta": "Autoavaliação",
-                "assunto": assunto,
-            })
+        avaliaveis += 1
+        pontos += credito
+        if fraco and assunto:
+            topicos_errados.append(assunto)
+        detalhes.append(
+            {"id": qid, "acertou": not fraco, "nota": credito, "assunto": assunto, **detalhe}
+        )
 
     if avaliaveis == 0:
         return {
@@ -474,7 +474,7 @@ def avaliar_respostas_e_registrar(
             "performance_atualizada": None,
         }
 
-    nota = round((acertos / avaliaveis) * 10.0, 2)
+    nota = round((pontos / avaliaveis) * 10.0, 2)
     perf_atualizada = registrar_desempenho_simulado(
         course_id=course_id,
         nota_obtida=nota,
@@ -484,7 +484,7 @@ def avaliar_respostas_e_registrar(
 
     return {
         "nota": nota,
-        "acertos": acertos,
+        "acertos": round(pontos, 2),
         "total": avaliaveis,
         "topicos_errados": topicos_errados,
         "detalhes": detalhes,
