@@ -16,6 +16,7 @@ from src.agente_tutor.service import TutorService, _limpar_nome_curso, _remover_
 from src.interface.acoes import cursos_locais
 
 from api import mock_dados
+from api.calendario import provas_aluno
 from api.db import Banco, inicio_da_semana
 from api.resumo_estruturado import resumo_json
 from api.texto import formatar_nome, titulo_frase
@@ -31,7 +32,7 @@ CATEGORIA_FRONT = {
     "outros": "livro",
 }
 
-_MINUSCULAS = {"de", "da", "do", "das", "dos", "e", "a", "o", "as", "os", "para", "em",
+_MINUSCULAS = {"de", "da", "do", "das", "dos", "e", "a", "o", "as", "os", "às", "aos", "para", "em",
                "na", "no", "com", "ao", "à"}
 _ROMANOS = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8}
 _PRATICA = {"pratica", "prática"}
@@ -401,6 +402,7 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
     vistas = banco.vistas()
     topicos = banco.acertos_por_topico()
     resumos = banco.resumos()
+    provas = provas_aluno(banco, agora())
     siglas_usadas: dict[str, int] = {}
     saida = []
     for idx, cid in enumerate(ids):
@@ -422,7 +424,7 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
             "cor": CORES[idx % len(CORES)],
             "topicos": topicos.get(cid, []),
             "materiais": materiais(cid, raw),
-            "prazos": prazos(cid, raw, banco),
+            "prazos": sorted(prazos(cid, raw, banco) + provas.get(cid, []), key=lambda p: para_datetime(p["data"])),
             "resumos": [resumo_json(r) for r in resumos if r["course_id"] == cid],
             "ultimoAcesso": iso(base_acesso),
             "novosMateriais": int(sync.get("novos") or 0),
@@ -524,6 +526,11 @@ def listar_eventos(materias_: list[dict], inicio: datetime, fim: datetime,
             data = para_datetime(p["data"]).astimezone()
             if p["tipo"] == "prova":
                 comeco = data - timedelta(hours=2) if data.hour >= 22 else data
+                if p.get("fonte") == "aluno":  # o evento do aluno já está no calendário: só a revisão
+                    vespera = (data - timedelta(days=1)).replace(hour=16, minute=0, second=0, microsecond=0)
+                    add(m, "revisao", f"Revisão para {p['titulo']}", vespera, vespera + timedelta(hours=1.5),
+                        p["id"], "glaux")
+                    continue
                 add(m, "prova", f"{p['titulo']} de {m['nome']}", comeco, comeco + timedelta(hours=2),
                     p["id"], "canvas", atividadeId=p["id"])
                 vespera = (data - timedelta(days=1)).replace(hour=16, minute=0, second=0, microsecond=0)

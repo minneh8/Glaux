@@ -603,7 +603,7 @@ EscopoEvento = Literal["ocorrencia", "proximas", "todas"]
 
 class PedidoEvento(BaseModel):
     titulo: str = Field(min_length=1, max_length=120)
-    tipo: Literal["estudo", "aula", "pessoal"] = "estudo"
+    tipo: Literal["estudo", "aula", "pessoal", "prova"] = "estudo"
     materiaId: Optional[str] = None
     inicio: datetime
     fim: datetime
@@ -617,7 +617,7 @@ class PedidoAlterarEvento(BaseModel):
     inicio: Optional[datetime] = None
     fim: Optional[datetime] = None
     titulo: Optional[str] = Field(default=None, min_length=1, max_length=120)
-    tipo: Optional[Literal["estudo", "aula", "pessoal"]] = None
+    tipo: Optional[Literal["estudo", "aula", "pessoal", "prova"]] = None
     materiaId: Optional[str] = None
     descricao: Optional[str] = Field(default=None, max_length=2000)
     repetirAte: Optional[date] = None

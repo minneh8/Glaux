@@ -36,10 +36,12 @@ export const textoVence = (dias: number) => `vence ${textoEm(dias)}`
 /** Avaliação (prova em sala): nunca "vence" nem "entregar". */
 export const ehProva = (p: Prazo) => p.categoria === 'avaliacao' || (!p.categoria && p.tipo === 'prova')
 
+const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+
 /** "Prova · qui 10/12 · 19:00" */
 export function textoProva(iso: string) {
   const d = new Date(iso)
-  return `Prova · ${fmtPt(d, 'EEE dd/MM').replace('.', '')} · ${fmtPt(d, 'HH:mm')}`
+  return `Prova · ${DIA_CURTO[d.getDay()]} ${fmtPt(d, 'dd/MM')} · ${fmtPt(d, 'HH:mm')}`
 }
 
 /** Tarefa: "vence em 5 dias"; avaliação: "Prova · qui 10/12 · 19:00". */

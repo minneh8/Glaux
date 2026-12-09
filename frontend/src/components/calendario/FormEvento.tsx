@@ -5,6 +5,7 @@ import type { Materia } from '../../data/mock'
 import type { StudyEvent, TipoEditavel } from '../../types'
 import type { DadosEvento } from '../../services/api'
 import { MATERIA_CORES } from '../../lib/materiaColors'
+import { EVENT_TYPES } from '../../lib/eventTypes'
 import { CenterModal } from '../ui/CenterModal'
 import { campoSelect, campoTexto, chip, rotuloCampo } from '../ui/campos'
 import { botaoPrincipal, botaoSecundario } from '../ui/estilos'
@@ -26,6 +27,7 @@ const TIPOS: { id: TipoEditavel; rotulo: string }[] = [
   { id: 'estudo', rotulo: 'Estudo' },
   { id: 'aula', rotulo: 'Aula' },
   { id: 'pessoal', rotulo: 'Pessoal' },
+  { id: 'prova', rotulo: 'Prova' },
 ]
 
 interface Campos {
@@ -61,7 +63,7 @@ function camposIniciais(p: PedidoForm): Campos {
   const e = p.evento
   return {
     titulo: e.title,
-    tipo: (['estudo', 'aula', 'pessoal'] as const).includes(e.type as TipoEditavel) ? (e.type as TipoEditavel) : 'estudo',
+    tipo: (['estudo', 'aula', 'pessoal', 'prova'] as const).includes(e.type as TipoEditavel) ? (e.type as TipoEditavel) : 'estudo',
     materiaId: e.materiaId,
     data: ymd(e.start),
     inicio: hm(e.start),
@@ -187,11 +189,21 @@ function Formulario({ pedido, materias, onSalvar }: { pedido: PedidoForm } & Pro
             Tipo
           </span>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby={`${id}-tipo`}>
-            {TIPOS.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={c.tipo === t.id} onClick={() => mudar({ tipo: t.id })} className={chip(c.tipo === t.id)}>
-                {t.rotulo}
-              </button>
-            ))}
+            {TIPOS.map((t) => {
+              const ativo = c.tipo === t.id
+              // Prova: vermelho e com o ícone das avaliações do Canvas (sem o cadeado).
+              const Icone = t.id === 'prova' ? EVENT_TYPES.prova.icon : null
+              const classe =
+                t.id === 'prova' && ativo
+                  ? 'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-red-400 bg-red-50 px-3 text-xs font-medium text-red-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-red-400/60 dark:bg-red-500/20 dark:text-red-200'
+                  : chip(ativo)
+              return (
+                <button key={t.id} type="button" role="radio" aria-checked={ativo} onClick={() => mudar({ tipo: t.id })} className={classe}>
+                  {Icone && <Icone className={`h-3.5 w-3.5 ${ativo ? '' : 'text-red-600 dark:text-red-400'}`} aria-hidden="true" />}
+                  {t.rotulo}
+                </button>
+              )
+            })}
           </div>
         </div>
       )}

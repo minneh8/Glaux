@@ -32,7 +32,7 @@ interface Props {
 
 /** Evento do calendário de um prazo; sem ele (fora do período carregado), um evento montado na hora. */
 function eventoDoPrazo(l: LinhaSemana, eventos: StudyEvent[]): StudyEvent {
-  const achado = eventos.find((e) => e.atividadeId === l.prazo.id && (e.type === 'entrega' || e.type === 'prova'))
+  const achado = eventos.find((e) => (e.atividadeId === l.prazo.id || e.id === l.prazo.id) && (e.type === 'entrega' || e.type === 'prova'))
   if (achado) return achado
   const fim = new Date(l.prazo.data)
   const prova = l.prazo.tipo === 'prova'
@@ -46,10 +46,10 @@ function eventoDoPrazo(l: LinhaSemana, eventos: StudyEvent[]): StudyEvent {
     type: prova ? 'prova' : 'entrega',
     start: new Date(fim.getTime() - (prova ? 2 * 3_600_000 : 30 * 60_000)),
     end: fim,
-    description: `${prova ? 'Avaliação' : 'Entrega'} de ${l.materia.nome}, conforme o Canvas.`,
-    atividadeId: l.prazo.id,
+    description: l.prazo.fonte === 'aluno' ? `Prova de ${l.materia.nome}, criada por você.` : `${prova ? 'Avaliação' : 'Entrega'} de ${l.materia.nome}, conforme o Canvas.`,
+    atividadeId: l.prazo.fonte === 'aluno' ? undefined : l.prazo.id,
     entregue: l.prazo.entregue,
-    fonte: 'canvas',
+    fonte: l.prazo.fonte === 'aluno' ? 'aluno' : 'canvas',
     editavel: false,
   }
 }

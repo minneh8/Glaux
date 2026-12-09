@@ -25,6 +25,8 @@ export interface Prazo {
   /** ISO 8601 */
   data: string
   entregue?: boolean
+  /** Provas criadas pelo aluno no calendário (o id é o do evento). Sem campo: Canvas. */
+  fonte?: 'canvas' | 'aluno'
 }
 
 /** Como um assignment do Canvas foi classificado. */

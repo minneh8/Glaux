@@ -344,13 +344,12 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
   })
 
   // --- Próximas avaliações -----------------------------------------------------
-  const proximas: ProximaAvaliacao[] = plano
-    .filter((p): p is ItemPlano & { data: string } => {
-      if (p.data === null) return false
-      const t = new Date(p.data).getTime()
-      return t > agora.getTime() && t <= agora.getTime() + JANELA_AVALIACOES * 86_400_000
-    })
-    .sort((a, b) => a.data.localeCompare(b.data))
+  const naJanela = (iso: string) => {
+    const t = new Date(iso).getTime()
+    return t > agora.getTime() && t <= agora.getTime() + JANELA_AVALIACOES * 86_400_000
+  }
+  const doPlano: ProximaAvaliacao[] = plano
+    .filter((p): p is ItemPlano & { data: string } => p.data !== null && naJanela(p.data))
     .flatMap((p) => {
       const m = porId.get(p.materiaId)
       if (!m) return []
@@ -358,6 +357,17 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
       const preparo = media(acertos)
       return [{ id: p.id, nome: p.nome, data: p.data, dias: diasAte(p.data, agora), materia: m, preparo: preparo === null ? null : Math.round(preparo) }]
     })
+  // Provas que o aluno marcou no calendário (não têm peso no Canvas, então não estão no plano).
+  // Preparo: os 3 tópicos mais fracos da matéria, como o backend faz com as provas do Canvas.
+  const doAluno: ProximaAvaliacao[] = materias.flatMap((m) =>
+    m.prazos
+      .filter((p) => p.fonte === 'aluno' && naJanela(p.data))
+      .map((p) => {
+        const preparo = media([...m.topicos].sort((a, b) => a.acertos - b.acertos).slice(0, 3).map((t) => t.acertos))
+        return { id: p.id, nome: p.titulo, data: p.data, dias: diasAte(p.data, agora), materia: m, preparo: preparo === null ? null : Math.round(preparo) }
+      }),
+  )
+  const proximas = [...doPlano, ...doAluno].sort((a, b) => a.data.localeCompare(b.data))
 
   // --- Constância (12 semanas, colunas = semanas de domingo a sábado) -----------
   const porDia = horasPorDia(dados.horasDiarias)

@@ -3,7 +3,7 @@ import type { CorMateria } from './data/mock'
 export type EventType = 'aula' | 'estudo' | 'revisao' | 'prova' | 'entrega' | 'pessoal'
 
 /** Tipos que o aluno cria e edita no calendário. */
-export type TipoEditavel = 'estudo' | 'aula' | 'pessoal'
+export type TipoEditavel = 'estudo' | 'aula' | 'pessoal' | 'prova'
 
 /** Até onde vai uma mudança num evento repetido. */
 export type EscopoEvento = 'ocorrencia' | 'proximas' | 'todas'

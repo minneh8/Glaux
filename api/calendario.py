@@ -23,7 +23,7 @@ from .db import Banco, agora_iso
 from .texto import local_util
 
 Escopo = Literal["ocorrencia", "proximas", "todas"]
-TIPOS_USUARIO = ("estudo", "aula", "pessoal")
+TIPOS_USUARIO = ("estudo", "aula", "pessoal", "prova")
 ORIGENS = ("aluno", "tutor")
 
 
@@ -59,7 +59,7 @@ class Serie:
     tabela: str               # rotina_aulas | eventos_usuario
     id: object
     origem: str               # rotina | aluno | tutor
-    tipo: str                 # aula | estudo | pessoal
+    tipo: str                 # aula | estudo | pessoal | prova
     titulo: Optional[str]     # None na rotina (usa o nome da matéria)
     materia_id: Optional[int]
     descricao: Optional[str]
@@ -192,6 +192,44 @@ def ocorrencias(banco: Banco, materias: list[dict], inicio: datetime, fim: datet
             if local_util(s.local):
                 ev["local"] = local_util(s.local)
             saida.append(ev)
+    return saida
+
+
+# Janela das provas do aluno que viram prazo da matéria (avisos, semana, desempenho).
+DIAS_PROVAS_ANTES, DIAS_PROVAS_DEPOIS = 30, 180
+
+
+def provas_aluno(banco: Banco, hoje: datetime) -> dict[int, list[dict]]:
+    """{course_id: [prazo]} das provas que o aluno criou no calendário com matéria.
+
+    Cada prazo tem o formato dos prazos do Canvas (categoria "avaliacao") e fonte "aluno",
+    com o id da ocorrência no calendário (o evento já existe; não é duplicado).
+    """
+    de = (hoje - timedelta(days=DIAS_PROVAS_ANTES)).date()
+    ate = (hoje + timedelta(days=DIAS_PROVAS_DEPOIS)).date()
+    excecoes: dict[str, dict] = {}
+    for l in banco.excecoes():
+        excecoes.setdefault(l["serie"], {})[l["data"]] = l
+    saida: dict[int, list[dict]] = {}
+    for s in series(banco):
+        if s.tipo != "prova" or s.materia_id is None:
+            continue
+        for d in s.datas(de, ate):
+            exc = excecoes.get(s.chave, {}).get(d.isoformat())
+            if exc and exc["excluida"]:
+                continue
+            comeco, _ = s.horario(d)
+            if exc and exc["inicio"]:
+                comeco = _dt(exc["inicio"])
+            saida.setdefault(int(s.materia_id), []).append({
+                "id": f"{s.chave}-{d.isoformat()}",
+                "titulo": (exc and exc["titulo"]) or s.titulo or "Prova",
+                "tipo": "prova",
+                "categoria": "avaliacao",
+                "data": comeco.astimezone().isoformat(),
+                "entregue": False,
+                "fonte": "aluno",
+            })
     return saida
 
 

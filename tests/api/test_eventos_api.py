@@ -175,3 +175,17 @@ def test_materia_vista_zera_o_badge(cliente):
     banco.registrar_sync(CURSO, 2)  # nova sincronização com novidades: o badge volta
     assert novidades()[MID] == 2
     assert cliente.post("/api/materias/999/visto").status_code == 404
+
+
+def test_prova_do_aluno_vira_avaliacao_da_materia(cliente, seg):
+    r = _criar(cliente, seg, titulo="Prova de SQL", tipo="prova")
+    m = cliente.get(f"/api/materias/{MID}").json()
+    (p,) = [p for p in m["prazos"] if p.get("fonte") == "aluno"]
+    assert p["id"] == r["id"] and p["categoria"] == "avaliacao" and p["tipo"] == "prova"
+    eventos = cliente.get("/api/eventos").json()
+    # O evento do aluno não é duplicado como "prova do Canvas", mas ganha a revisão da véspera.
+    assert [e["id"] for e in eventos if e["type"] == "prova" and "Prova de SQL" in e["title"]] == [r["id"]]
+    assert any(e["type"] == "revisao" and e["title"] == "Revisão para Prova de SQL" for e in eventos)
+    # Excluída, some dos prazos.
+    assert cliente.request("DELETE", f"/api/eventos/{r['id']}", params={"escopo": "todas"}).status_code in (200, 204)
+    assert not [p for p in cliente.get(f"/api/materias/{MID}").json()["prazos"] if p.get("fonte") == "aluno"]
