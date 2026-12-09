@@ -116,3 +116,20 @@ A correção das strings vazias (`3d038ad`) entrou **depois** da rodada de 5 que
    palavra de conteúdo do tema aparece nos trechos selecionados", barrou 8 de 10 temas
    de fora testados (deixou passar "fundamentos da qualidade" e "aprendizado de
    máquina") e passou 14 de 15 de dentro (falhou só "camada de aplicação", pelo item 1).
+
+## Correções aplicadas depois desta medição (ainda sem nova rodada no Groq)
+
+| commit | o quê | medido sem Groq |
+|---|---|---|
+| `3d038ad` | ignora strings vazias entre as questões | — |
+| `fc22653` | 3 tentativas; para na hora com 429 de limite diário | — |
+| `e8434c2` | RAG: página copiada de outro PDF fica uma vez (regra "duplicada") | páginas no índice 486 → 551; score de "camada física" 0,850 → 0,896, de "camada de aplicação" 0,839 → 0,856 (trecho principal passou a ser a página certa) |
+| `8e71875` | gerador busca 30 trechos, tira quase-repetidos, manda até 20; tema sem as palavras nos trechos vira `sem_material` sem chamar o Groq | regra das palavras: 20 de 20 temas de dentro passam, 10 de 12 de fora são barrados |
+
+Falta rodar `scripts/avaliar_gerador.py` de novo com esses commits. Não coube na cota
+do dia 09/12 (o gpt-oss-20b já tinha uns 186 mil dos 200 mil tokens gastos entre a
+linha de base, esta rodada e a inspeção da resposta crua).
+
+**Índices já existentes não se atualizam sozinhos com a regra "duplicada"**: o
+`indexar.py` só reindexa quando os PDFs mudam. Quem já tem o curso indexado precisa
+rodar `python scripts/indexar.py <curso> --forcar`.
