@@ -114,7 +114,7 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
 
       {semana.entregas.length === 0 ? (
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
-          {semana.total > 0 ? 'Tudo entregue nesta semana.' : 'Nenhuma entrega esta semana'}
+          {semana.total > 0 && semana.feitas === semana.total ? 'Tudo entregue nesta semana.' : semana.total > 0 ? 'Nenhuma entrega pendente até domingo.' : 'Nenhuma entrega esta semana.'}
         </p>
       ) : (
         <>
