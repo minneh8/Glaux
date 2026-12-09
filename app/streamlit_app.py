@@ -243,6 +243,41 @@ def responder_questao(curso_id: int, i: int, q: dict) -> None:
 DIFICULDADES = {"facil": "Fácil", "medio": "Médio", "dificil": "Difícil"}
 
 
+def trocar_simulado(curso_id: int, questoes_novas: list[dict], tema: str,
+                    dificuldade: str, revisao: bool = False) -> None:
+    """Põe um simulado novo na tela e no histórico (se vier alguma questão)."""
+    st.session_state.questoes[curso_id] = questoes_novas
+    limpar_simulado_da_tela(curso_id)
+    st.session_state.simulado_id.pop(curso_id, None)
+    if questoes_novas:
+        simulado = historico.novo_simulado(
+            curso_id, tema, questoes_novas, dificuldade=dificuldade, revisao=revisao)
+        st.session_state.simulado_id[curso_id] = simulado["id"]
+
+
+def simulado_de_revisao(curso_id: int, curso_nome: str | None, quantidade: int,
+                        dificuldade: str) -> None:
+    """Botão que gera questões dos até 3 temas fracos de pior média."""
+    if not st.button("Simulado de revisão", key="btn_revisao",
+                     help="Questões dos temas em que sua média está abaixo de 8, "
+                          "com foco nos assuntos que você errou."):
+        return
+    garantir_modelo()
+    with st.spinner("O Gerador está montando a revisão..."):
+        res = acoes.gerar_simulado_revisao(curso_id, quantidade, dificuldade,
+                                           course_name=curso_nome)
+    if res["erro"]:
+        st.warning(res["erro"])
+        return
+    for falha in res["falhas"]:
+        st.warning(f"Não consegui gerar questões de \"{falha['tema']}\": {falha['mensagem']}")
+    if not res["questoes"]:
+        return
+    st.info("Revisão de: " + ", ".join(res["temas"]))
+    trocar_simulado(curso_id, res["questoes"], "revisão: " + ", ".join(res["temas"]),
+                    dificuldade, revisao=True)
+
+
 def mostrar_cota() -> None:
     """Saldo de hoje da cota do Groq por modelo (estimativa deste computador)."""
     partes = [
@@ -310,15 +345,10 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         gerador = res["resultados"].get("gerador") or {}
         if gerador.get("status") != "ok":
             st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
-        questoes_novas = gerador.get("questoes", [])
-        st.session_state.questoes[curso_id] = questoes_novas
-        limpar_simulado_da_tela(curso_id)
-        st.session_state.simulado_id.pop(curso_id, None)
-        if questoes_novas:
-            simulado = historico.novo_simulado(
-                curso_id, tema.strip(), questoes_novas, dificuldade=dificuldade)
-            st.session_state.simulado_id[curso_id] = simulado["id"]
+        trocar_simulado(curso_id, gerador.get("questoes", []), tema.strip(), dificuldade)
         rodape_execucao(res)
+
+    simulado_de_revisao(curso_id, curso_nome, int(quantidade), dificuldade)
 
     questoes = st.session_state.questoes.get(curso_id, [])
     for i, q in enumerate(questoes, start=1):
