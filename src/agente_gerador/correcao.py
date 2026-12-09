@@ -33,6 +33,7 @@ from collections.abc import Callable, Sequence
 from functools import partial
 
 import groq
+from src import cota_groq
 from prompts.agente_corretor_prompts import PROMPT_SISTEMA_CORRETOR, montar_prompt_correcao
 
 from .apresentacao import paginas
@@ -56,6 +57,13 @@ TEMPERATURA_JUIZ = 0.2
 ESFORCO_JUIZ = "medium"
 RODADAS = 2
 TENTATIVAS = 2  # por rodada: a primeira chamada e uma nova tentativa
+# Juiz reserva, usado quando a cota diária do 120b acaba. Na avaliação de 03/12 o
+# 20b foi rígido demais com 4 classes: toda correção dele sai com baixa confiança.
+MODELO_RESERVA = "openai/gpt-oss-20b"
+# Tokens de uma rodada do juiz (estimativa): duas rodadas em 32 a 40 respostas
+# gastaram cerca de 190 mil tokens (docs/correcao-dissertativas.md), de 2,4 a 3 mil
+# por rodada. Fica o lado conservador.
+CUSTO_RODADA_ESTIMADO = 3000
 
 CREDITO: dict[str, float] = {"atendido": 1.0, "parcial": 0.5, "ausente": 0.0}
 # Limiares da classificação, calibrados por scripts/calibrar_limiares.py contra
@@ -77,6 +85,7 @@ MOTIVO_INJECAO = "a resposta parece dar instruções ao corretor"
 MOTIVO_SO_DETALHE = "só critérios de detalhe foram atendidos"
 MOTIVO_PERTO_DO_LIMIAR = "a nota ficou perto do limite entre duas classes"
 MOTIVO_LISTA_DE_TERMOS = "a resposta é uma lista de termos, sem frases"
+MOTIVO_JUIZ_RESERVA = "corrigida pelo modelo reserva: a cota diária do corretor principal acabou"
 # Distância da nota a um limiar que já pede conferência do professor.
 MARGEM_LIMIAR = 0.05
 
@@ -119,6 +128,18 @@ def chamar_juiz(mensagens: list[dict]) -> RespostaLLM:
         temperatura=TEMPERATURA_JUIZ,
         esforco_raciocinio=ESFORCO_JUIZ,
     )
+
+
+def escolher_juiz() -> tuple[ChamarLLM, bool] | None:
+    """O juiz que ainda tem cota hoje: (chamada, é_reserva), ou None se nenhum tiver.
+
+    Usa o contador local (src/cota_groq.py), que é uma estimativa.
+    """
+    if cota_groq.tem_saldo(MODELO_JUIZ, CUSTO_RODADA_ESTIMADO):
+        return chamar_juiz, False
+    if cota_groq.tem_saldo(MODELO_RESERVA, CUSTO_RODADA_ESTIMADO):
+        return juiz_com_modelo(MODELO_RESERVA), True
+    return None
 
 
 def juiz_com_modelo(modelo: str) -> ChamarLLM:
@@ -413,7 +434,7 @@ def corrigir_dissertativa(
     questao: QuestaoDissertativa,
     resposta: str,
     *,
-    chamar_llm: ChamarLLM = chamar_juiz,
+    chamar_llm: ChamarLLM | None = None,
     rodadas: int = RODADAS,
 ) -> ResultadoCorrecao:
     """Corrige a resposta dissertativa contra a rubrica da questão.
@@ -421,7 +442,9 @@ def corrigir_dissertativa(
     Args:
         questao: a questão, com resposta_esperada e criterios.
         resposta: o texto do aluno.
-        chamar_llm: chamada ao juiz; os testes passam uma falsa.
+        chamar_llm: chamada ao juiz; os testes passam uma falsa. Sem ela, cada rodada
+            usa o juiz que ainda tem cota hoje (escolher_juiz): o 120b, senão o 20b
+            reserva (e a correção sai com baixa confiança), senão a rodada falha.
         rodadas: quantas vezes o juiz avalia (1 ou 2). Com 2, a segunda vê os
             critérios em ordem invertida, e discordância vira baixa confiança.
 
@@ -451,8 +474,17 @@ def corrigir_dissertativa(
         )
 
     validas = []
+    usou_reserva = False
     for indice in range(rodadas):
-        avaliacao = _uma_rodada(questao, resposta, indice == 1, chamar_llm)
+        juiz = chamar_llm
+        if juiz is None:
+            escolha = escolher_juiz()
+            if escolha is None:
+                logger.warning("Correção: nenhum juiz com cota hoje; rodada %d pulada", indice + 1)
+                continue
+            juiz, reserva = escolha
+            usou_reserva = usou_reserva or reserva
+        avaliacao = _uma_rodada(questao, resposta, indice == 1, juiz)
         if avaliacao is not None:
             validas.append(avaliacao)
     if not validas:
@@ -472,6 +504,8 @@ def corrigir_dissertativa(
         motivos.append(MOTIVO_LISTA_DE_TERMOS)
     if parece_injecao(resposta):
         motivos.append(MOTIVO_INJECAO)
+    if usou_reserva:
+        motivos.append(MOTIVO_JUIZ_RESERVA)
 
     nota = calcular_nota(avaliacoes)
     classificacao = classificar_avaliacoes(avaliacoes)

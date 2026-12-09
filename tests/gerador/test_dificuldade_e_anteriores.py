@@ -112,3 +112,14 @@ def test_no_com_dificuldade_invalida_grava_erro_sem_chamar_nada(monkeypatch):
         user_id="u", tema="t", curso_alvo=42, quantidade_questoes=1, dificuldade="extrema"))
     assert saida["generation_status"] == "erro"
     assert saida["generation_message"] == node.MENSAGEM_DIFICULDADE_INVALIDA
+
+
+def test_no_sem_cota_do_gerador_avisa_sem_chamar_nada(monkeypatch):
+    from src import cota_groq
+
+    cota_groq.marcar_esgotado(service.MODELO)
+    monkeypatch.setattr(node, "gerar_questoes", None)  # se for chamado, quebra
+    saida = node.gerador_questoes_node(GlauxState(
+        user_id="u", tema="t", curso_alvo=42, quantidade_questoes=1))
+    assert saida["generation_status"] == "erro"
+    assert saida["generation_message"] == service.MENSAGEM_SEM_COTA

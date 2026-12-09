@@ -342,6 +342,10 @@ ROTULOS_CLASSIFICACAO = {
 }
 MSG_QUESTAO_INVALIDA = "Não foi possível corrigir: a questão está incompleta."
 MSG_LETRA_INVALIDA = "Escolha uma das alternativas (A a D) antes de corrigir."
+MSG_SEM_COTA_CORRETOR = (
+    "A cota diária do Groq para corrigir dissertativas acabou (nos dois modelos). "
+    "Compare sua resposta com a fonte da questão ou tente de novo amanhã."
+)
 
 
 def corrigir_resposta(questao: Dict[str, Any], resposta: str, **opcoes) -> Dict[str, Any]:
@@ -357,10 +361,16 @@ def corrigir_resposta(questao: Dict[str, Any], resposta: str, **opcoes) -> Dict[
     from src.agente_gerador.correcao import corrigir
     from src.agente_gerador.models import Questao
 
+    from src.agente_gerador.correcao import escolher_juiz
+    from src.agente_gerador.models import QuestaoDissertativa
+
     try:
         modelo = TypeAdapter(Questao).validate_python(questao)
     except ValidationError:
         return {"erro": MSG_QUESTAO_INVALIDA, "correcao": None}
+    sem_juiz = "chamar_llm" not in opcoes and escolher_juiz() is None
+    if isinstance(modelo, QuestaoDissertativa) and sem_juiz:
+        return {"erro": MSG_SEM_COTA_CORRETOR, "correcao": None}
     try:
         resultado = corrigir(modelo, resposta, **opcoes)
     except ValueError:  # letra fora de A a D na múltipla escolha
@@ -438,6 +448,22 @@ def carregar_prazos(
         })
     prazos.sort(key=lambda p: (p["due_at"] is None, p["due_at"] or ""))
     return prazos
+
+
+def saldo_cota_groq() -> Dict[str, Dict[str, int]]:
+    """Gasto e saldo de hoje (estimativa local) do gerador e dos juízes, para a interface."""
+    from src import cota_groq
+    from src.agente_gerador.correcao import MODELO_JUIZ, MODELO_RESERVA
+    from src.agente_gerador.service import MODELO
+
+    return {
+        modelo: {
+            "gasto": cota_groq.gasto_hoje(modelo),
+            "saldo": cota_groq.saldo(modelo),
+            "limite": cota_groq.limite_diario(modelo),
+        }
+        for modelo in dict.fromkeys((MODELO, MODELO_JUIZ, MODELO_RESERVA))
+    }
 
 
 def corrigir_simulado(

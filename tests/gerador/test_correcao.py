@@ -661,3 +661,64 @@ def test_lista_de_termos_marca_baixa_confianca():
     resultado = corrigir_dissertativa(dissertativa(), resposta, chamar_llm=llm)
     assert MOTIVO_LISTA_DE_TERMOS in resultado.motivos
     assert resultado.baixa_confianca
+
+
+# --- Juiz reserva quando a cota do 120b acaba ---------------------------------------
+
+
+def _groq_que_anota_o_modelo(monkeypatch):
+    modelos = []
+
+    def falso(mensagens, *, modelo, temperatura, esforco_raciocinio):
+        modelos.append(modelo)
+        return SAIDA_BOA
+
+    monkeypatch.setattr(correcao, "chamar_groq", falso)
+    return modelos
+
+
+def test_com_cota_usa_o_juiz_principal(monkeypatch):
+    modelos = _groq_que_anota_o_modelo(monkeypatch)
+    resultado = correcao.corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO)
+    assert modelos == [correcao.MODELO_JUIZ] * 2
+    assert correcao.MOTIVO_JUIZ_RESERVA not in resultado.motivos
+
+
+def test_sem_cota_do_120b_usa_o_20b_com_baixa_confianca(monkeypatch):
+    from src import cota_groq
+
+    cota_groq.marcar_esgotado(correcao.MODELO_JUIZ)
+    modelos = _groq_que_anota_o_modelo(monkeypatch)
+    resultado = correcao.corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO)
+    assert modelos == [correcao.MODELO_RESERVA] * 2
+    assert resultado.status == "ok"
+    assert resultado.baixa_confianca
+    assert correcao.MOTIVO_JUIZ_RESERVA in resultado.motivos
+
+
+def test_sem_cota_nenhuma_nao_chama_e_cai_na_autoavaliacao(monkeypatch):
+    from src import cota_groq
+
+    cota_groq.marcar_esgotado(correcao.MODELO_JUIZ)
+    cota_groq.marcar_esgotado(correcao.MODELO_RESERVA)
+    modelos = _groq_que_anota_o_modelo(monkeypatch)
+    resultado = correcao.corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO)
+    assert modelos == []
+    assert resultado.status == "erro"
+    assert "Resposta esperada" in resultado.feedback
+
+
+def test_cota_acabando_no_meio_troca_o_juiz_na_segunda_rodada(monkeypatch):
+    from src import cota_groq
+
+    modelos = []
+
+    def falso(mensagens, *, modelo, temperatura, esforco_raciocinio):
+        modelos.append(modelo)
+        cota_groq.marcar_esgotado(correcao.MODELO_JUIZ)  # a 1ª rodada gastou o resto
+        return SAIDA_BOA
+
+    monkeypatch.setattr(correcao, "chamar_groq", falso)
+    resultado = correcao.corrigir_dissertativa(dissertativa(), RESPOSTA_ALUNO)
+    assert modelos == [correcao.MODELO_JUIZ, correcao.MODELO_RESERVA]
+    assert correcao.MOTIVO_JUIZ_RESERVA in resultado.motivos
