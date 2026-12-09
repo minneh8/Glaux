@@ -32,6 +32,10 @@ from src.agente_gerador.models import LETRAS, QuestaoMultiplaEscolha  # noqa: E4
 
 def motivo_da_falha(mensagem: str) -> str:
     """Resume em poucas palavras o aviso que gerar_questoes grava a cada tentativa falha."""
+    if "repete o enunciado" in mensagem:
+        return "descartada: enunciado repetido"
+    if "alternativas quase iguais" in mensagem:
+        return "descartada: alternativas quase iguais"
     if "Error code: 429" in mensagem:
         return "limite do Groq (429)"
     if "Error code: 400" in mensagem:
@@ -142,6 +146,7 @@ def avaliar_tema(
         "tempo_s": round(tempo, 1),
         "corretas_antes": antes,
         "corretas_depois": depois,
+        "com_aviso": sum(1 for q in resultado.questoes if getattr(q, "aviso", None)),
     }
 
 
@@ -168,6 +173,8 @@ def resumir(linhas: list[dict]) -> dict:
             if (com_tokens := [linha["tokens"] for linha in linhas if linha.get("tokens")])
             else None
         ),
+        "com_aviso": sum(linha.get("com_aviso", 0) for linha in linhas),
+        "entregues": sum(len(linha["corretas_depois"]) for linha in linhas),
         "antes": Counter(letra for linha in linhas for letra in linha["corretas_antes"]),
         "depois": Counter(letra for linha in linhas for letra in linha["corretas_depois"]),
     }
@@ -220,6 +227,8 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
         f"- Tempo por geração: média {resumo['tempo_medio']} s, máximo {resumo['tempo_max']} s",
         f"- Tokens do Groq: total {resumo['tokens']}, média por geração que chamou o LLM "
         f"{resumo['tokens_medio'] if resumo['tokens_medio'] is not None else '—'}",
+        f"- Múltiplas com aviso de correta sem apoio no trecho: {resumo['com_aviso']} "
+        f"de {resumo['entregues']}",
         f"- Letra correta antes de embaralhar: {_contagem(resumo['antes'], LETRAS)}",
         f"- Letra correta depois de embaralhar: {_contagem(resumo['depois'], LETRAS)}",
     ]
