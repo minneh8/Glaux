@@ -22,6 +22,11 @@
 }
 
 @layer components {
+  /* Rótulo de seção ou de campo: negrito e na cor do texto principal (o conteúdo abaixo fica normal). */
+  .rotulo {
+    @apply text-sm font-semibold text-slate-900 dark:text-slate-100;
+  }
+
   /* Skeleton com brilho suave (1,5 s); parado com redução de movimento. */
   .skeleton {
     @apply relative overflow-hidden bg-slate-200/70 dark:bg-white/[0.06];

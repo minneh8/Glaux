@@ -19,12 +19,14 @@ import { DesempenhoPage } from './pages/DesempenhoPage'
 import { ConfiguracoesPage } from './pages/ConfiguracoesPage'
 import { ResumosPage } from './pages/ResumosPage'
 import { ExerciciosPage } from './pages/ExerciciosPage'
+import { useTooltipTruncado } from './hooks/useTooltipTruncado'
 
 const EM_CONSTRUCAO: PageId[] = ['ajuda']
 
 function Layout() {
   const location = useLocation()
   const { pageTransition } = useMotionPresets()
+  useTooltipTruncado()
   // Anima só quando muda a seção (1º segmento). Assim, de /materias para
   // /materias/:id a página não pisca: quem "voa" é a sigla e o nome da matéria.
   // Links de outras seções (ex.: ranking do Desempenho) pedem o mesmo com

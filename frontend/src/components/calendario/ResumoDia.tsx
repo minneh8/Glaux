@@ -24,7 +24,7 @@ export const ResumoDia = memo(function ResumoDia({ dia, events, now, onSelect }:
   return (
     <GlassPanel as="aside" aria-label="Resumo do dia" className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-80 lg:shrink-0">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resumo do dia</p>
+        <p className="rotulo">Resumo do dia</p>
         <h2 className="mt-1 text-lg font-semibold text-slate-900 dark:text-white">{capitalize(fmtPt(dia, "EEEE, d 'de' MMMM"))}</h2>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {events.length === 0 ? 'Nada marcado' : `${events.length} ${events.length === 1 ? 'atividade' : 'atividades'}`}
@@ -53,7 +53,7 @@ export const ResumoDia = memo(function ResumoDia({ dia, events, now, onSelect }:
 function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: typeof Upload; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+      <h3 className="rotulo mb-1.5 flex items-center gap-1.5">
         <Icone className="h-3.5 w-3.5" aria-hidden="true" />
         {titulo}
       </h3>

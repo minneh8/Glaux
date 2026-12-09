@@ -1,11 +1,10 @@
 import { useEffect, useId, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Minus, Plus } from 'lucide-react'
 import type { Perfil } from '../../data/mock'
 import { abrirAssistente, type PassoAssistente } from '../../hooks/useAssistente'
 import { useAsync } from '../../hooks/useAsync'
 import { useDadosAlterados } from '../../hooks/useDadosAlterados'
 import { getPerfil, getRotina, salvarPerfil, textoDoErro } from '../../services/api'
-import { campoTexto } from '../ui/campos'
 import { botaoSecundario } from '../ui/estilos'
 import { useToast } from '../Toast'
 
@@ -55,11 +54,11 @@ export function PerfilRotina() {
 function Linha({ rotulo, valor, acao, passo }: { rotulo: string; valor: string; acao: string; passo: PassoAssistente }) {
   return (
     <div className="flex items-center justify-between gap-4 py-4">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{rotulo}</p>
+      <div className="min-w-0 flex-1">
+        <p className="rotulo">{rotulo}</p>
         <p className="mt-0.5 truncate text-sm text-slate-600 dark:text-slate-400">{valor}</p>
       </div>
-      <button type="button" onClick={() => abrirAssistente(passo)} className={botaoSecundario} aria-label={`${acao}: ${rotulo.toLowerCase()}`}>
+      <button type="button" onClick={() => abrirAssistente(passo)} className={`${botaoSecundario} shrink-0`} aria-label={`${acao}: ${rotulo.toLowerCase()}`}>
         {acao}
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -67,7 +66,10 @@ function Linha({ rotulo, valor, acao, passo }: { rotulo: string; valor: string; 
   )
 }
 
-/** Média de aprovação editável aqui mesmo (salva ao sair do campo ou com Enter). */
+const PASSO = 0.5
+const limitar = (n: number) => Math.min(10, Math.max(0, Math.round(n / PASSO) * PASSO))
+
+/** Média de aprovação: número com − / + (passo 0,5, de 0 a 10). Digitar também vale (salva ao sair ou com Enter). */
 function MediaAprovacao({ perfil }: { perfil: Perfil }) {
   const id = useId()
   const toast = useToast()
@@ -75,12 +77,11 @@ function MediaAprovacao({ perfil }: { perfil: Perfil }) {
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => setTexto(fmt(perfil.mediaAprovacao)), [perfil.mediaAprovacao])
 
-  async function salvar() {
-    const n = Number(texto.replace(',', '.').trim())
-    if (texto.trim() === '' || !Number.isFinite(n) || n < 0 || n > 10) {
-      setErro('Use um número de 0 a 10, como 5,0.')
-      return
-    }
+  const atual = Number(texto.replace(',', '.').trim())
+  const valido = texto.trim() !== '' && Number.isFinite(atual) && atual >= 0 && atual <= 10
+
+  async function salvar(n: number) {
+    setTexto(fmt(n))
     setErro(null)
     if (n === perfil.mediaAprovacao) return
     try {
@@ -91,27 +92,54 @@ function MediaAprovacao({ perfil }: { perfil: Perfil }) {
     }
   }
 
+  function aoSair() {
+    if (!valido) return setErro('Use um número de 0 a 10, como 5,0.')
+    salvar(limitar(atual))
+  }
+
+  const base = valido ? atual : perfil.mediaAprovacao
+  const botao =
+    'grid h-10 w-9 shrink-0 place-items-center text-slate-700 transition-colors hover:bg-slate-900/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500 disabled:opacity-40 disabled:hover:bg-transparent dark:text-slate-200 dark:hover:bg-white/10'
+
   return (
     <div className="flex items-center justify-between gap-4 py-4">
-      <div className="min-w-0">
-        <label htmlFor={id} className="text-sm font-medium text-slate-900 dark:text-slate-100">
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className="rotulo">
           Média de aprovação
         </label>
         <p id={`${id}-desc`} className={`mt-0.5 text-sm ${erro ? 'text-red-700 dark:text-red-400' : 'text-slate-600 dark:text-slate-400'}`}>
           {erro ?? 'Usada em "Quanto falta para passar", nos gráficos e nos alertas.'}
         </p>
       </div>
-      <input
-        id={id}
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        onBlur={salvar}
-        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-        inputMode="decimal"
-        aria-describedby={`${id}-desc`}
-        aria-invalid={!!erro}
-        className={`${campoTexto} w-20 shrink-0 text-center tabular-nums`}
-      />
+      <div className="flex w-28 shrink-0 items-center overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm focus-within:border-accent-500 focus-within:ring-2 focus-within:ring-accent-500/30 dark:border-slate-600 dark:bg-slate-800">
+        <button type="button" onClick={() => salvar(limitar(base - PASSO))} disabled={base <= 0} className={botao} aria-label="Diminuir média em 0,5">
+          <Minus className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <input
+          id={id}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onBlur={aoSair}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault()
+              salvar(limitar(base + (e.key === 'ArrowUp' ? PASSO : -PASSO)))
+            }
+          }}
+          inputMode="decimal"
+          role="spinbutton"
+          aria-valuemin={0}
+          aria-valuemax={10}
+          aria-valuenow={valido ? atual : undefined}
+          aria-describedby={`${id}-desc`}
+          aria-invalid={!!erro}
+          className="h-10 w-full min-w-0 bg-transparent text-center text-sm font-semibold tabular-nums text-slate-900 focus:outline-none dark:text-slate-100"
+        />
+        <button type="button" onClick={() => salvar(limitar(base + PASSO))} disabled={base >= 10} className={botao} aria-label="Aumentar média em 0,5">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   )
 }

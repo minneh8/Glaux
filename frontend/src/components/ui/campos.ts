@@ -6,7 +6,7 @@ export const campoTexto =
 /** Use com um ChevronDown absoluto à direita (o select nativo perde a seta com appearance-none). */
 export const campoSelect = `${campoTexto} appearance-none pr-9`
 
-export const rotuloCampo = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400'
+export const rotuloCampo = 'rotulo mb-1.5 block'
 
 /** Pílula clicável (sugestões de tema/tópico). */
 export const chip = (ativo: boolean) =>

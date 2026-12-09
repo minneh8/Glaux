@@ -206,7 +206,7 @@ export function LeituraResumo({ e }: { e: EstruturaResumo }) {
 function Bloco({ id, titulo, oculto = false, children }: { id: string; titulo: string; oculto?: boolean; children: ReactNode }) {
   return (
     <section id={id} className="mt-9 scroll-mt-2">
-      <h3 className={oculto ? 'sr-only' : 'mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400'}>{titulo}</h3>
+      <h3 className={oculto ? 'sr-only' : 'rotulo mb-3'}>{titulo}</h3>
       {children}
     </section>
   )

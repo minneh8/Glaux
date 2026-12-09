@@ -20,6 +20,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Literal, Optional
 
 from .db import Banco, agora_iso
+from .texto import local_util
 
 Escopo = Literal["ocorrencia", "proximas", "todas"]
 TIPOS_USUARIO = ("estudo", "aula", "pessoal")
@@ -170,8 +171,8 @@ def ocorrencias(banco: Banco, materias: list[dict], inicio: datetime, fim: datet
             descricao = (exc and exc["descricao"]) or s.descricao
             if descricao is None and s.origem == "rotina" and m:
                 descricao = DESCRICAO_AULA.format(nome=m["nome"], professor=m["professor"])
-                if s.local:
-                    descricao += f" Local: {s.local}."
+                if local_util(s.local):
+                    descricao += f" Local: {local_util(s.local)}."
             ev = {
                 "id": f"{s.chave}-{d.isoformat()}",
                 "serie": s.chave,
@@ -188,8 +189,8 @@ def ocorrencias(banco: Banco, materias: list[dict], inicio: datetime, fim: datet
                 "editavel": True,
                 "recorrente": s.semanal,
             }
-            if s.local:
-                ev["local"] = s.local
+            if local_util(s.local):
+                ev["local"] = local_util(s.local)
             saida.append(ev)
     return saida
 

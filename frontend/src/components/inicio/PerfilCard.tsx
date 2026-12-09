@@ -9,6 +9,7 @@ import { resumoSemana, type LinhaSemana } from '../../lib/semana'
 import { TONES } from '../../lib/tones'
 import { tempoRelativo } from '../../lib/time'
 import { Avatar } from '../Avatar'
+import { formatarNome } from '../../lib/texto'
 import { GlassPanel } from '../ui/GlassPanel'
 import { useToast } from '../Toast'
 import { linkDiscreto } from '../ui/estilos'
@@ -65,8 +66,8 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
       <div className="flex items-center gap-4">
         <Avatar nome={perfil.nome} url={perfil.avatarUrl || undefined} size="lg" />
         <div className="min-w-0">
-          <p className="truncate text-xl font-semibold text-slate-900 dark:text-slate-100" title={perfil.nome}>
-            {perfil.nome}
+          <p className="truncate text-xl font-semibold text-slate-900 dark:text-slate-100" title={formatarNome(perfil.nome)}>
+            {formatarNome(perfil.nome)}
           </p>
           {perfil.curso && perfil.semestre ? (
             <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -80,7 +81,7 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
         </div>
       </div>
 
-      <h2 id="semana-titulo" className="mt-5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <h2 id="semana-titulo" className="rotulo mt-5 block">
         Sua semana
       </h2>
 
@@ -115,7 +116,9 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
           {semana.total > 0 ? 'Tudo entregue nesta semana.' : 'Nenhuma entrega esta semana'}
         </p>
       ) : (
-        <ul className="-mx-2 mt-3 space-y-0.5" aria-label="Próximas entregas">
+        <>
+        <p id="entregas-titulo" className="rotulo mt-3">Próximas entregas</p>
+        <ul className="-mx-2 mt-1 space-y-0.5" aria-labelledby="entregas-titulo">
           {semana.entregas.map((l) => (
             <li key={l.prazo.id}>
               <LinhaPrazo linha={l} onClick={() => onAbrirEvento(eventoDoPrazo(l, eventos))} />
@@ -127,11 +130,12 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
             </li>
           )}
         </ul>
+        </>
       )}
 
       {semana.avaliacoes.length > 0 && (
         <div className="mt-3 border-t border-slate-900/[0.06] pt-3 dark:border-white/[0.08]">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avaliações da semana</p>
+          <p className="rotulo mb-1">Avaliações da semana</p>
           <ul className="-mx-2 space-y-0.5">
             {semana.avaliacoes.map((l) => (
               <li key={l.prazo.id}>

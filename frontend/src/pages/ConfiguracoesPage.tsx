@@ -29,7 +29,7 @@ export function ConfiguracoesPage() {
 
           <Secao titulo="Aparência" id="aparencia">
             <div className="py-4">
-              <p id="modo-rotulo" className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              <p id="modo-rotulo" className="rotulo">
                 Modo
               </p>
               <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">"Sistema" acompanha a configuração do seu computador.</p>
@@ -39,7 +39,7 @@ export function ConfiguracoesPage() {
             </div>
 
             <div className="py-4">
-              <p id="tema-rotulo" className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              <p id="tema-rotulo" className="rotulo">
                 Tema de cores
               </p>
               <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">

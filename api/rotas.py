@@ -12,6 +12,7 @@ from api import calendario, config, dados, mock_dados, resumo_estruturado
 from api.db import Banco
 from api.erros import ErroAPI
 from api.jobs import GerenciadorJobs, Job
+from api.texto import avatar_util, formatar_nome, titulo_frase
 
 logger = logging.getLogger("glaux.api")
 router = APIRouter(prefix="/api")
@@ -70,8 +71,8 @@ def perfil(request: Request):
         materias = dados.listar_materias(config.dir_raw(), banco, todas=True)
         ultima = max((m["ultimaSincronizacao"] for m in materias), default=dados.iso(dados.agora()))
     return {
-        "nome": nome or mock_dados.PERFIL_NOME_PADRAO,
-        "avatarUrl": avatar,
+        "nome": formatar_nome(nome) or mock_dados.PERFIL_NOME_PADRAO,
+        "avatarUrl": avatar_util(avatar),
         "canvasConectado": bool(nome),
         "ultimaSincronizacao": ultima,
         **_perfil_aluno(banco),
@@ -221,7 +222,7 @@ def _atividade_ou_404(atividade_id: str) -> tuple[int, int]:
 
 
 def _atividade_json(cid: int, a: dict) -> dict:
-    return {"id": f"{cid}-{a.get('id')}", "materiaId": str(cid), "nome": a.get("nome"),
+    return {"id": f"{cid}-{a.get('id')}", "materiaId": str(cid), "nome": titulo_frase(a.get("nome")),
             "grupo": a.get("grupo"), "categoria": a["categoria"], "confianca": a["confianca"],
             "motivo": a["motivo"], "origem": a["origem"]}
 

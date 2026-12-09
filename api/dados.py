@@ -18,6 +18,7 @@ from src.interface.acoes import cursos_locais
 from api import mock_dados
 from api.db import Banco, inicio_da_semana
 from api.resumo_estruturado import resumo_json
+from api.texto import formatar_nome, titulo_frase
 
 CORES = ["azul", "teal", "violeta", "coral", "ambar", "rosa"]
 
@@ -270,7 +271,7 @@ def prazos(course_id: int, raw: Path, banco: Banco | None = None) -> list[dict]:
         nome = a.get("nome") or "Tarefa sem título"
         saida.append({
             "id": f"{course_id}-{a.get('id')}",
-            "titulo": nome,
+            "titulo": titulo_frase(nome),
             "tipo": "prova" if a["categoria"] == "avaliacao" else ("lista" if _RE_LISTA.search(nome) else "trabalho"),
             "categoria": a["categoria"],
             "data": iso(due),
@@ -417,7 +418,7 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
             "id": str(cid),
             "sigla": sigla,
             "nome": info["nome"] if info["generico"] else nome_bonito(info["nome"]),
-            "professor": info["professores"][0] if info["professores"] else "Professor não informado",
+            "professor": formatar_nome(info["professores"][0]) if info["professores"] else "Professor não informado",
             "cor": CORES[idx % len(CORES)],
             "topicos": topicos.get(cid, []),
             "materiais": materiais(cid, raw),
@@ -460,9 +461,9 @@ def listar_avisos(raw: Path, banco: Banco | None = None) -> list[dict]:
             postado = para_datetime(a.get("posted_at"))
             saida.append({
                 "id": f"{cid}-{a.get('id')}",
-                "titulo": a.get("title") or "Aviso sem título",
+                "titulo": titulo_frase(a.get("title")) or "Aviso sem título",
                 "texto": _remover_html(a.get("message")),
-                "professor": a.get("author") or (info["professores"][0] if info["professores"] else "Professor"),
+                "professor": formatar_nome(a.get("author") or (info["professores"][0] if info["professores"] else "Professor")),
                 "materiaId": str(cid),
                 "publicadoEm": iso(postado) or iso(agora()),
                 "lido": False,
@@ -569,7 +570,7 @@ def avaliacoes(raw: Path, banco: Banco | None = None,
             saida.append({
                 "id": f"{cid}-{a.get('id')}",
                 "materiaId": str(cid),
-                "nome": a.get("nome") or "Avaliação",
+                "nome": titulo_frase(a.get("nome")) or "Avaliação",
                 "categoria": a["categoria"],
                 "data": iso(_data_nota(a)),
                 "nota": nota,
@@ -590,7 +591,7 @@ def medias_publicadas(raw: Path, por_curso: dict[int, list[dict]]) -> list[dict]
             atual = saida.get(cid)
             if atual is None or data >= para_datetime(atual["data"]):
                 saida[cid] = {"id": f"{cid}-{a.get('id')}", "materiaId": str(cid),
-                              "nome": a.get("nome") or "Média", "nota": nota, "data": iso(data)}
+                              "nome": titulo_frase(a.get("nome")) or "Média", "nota": nota, "data": iso(data)}
     return list(saida.values())
 
 
@@ -656,7 +657,7 @@ def plano(raw: Path, materias_: list[dict], banco: Banco | None = None,
             saida.append({
                 "id": f"{cid}-{a.get('id')}",
                 "materiaId": str(cid),
-                "nome": a.get("nome") or "Atividade",
+                "nome": titulo_frase(a.get("nome")) or "Atividade",
                 "grupo": grupo,
                 "categoria": a["categoria"],
                 "data": iso(due),

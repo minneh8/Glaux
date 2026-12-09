@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react'
-import { BookOpenText, CalendarClock, CheckCircle2, Circle, Lock, Pencil, PencilLine, Sparkles, Tag, Trash2 } from 'lucide-react'
+import { BookOpenText, CalendarClock, CheckCircle2, Circle, Lock, MapPin, Pencil, PencilLine, Sparkles, Tag, Trash2 } from 'lucide-react'
 import type { StudyEvent } from '../types'
 import type { CategoriaAtividade } from '../data/mock'
 import { corrigirCategoria, textoDoErro } from '../services/api'
@@ -72,7 +72,7 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
         contentKey="lista"
         header={
           <>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Atividades</p>
+            <p className="rotulo">Atividades</p>
             <h2 className="mt-2 text-lg font-semibold leading-snug text-slate-900 dark:text-white">{exibido.titulo}</h2>
           </>
         }
@@ -110,6 +110,10 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
   const cfg = EVENT_TYPES[evento.type]
   const Icon = cfg.icon
   const feito = feitos.has(evento.id)
+  const podeEditar = !!evento.editavel && evento.fonte !== 'canvas' && !!(onEditar || onExcluir)
+  const local = localUtil(evento.local)
+  // O local tem linha própria: sai da descrição (e nunca aparece vazio ou genérico).
+  const descricao = evento.description.replace(/\s*Local:[^.]*\.?\s*$/, '').trim()
 
   return (
     <CenterModal
@@ -134,57 +138,62 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
         </>
       }
       footer={
-        <div className="space-y-2">
-          {evento.editavel && (onEditar || onExcluir) && (
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => onEditar?.(evento)} className={botaoAcao}>
-                <Pencil className="h-4 w-4" aria-hidden="true" /> Editar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  store.fechar()
-                  onExcluir?.(evento)
-                }}
-                aria-keyshortcuts="Delete"
-                className={` hover:border-red-300 hover:text-red-700 dark:hover:text-red-400`}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" /> Excluir
-              </button>
-            </div>
-          )}
-          {evento.materiaId && (<>
-          <button
-            type="button"
-            onClick={() => ir(rotaResumos(evento.materiaId))}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-contrast shadow-sm transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
-          >
-            <BookOpenText className="h-4 w-4" aria-hidden="true" /> Ver resumo
-          </button>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => ir(rotaExercicios(evento.materiaId))}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/60 text-sm font-medium text-slate-800 transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
-            >
-              <PencilLine className="h-4 w-4" aria-hidden="true" /> Praticar questões
-            </button>
-            <button
-              type="button"
-              onClick={() => alternarFeito(evento.id)}
-              aria-pressed={feito}
-              className={`flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${
-                feito
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                  : 'border-slate-300 bg-white/60 text-slate-800 hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10'
-              }`}
-            >
-              {feito ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <Circle className="h-4 w-4" aria-hidden="true" />}
-              {feito ? 'Concluída' : 'Marcar como concluída'}
-            </button>
+        podeEditar || evento.materiaId ? (
+          <div className="grid grid-cols-2 gap-2">
+            {/* Linha 1: Editar e Excluir (só eventos do aluno; os do Canvas são somente leitura). */}
+            {podeEditar && (
+              <>
+                <button type="button" onClick={() => onEditar?.(evento)} className={botaoAcao}>
+                  <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Editar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    store.fechar()
+                    onExcluir?.(evento)
+                  }}
+                  aria-keyshortcuts="Delete"
+                  className={botaoPerigo}
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Excluir</span>
+                </button>
+              </>
+            )}
+            {evento.materiaId && (
+              <>
+                {/* Linha 2: ação principal. */}
+                <button
+                  type="button"
+                  onClick={() => ir(rotaResumos(evento.materiaId))}
+                  className="col-span-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-contrast shadow-sm transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-900"
+                >
+                  <BookOpenText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Ver resumo</span>
+                </button>
+                {/* Linha 3: praticar e concluir. */}
+                <button type="button" onClick={() => ir(rotaExercicios(evento.materiaId))} className={botaoAcao}>
+                  <PencilLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Praticar questões</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => alternarFeito(evento.id)}
+                  aria-pressed={feito}
+                  className={
+                    feito
+                      ? `${botaoBase} border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300`
+                      : botaoAcao
+                  }
+                >
+                  {feito ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Circle className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                  <span className="truncate">{feito ? 'Concluída' : 'Marcar como concluída'}</span>
+                </button>
+              </>
+            )}
           </div>
-          </>)}
-        </div>
+        ) : undefined
       }
     >
       <div className="space-y-5">
@@ -192,24 +201,35 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
           <div className="flex gap-3">
             <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <div>
-              <dt className="sr-only">Data e horário</dt>
-              <dd className="font-medium text-slate-900 dark:text-slate-100">{capitalize(fmtPt(evento.start, "EEEE, d 'de' MMMM"))}</dd>
+              <dt className="rotulo">Data</dt>
+              <dd className="text-slate-800 dark:text-slate-200">{capitalize(fmtPt(evento.start, "EEEE, d 'de' MMMM"))}</dd>
               <dd className="text-slate-600 dark:text-slate-400">{fmtRange(evento.start, evento.end)}</dd>
             </div>
           </div>
+          {local && (
+            <div className="flex gap-3">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              <div>
+                <dt className="rotulo">Local</dt>
+                <dd className="text-slate-700 dark:text-slate-300">{local}</dd>
+              </div>
+            </div>
+          )}
           <div className="flex gap-3">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <div>
-              <dt className="sr-only">Origem</dt>
+              <dt className="rotulo">Origem</dt>
               <dd className="text-slate-700 dark:text-slate-300">{origemDe(evento, cfg.origin)}</dd>
             </div>
           </div>
         </dl>
 
-        <div>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">Descrição</h3>
-          <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">{evento.description}</p>
-        </div>
+        {descricao && (
+          <div>
+            <h3 className="rotulo mb-1">Descrição</h3>
+            <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">{descricao}</p>
+          </div>
+        )}
 
         {evento.fonte === 'canvas' && (
           <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -231,8 +251,17 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
   )
 })
 
-const botaoAcao =
-  'flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/60 text-sm font-medium text-slate-800 transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10'
+const botaoBase =
+  'flex h-11 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
+const botaoAcao = `${botaoBase} border-slate-300 bg-white/60 text-slate-800 hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10`
+const botaoPerigo = `${botaoBase} border-red-200 bg-white/60 text-red-700 hover:border-red-300 hover:bg-red-50 dark:border-red-500/30 dark:bg-white/5 dark:text-red-400 dark:hover:bg-red-500/15`
+
+const LOCAIS_GENERICOS = new Set(['', '-', '—', '?', 'sala', 'local', 'a definir', 'indefinido', 'n/a', 'na', 'nenhum', 'sem local'])
+/** Local da aula, ou null quando vazio ou genérico ("sala", "a definir"). */
+const localUtil = (l?: string | null) => {
+  const t = (l ?? '').trim()
+  return LOCAIS_GENERICOS.has(t.toLowerCase().replace(/\.$/, '')) ? null : t
+}
 
 /** De onde veio o evento, mais preciso que o padrão do tipo. */
 function origemDe(e: StudyEvent, padrao: string) {

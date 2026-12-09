@@ -16,7 +16,7 @@ export function Toggle({ rotulo, descricao, ligado, onChange }: Props) {
   return (
     <div className="flex items-start justify-between gap-4 py-4">
       <div className="min-w-0">
-        <label htmlFor={id} className="cursor-pointer text-sm font-medium text-slate-900 dark:text-slate-100">
+        <label htmlFor={id} className="rotulo cursor-pointer">
           {rotulo}
         </label>
         {descricao && (

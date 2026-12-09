@@ -59,7 +59,7 @@ export function CartaoQuestao({
 
   return (
     <article aria-labelledby={`q-${questao.id}`} className={`${cardSolido} w-full p-6 sm:p-8`}>
-      <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+      <p className="rotulo">
         Questão {numero} de {total} · {questao.tipo === 'multipla_escolha' ? 'Múltipla escolha' : 'Dissertativa'} · {questao.assunto}
       </p>
       <h2 id={`q-${questao.id}`} className="mt-3 whitespace-pre-line text-lg leading-relaxed text-slate-900 dark:text-white">

@@ -44,7 +44,7 @@ def test_desempenho_com_pesos_reais_e_media_publicada(cliente, tmp_path):
     _gravar_atividades(tmp_path)
     b = cliente.get("/api/desempenho/base").json()
     assert [a["nome"] for a in b["avaliacoes"]] == ["Lista 1 - SQL"]
-    assert b["mediasPublicadas"] == [{"id": f"{MID}-3", "materiaId": MID, "nome": "MÉDIA FINAL", "nota": 7.5,
+    assert b["mediasPublicadas"] == [{"id": f"{MID}-3", "materiaId": MID, "nome": "Média final", "nota": 7.5,
                                       "data": b["mediasPublicadas"][0]["data"]}]
     pesos = {p["nome"]: p["peso"] for p in b["plano"] if p["materiaId"] == MID}
     # Provas 60%; Trabalhos 40% dividido entre a lista e o item ambíguo (palpite: tarefa).
