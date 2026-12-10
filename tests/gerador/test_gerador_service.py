@@ -667,7 +667,7 @@ def test_429_com_espera_curta_espera_e_tenta_de_novo(monkeypatch):
     assert len(chamadas) == 2
 
 
-@pytest.mark.parametrize("retry_after", ["30", None, "depois"])
+@pytest.mark.parametrize("retry_after", ["31", None, "depois"])
 def test_429_com_espera_longa_ou_sem_prazo_falha_na_hora(monkeypatch, retry_after):
     chamadas, esperas = _groq_que_falha(monkeypatch, erro_429(retry_after))
     with pytest.raises(groq.RateLimitError):
@@ -759,3 +759,43 @@ def test_tema_sem_as_palavras_nos_trechos_nem_chama_o_llm(buscar):
 def test_palavras_do_tema_ausentes(tema, faltam):
     trechos = [{"texto": "Overfitting: o modelo memoriza. Na validação cruzada... símbolo"}]
     assert service.palavras_do_tema_ausentes(tema, trechos) == faltam
+
+
+def erro_429_tpm(texto: str) -> groq.RateLimitError:
+    pedido = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    return groq.RateLimitError(texto, response=httpx.Response(429, request=pedido), body=None)
+
+
+def test_429_por_minuto_sem_cabecalho_usa_o_tempo_da_mensagem(monkeypatch):
+    # Mensagem vista em 10/12, sem retry-after: a espera vem do texto.
+    texto = ("Error code: 429 - Rate limit reached ... tokens per minute (TPM): Limit 8000, "
+             "Used 5025, Requested 5501. Please try again in 18.945s.")
+    chamadas, esperas = _groq_que_falha(monkeypatch, erro_429_tpm(texto))
+    assert service.chamar_groq([]) == RespostaLLM("{}", "stop")
+    assert esperas == [18.945]
+    assert len(chamadas) == 2
+
+
+def test_429_que_pede_mais_de_30_s_falha_na_hora(monkeypatch):
+    chamadas, esperas = _groq_que_falha(
+        monkeypatch, erro_429_tpm("... TPM ... Please try again in 1m5.2s."))
+    with pytest.raises(groq.RateLimitError):
+        service.chamar_groq([])
+    assert esperas == []
+
+
+def test_chamada_de_completar_manda_so_trechos_nao_usados(buscar):
+    q1 = questao_multipla(1, TRECHOS[0])
+    q2 = questao_multipla(2, TRECHOS[1], enunciado="Outra pergunta?")
+    llm = LLMFalso(resposta(q1), resposta(q2))
+    resultado = gerar(buscar, llm, quantidade=2)
+    assert resultado.status == "ok"
+    primeira, segunda = (c[1]["content"] for c in llm.chamadas)
+    assert TRECHOS[0]["texto"] in primeira
+    assert TRECHOS[0]["texto"] not in segunda  # já usado pela q1
+    assert TRECHOS[1]["texto"] in segunda
+
+
+def test_completar_usa_no_maximo_max_trechos_completar():
+    trechos = [{"arquivo": "a.pdf", "pagina": n} for n in range(25)]
+    assert len(service.trechos_para_completar(trechos, [])) == service.MAX_TRECHOS_COMPLETAR

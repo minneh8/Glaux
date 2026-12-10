@@ -335,7 +335,8 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
             st.warning("Escreva um tema para gerar as questões.")
             return
         garantir_modelo()
-        with st.spinner("O Gerador está montando as questões..."):
+        with st.spinner("O Gerador está montando as questões (se o Groq pedir espera, "
+                        "pode levar até 1 minuto)..."):
             res = acoes.executar_acao("GERAR_QUESTOES", curso_id, tema=tema,
                                       quantidade=int(quantidade), course_name=curso_nome,
                                       dificuldade=dificuldade)
