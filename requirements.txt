@@ -24,6 +24,9 @@ uvicorn==0.55.0
 argon2-cffi==25.1.0
 cryptography==51.0.1
 PyJWT==2.15.1
+# MongoDB (opcional: sem MONGODB_URI no .env, a API usa data/glaux.db)
+pymongo==4.20.2
 
 # --- Testes ---
 pytest==9.2.0
+mongomock==4.3.0

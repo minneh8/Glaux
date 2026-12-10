@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 
 from api import config, dados
 from api.auth import router as router_auth
-from api.db import Banco
+from api.db import abrir_banco
 from api.erros import corpo_erro, instalar_tratadores
 from api.jobs import GerenciadorJobs
 from api.rotas import router
@@ -45,7 +45,10 @@ def completar_nomes(servicos) -> None:
                                 {"id": cid, "nome": cursos[cid], "professores": []})
 
 
-def criar_app(servicos=None, jobs: GerenciadorJobs | None = None, buscar_nomes: bool = True) -> FastAPI:
+def criar_app(servicos=None, jobs: GerenciadorJobs | None = None, buscar_nomes: bool = True,
+              fabrica_banco=None) -> FastAPI:
+    """`fabrica_banco`: função sem argumentos que devolve o banco (os testes usam SQLite ou mongomock).
+    Sem ela, vale abrir_banco: MongoDB se MONGODB_URI estiver no .env, senão data/glaux.db."""
     if servicos is None:
         from api.servicos import Servicos
 
@@ -53,7 +56,8 @@ def criar_app(servicos=None, jobs: GerenciadorJobs | None = None, buscar_nomes: 
 
     @asynccontextmanager
     async def ciclo(app: FastAPI):
-        app.state.banco = Banco(config.caminho_db())
+        app.state.banco = fabrica_banco() if fabrica_banco else abrir_banco(config.caminho_db())
+        logger.info("Banco de dados: %s", type(app.state.banco).__name__)
         app.state.jobs = jobs or GerenciadorJobs()
         app.state.servicos = servicos
         if buscar_nomes:

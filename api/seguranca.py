@@ -1,8 +1,8 @@
 """Senha (argon2), token do Canvas cifrado (Fernet), sessão (JWT) e limite de tentativas.
 
 As chaves vêm do ambiente (o .env é carregado por api.servicos):
-- APP_SECRET_KEY assina o JWT do cookie de sessão;
-- FERNET_KEY cifra o token do Canvas guardado no banco.
+- JWT_SECRET (ou o nome antigo APP_SECRET_KEY) assina o JWT do cookie de sessão;
+- CANVAS_TOKEN_KEY (ou o nome antigo FERNET_KEY) cifra o token do Canvas guardado no banco.
 Gere as duas com scripts/gerar_chaves.py. Elas são lidas a cada uso (os testes trocam pelo ambiente).
 """
 
@@ -26,15 +26,29 @@ MSG_SEM_CHAVES = "Rode .\\.venv\\Scripts\\python.exe scripts\\gerar_chaves.py e 
 _hasher = PasswordHasher()
 
 
-def _chave(nome: str) -> str:
-    valor = (os.getenv(nome) or "").strip()
+# Nome novo -> nome antigo (ainda aceito, para .env de antes do MongoDB).
+CHAVE_JWT = ("JWT_SECRET", "APP_SECRET_KEY")
+CHAVE_TOKEN_CANVAS = ("CANVAS_TOKEN_KEY", "FERNET_KEY")
+
+
+def _ler(nomes: tuple[str, str]) -> str:
+    for nome in nomes:
+        valor = (os.getenv(nome) or "").strip()
+        if valor:
+            return valor
+    return ""
+
+
+def _chave(nomes: tuple[str, str]) -> str:
+    valor = _ler(nomes)
     if not valor:
-        raise ErroAPI(503, "O login do Glaux ainda não foi configurado.", f"Falta {nome} no .env. {MSG_SEM_CHAVES}")
+        raise ErroAPI(503, "O login do Glaux ainda não foi configurado.",
+                      f"Falta {nomes[0]} no .env. {MSG_SEM_CHAVES}")
     return valor
 
 
 def chaves_configuradas() -> bool:
-    return bool((os.getenv("APP_SECRET_KEY") or "").strip() and (os.getenv("FERNET_KEY") or "").strip())
+    return bool(_ler(CHAVE_JWT) and _ler(CHAVE_TOKEN_CANVAS))
 
 
 # --- senha -------------------------------------------------------------------
@@ -60,9 +74,9 @@ def gastar_tempo_de_hash(senha: str) -> None:
 # --- token do Canvas -----------------------------------------------------------
 def _fernet() -> Fernet:
     try:
-        return Fernet(_chave("FERNET_KEY").encode())
+        return Fernet(_chave(CHAVE_TOKEN_CANVAS).encode())
     except ValueError as e:
-        raise ErroAPI(503, "Chave de criptografia inválida.", f"FERNET_KEY não é uma chave Fernet. {MSG_SEM_CHAVES}") from e
+        raise ErroAPI(503, "Chave de criptografia inválida.", f"CANVAS_TOKEN_KEY não é uma chave Fernet. {MSG_SEM_CHAVES}") from e
 
 
 def cifrar(texto: str) -> str:
@@ -81,13 +95,13 @@ def decifrar(cifrado: str) -> str | None:
 def criar_jwt(usuario_id: int, versao_sessao: int) -> str:
     agora = datetime.now(timezone.utc)
     corpo = {"sub": str(usuario_id), "v": versao_sessao, "iat": agora, "exp": agora + DURACAO_SESSAO}
-    return jwt.encode(corpo, _chave("APP_SECRET_KEY"), algorithm="HS256")
+    return jwt.encode(corpo, _chave(CHAVE_JWT), algorithm="HS256")
 
 
 def ler_jwt(token: str) -> tuple[int, int] | None:
     """(usuario_id, versao_sessao), ou None se inválido/expirado."""
     try:
-        corpo = jwt.decode(token, _chave("APP_SECRET_KEY"), algorithms=["HS256"], options={"require": ["sub", "exp"]})
+        corpo = jwt.decode(token, _chave(CHAVE_JWT), algorithms=["HS256"], options={"require": ["sub", "exp"]})
         return int(corpo["sub"]), int(corpo.get("v", 0))
     except (jwt.InvalidTokenError, ValueError, TypeError):
         return None

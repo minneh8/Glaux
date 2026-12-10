@@ -1,6 +1,6 @@
 """Eventos editáveis do calendário: criar, mover, redimensionar, excluir, desfazer e escopos."""
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
@@ -189,3 +189,35 @@ def test_prova_do_aluno_vira_avaliacao_da_materia(cliente, seg):
     # Excluída, some dos prazos.
     assert cliente.request("DELETE", f"/api/eventos/{r['id']}", params={"escopo": "todas"}).status_code in (200, 204)
     assert not [p for p in cliente.get(f"/api/materias/{MID}").json()["prazos"] if p.get("fonte") == "aluno"]
+
+
+# ---------------------------------------------------------------------------
+# Fuso: registro criado às 22h de Brasília (01h UTC do dia seguinte)
+# ---------------------------------------------------------------------------
+BRASILIA = timezone(timedelta(hours=-3))
+
+
+def test_evento_das_22h_de_brasilia_fica_no_mesmo_dia(cliente, seg, tipo_banco):
+    inicio = datetime.combine(seg, time(22, 0), BRASILIA)
+    corpo = {"titulo": "Revisão noturna", "tipo": "estudo", "materiaId": MID,
+             "inicio": inicio.isoformat(), "fim": (inicio + timedelta(hours=1)).isoformat()}
+    assert cliente.post("/api/eventos", json=corpo).status_code == 201
+    (ev,) = _editaveis(cliente)
+    volta = datetime.fromisoformat(ev["start"]).astimezone(BRASILIA)
+    assert (volta.date(), volta.hour) == (seg, 22)
+    if tipo_banco == "mongo":
+        doc = cliente.app.state.banco.db.eventos.find_one({})
+        assert doc["inicio"] == datetime.combine(seg + timedelta(days=1), time(1, 0), timezone.utc)
+
+
+def test_resumo_das_22h_de_brasilia_mostra_o_dia_local(cliente, monkeypatch, tipo_banco):
+    momento = datetime(2026, 12, 15, 22, 30, tzinfo=BRASILIA)
+    if tipo_banco == "mongo":
+        monkeypatch.setattr("src.db.banco_mongo.agora", lambda: momento.astimezone(timezone.utc))
+    else:
+        monkeypatch.setattr("api.db.agora_iso", lambda: momento.astimezone(timezone.utc).isoformat())
+    assert cliente.post("/api/resumos", json={"materia_id": MID, "tema": "sql"}).status_code in (200, 202)
+    (r,) = cliente.get("/api/resumos").json()
+    criado = datetime.fromisoformat(r["criadoEm"].replace("Z", "+00:00"))
+    assert criado.utcoffset() == timedelta(0)  # a API manda em UTC (o front converte com new Date)
+    assert criado.astimezone(BRASILIA).date() == date(2026, 12, 15)

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dotenv import load_dotenv  # noqa: E402
 
 from api import config, dados  # noqa: E402
-from api.db import Banco  # noqa: E402
+from api.db import abrir_banco  # noqa: E402
 
 ROTULO = {"tarefa": "tarefa", "avaliacao": "avaliação", "componente_nota": "componente da nota",
           "nota_consolidada": "nota consolidada"}
@@ -38,7 +38,7 @@ def main() -> int:
     load_dotenv(config.RAIZ_REPO / ".env")
 
     raw = config.dir_raw()
-    banco = Banco(config.caminho_db())
+    banco = abrir_banco(config.caminho_db())
     ids = [c for c in dados.cursos(raw) if args.curso in (None, c)]
 
     if args.atualizar:

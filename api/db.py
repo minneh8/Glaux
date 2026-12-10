@@ -720,6 +720,17 @@ class Banco:
         )]
 
 
+def abrir_banco(caminho_sqlite: Path):
+    """MongoDB (BancoMongo) se MONGODB_URI estiver definido; senão o SQLite em `caminho_sqlite`."""
+    from src.db import conexao
+
+    if conexao.configurado():
+        from src.db.banco_mongo import BancoMongo
+
+        return BancoMongo(conexao.banco_padrao())
+    return Banco(caminho_sqlite)
+
+
 def inicio_da_semana(d: datetime) -> datetime:
     """Domingo 00:00 (no fuso de d) da semana em que d cai."""
     base = d.replace(hour=0, minute=0, second=0, microsecond=0)

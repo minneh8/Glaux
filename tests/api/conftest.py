@@ -166,8 +166,10 @@ def chaves(monkeypatch):
     monkeypatch.setenv("APP_SECRET_KEY", "chave-de-teste-" + "x" * 40)
     monkeypatch.setenv("FERNET_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("FRONT_ORIGIN", ORIGEM)
-    monkeypatch.delenv("PERMITIR_TOKEN_ENV", raising=False)
-    monkeypatch.delenv("COOKIE_SEGURO", raising=False)
+    # Importar api.main carrega o .env real: nada dele pode valer nos testes (nem o Atlas).
+    for nome in ("PERMITIR_TOKEN_ENV", "COOKIE_SEGURO", "JWT_SECRET", "CANVAS_TOKEN_KEY", "MONGODB_URI",
+                 "MONGODB_DB"):
+        monkeypatch.delenv(nome, raising=False)
     from api.auth import limite_login
 
     limite_login._tentativas.clear()
@@ -195,11 +197,40 @@ def matricular(c, *cids, uid=UID):
     banco.definir_matriculas({cid: str(cid) for cid in atuais | {int(x) for x in cids}})
 
 
+def banco_mongomock():
+    """BancoMongo sobre um mongomock novo (base vazia, com os índices de produção)."""
+    import mongomock
+
+    from src.db.banco_mongo import BancoMongo
+    from src.db.conexao import criar_indices
+
+    db = mongomock.MongoClient(tz_aware=True)["glaux_teste"]
+    criar_indices(db)
+    return BancoMongo(db, fechar_cliente=True)
+
+
+def conteudo_bruto(banco) -> bytes:
+    """Tudo o que o banco guardou, como bytes (o arquivo do SQLite ou os documentos do Mongo)."""
+    if hasattr(banco, "caminho"):
+        return banco.caminho.read_bytes()
+    import bson
+
+    return b"".join(bson.encode(doc) for nome in banco.db.list_collection_names() for doc in banco.db[nome].find())
+
+
+# Os testes da API rodam nos dois bancos: SQLite (fallback) e MongoDB (mongomock).
+@pytest.fixture(params=["sqlite", "mongo"])
+def tipo_banco(request):
+    return request.param
+
+
 @pytest.fixture
-def app(tmp_path, monkeypatch, servicos):
+def app(tmp_path, monkeypatch, servicos, tipo_banco):
     monkeypatch.setenv("GLAUX_DATA_DIR", str(tmp_path))
     montar_dados(tmp_path)
-    return criar_app(servicos=servicos, jobs=GerenciadorJobs(sincrono=True), buscar_nomes=False)
+    fabrica = banco_mongomock if tipo_banco == "mongo" else None
+    return criar_app(servicos=servicos, jobs=GerenciadorJobs(sincrono=True), buscar_nomes=False,
+                     fabrica_banco=fabrica)
 
 
 @pytest.fixture

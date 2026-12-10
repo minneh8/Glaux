@@ -9,7 +9,7 @@ from api import seguranca
 from api.db import Banco
 from src.state import CanvasCourse
 
-from .conftest import CURSO, NOME_CANVAS, ORIGEM, SENHA, _gravar, _iso, cadastrar, pessoal
+from .conftest import CURSO, NOME_CANVAS, ORIGEM, SENHA, _gravar, _iso, cadastrar, conteudo_bruto, pessoal
 
 MID = str(CURSO)
 
@@ -117,7 +117,7 @@ def test_token_cifrado_no_banco(anonimo, servicos):
     assert cifrado and "token-canvas-secreto-123" not in cifrado
     assert seguranca.decifrar(cifrado) == "token-canvas-secreto-123"
     # O arquivo do banco também não tem o token em texto puro.
-    assert b"token-canvas-secreto-123" not in anonimo.app.state.banco.caminho.read_bytes()
+    assert b"token-canvas-secreto-123" not in conteudo_bruto(anonimo.app.state.banco)
 
 
 def test_token_invalido_tem_mensagem_clara(anonimo):
