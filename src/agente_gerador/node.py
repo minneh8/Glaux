@@ -90,4 +90,5 @@ def gerador_questoes_node(state: GlauxState) -> dict[str, Any]:
         "generated_questions": [questao.model_dump() for questao in resultado.questoes],
         "generation_status": resultado.status,
         "generation_message": resultado.mensagem,
+        "generation_suggestions": list(resultado.sugestoes),
     }

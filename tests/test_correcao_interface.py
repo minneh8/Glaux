@@ -119,7 +119,8 @@ def _app_questoes():
         acoes.__dict__["_ultimo_pedido"] = kwargs
         return {
             "erro": None,
-            "resultados": {"gerador": {"status": "ok", "questoes": [questao_multipla(), questao_dissertativa()]}},
+            "resultados": {"gerador": acoes.__dict__.get("_gerador_falso") or {
+                "status": "ok", "questoes": [questao_multipla(), questao_dissertativa()]}},
             "agentes": ["gerador"],
             "tempos": {"gerador": 0.1},
             "tempo_total": 0.1,
@@ -386,3 +387,20 @@ def test_simulado_de_revisao_mostra_questoes_e_grava_no_historico(app_test, monk
     assert acoes.__dict__["_ultimo_pedido"]["foco"] == ["roteamento"]
     salvo = historico.ultimo(42)
     assert salvo["revisao"] is True and salvo["tema"] == "revisão: Camada de Rede"
+
+
+
+def test_tema_barrado_mostra_sugestao_e_o_clique_preenche_o_tema(app_test, monkeypatch):
+    monkeypatch.setitem(acoes.__dict__, "_gerador_falso", {
+        "status": "sem_material", "questoes": [],
+        "mensagem": 'Não encontrei no material desta disciplina as palavras "gestao".',
+        "sugestoes": ["gerenciamento de redes", "administração de redes"],
+    })
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("gestão de redes")
+    at.button(key="btn_quest").click().run()
+    assert any("gestao" in w.value for w in at.warning)
+    at.button(key="btn_sugestao_1").click().run()
+    assert not at.exception
+    assert at.text_input(key="tema_quest").value == "gerenciamento de redes"

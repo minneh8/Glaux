@@ -127,6 +127,9 @@ class ResultadoGeracao(BaseModel):
     status: Literal["ok", "sem_material", "erro"]
     questoes: list[Questao] = Field(default_factory=list)
     mensagem: str | None = None
+    # Temas reescritos com termos do material, quando o tema foi barrado por ter
+    # palavras que o material não usa (ver service.sugerir_temas).
+    sugestoes: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _status_coerente(self) -> Self:
