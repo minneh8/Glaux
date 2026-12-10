@@ -383,7 +383,7 @@ def gerar_resumo(pedido: PedidoResumo, request: Request):
 
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando o material da aula")
-        resumo = servicos.gerar_resumo(cid, nome_canvas, tema)
+        resumo = servicos.gerar_resumo(cid, nome_canvas, tema, pessoal_dir=banco.pasta_raw_pessoal)
         if resumo.topic_title == "Matéria não indexada":
             raise ErroAPI(422, "Material ainda não indexado.", MSG_SEM_INDICE)
         texto = (resumo.summary_text or "").strip()

@@ -70,11 +70,12 @@ class Servicos:
         return classificar_llm(atividade, grupo)
 
     # --- Tutor ----------------------------------------------------------------
-    def gerar_resumo(self, course_id: int, nome: str, tema: str):
-        """CourseSummary do Agente Tutor (RAG + LLM)."""
+    def gerar_resumo(self, course_id: int, nome: str, tema: str, pessoal_dir=None):
+        """CourseSummary do Agente Tutor (RAG + LLM). `pessoal_dir`: a pasta pessoal do usuário."""
         from src.agente_tutor.service import TutorService
 
-        service = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()))
+        service = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()),
+                               pessoal_dir=str(pessoal_dir) if pessoal_dir else None)
         return service.generate_summary_for_course(course_id, nome, tema=tema)
 
     def estruturar_resumo(self, texto: str, fontes: list[dict]) -> str:

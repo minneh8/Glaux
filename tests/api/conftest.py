@@ -131,8 +131,9 @@ class ServicosFalsos:
         self.chamadas_llm_atividade.append(atividade.get("nome"))
         return self.resposta_llm_atividade
 
-    def gerar_resumo(self, course_id, nome, tema):
+    def gerar_resumo(self, course_id, nome, tema, pessoal_dir=None):
         self.chamadas_resumo.append((course_id, nome, tema))
+        self.pessoal_dir_resumo = pessoal_dir
         return CourseSummary(
             course_id=course_id, course_name=nome, topic_title=self.resumo_titulo,
             summary_text=self.resumo_texto,

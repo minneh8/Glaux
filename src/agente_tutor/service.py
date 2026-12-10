@@ -85,9 +85,13 @@ class TutorService:
         processed_dir: str = "data/processed",
         model_name: str = "openai/gpt-oss-20b",
         temperature: float = 0.0,
+        pessoal_dir: Optional[str] = None,
     ):
+        """`pessoal_dir`: pasta pessoal do usuário (API), com <curso>/assignments.json.
+        Sem ela (CLI, Streamlit), as tarefas vêm de raw_dir, como antes."""
         self.raw_dir = Path(raw_dir)
         self.processed_dir = Path(processed_dir)
+        self.pessoal_dir = Path(pessoal_dir) if pessoal_dir else None
         self.model_name = model_name
         self.temperature = temperature
         self._api_key = os.getenv("GROQ_API_KEY")
@@ -104,6 +108,18 @@ class TutorService:
             )
         return self._llm
 
+    def _ler_tarefas(self, course_id: int) -> Optional[List[Dict[str, Any]]]:
+        """assignments.json do aluno: da pasta pessoal (API) ou de raw_dir (CLI).
+
+        None quando o curso ainda não tem tarefas sincronizadas.
+        """
+        base = getattr(self, "pessoal_dir", None) or self.raw_dir
+        arquivo = Path(base) / str(course_id) / "assignments.json"
+        if not arquivo.exists():
+            return None
+        with open(arquivo, "r", encoding="utf-8") as f:
+            return json.load(f)
+
     # --------------------------------------------------------------------------
     # 1. CRONOGRAMA & TAREFAS
     # --------------------------------------------------------------------------
@@ -112,12 +128,9 @@ class TutorService:
         now = datetime.now(timezone.utc)
 
         for course in courses:
-            assignments_file = self.raw_dir / str(course.id) / "assignments.json"
-            if not assignments_file.exists():
+            assignments = self._ler_tarefas(course.id)
+            if assignments is None:
                 continue
-
-            with open(assignments_file, "r", encoding="utf-8") as f:
-                assignments = json.load(f)
 
             for assign in assignments:
                 if assign.get("submitted", False):
@@ -316,14 +329,11 @@ class TutorService:
         )
 
         canvas_scores: List[float] = []
-        assign_file = self.raw_dir / str(course_id) / "assignments.json"
-        if assign_file.exists():
-            with open(assign_file, "r", encoding="utf-8") as f:
-                for a in json.load(f):
-                    score = a.get("score")
-                    possible = a.get("points_possible")
-                    if score is not None and possible and float(possible) > 0:
-                        canvas_scores.append((float(score) / float(possible)) * 10.0)
+        for a in self._ler_tarefas(course_id) or []:
+            score = a.get("score")
+            possible = a.get("points_possible")
+            if score is not None and possible and float(possible) > 0:
+                canvas_scores.append((float(score) / float(possible)) * 10.0)
 
         canvas_avg = (
             round(sum(canvas_scores) / len(canvas_scores), 2)
