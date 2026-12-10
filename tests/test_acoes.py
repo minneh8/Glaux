@@ -218,3 +218,60 @@ def test_erro_generico_sem_stack_trace(tmp_path):
         "SINCRONIZAR_CANVAS", 1, raw_dir=str(tmp_path), agentes=agentes)
     assert "algo inesperado" in res["erro"]
     assert res["erro"].startswith("Não foi possível concluir a ação")
+
+
+# --------------------------------------------------------------------------
+# Canvas indisponível: a mensagem mostra a causa real (ex.: certificado HTTPS)
+# --------------------------------------------------------------------------
+def _canvas_off(original: Exception):
+    from src.agente_canvas.service import CanvasUnavailableError
+
+    try:
+        try:
+            raise original
+        except Exception as e:
+            raise CanvasUnavailableError("Canvas indisponivel ao validar o token") from e
+    except CanvasUnavailableError as erro:
+        return erro
+
+
+def test_canvas_off_com_ssl_mostra_causa_e_solucao():
+    import requests
+
+    erro = _canvas_off(requests.exceptions.SSLError(
+        "HTTPSConnectionPool(host='puc-campinas.instructure.com', port=443): "
+        "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed"
+    ))
+    msg = acoes.mensagem_canvas_off(erro)
+    assert msg.startswith(acoes.MSG_ERRO_CANVAS_OFF)
+    assert "SSLError" in msg
+    assert "pip-system-certs" in msg
+
+
+def test_canvas_off_sem_ssl_nao_sugere_certificado():
+    import requests
+
+    erro = _canvas_off(requests.exceptions.ConnectionError("Name or service not known"))
+    msg = acoes.mensagem_canvas_off(erro)
+    assert "ConnectionError: Name or service not known" in msg
+    assert "pip-system-certs" not in msg
+
+
+def test_causa_canvas_corta_texto_longo_e_funciona_sem_encadeamento():
+    from src.agente_canvas.service import CanvasUnavailableError
+
+    causa = acoes.causa_canvas(CanvasUnavailableError("x" * 500))
+    assert causa.startswith("CanvasUnavailableError: x")
+    assert len(causa) == acoes.MAX_CAUSA
+
+
+def test_executar_mostra_causa_quando_canvas_cai():
+    import requests
+
+    def canvas_fora(_state):
+        raise _canvas_off(requests.exceptions.SSLError("certificate verify failed"))
+
+    r = acoes.executar_acao(
+        "SINCRONIZAR_CANVAS", 1, agentes={"canvas": canvas_fora}
+    )
+    assert "SSLError: certificate verify failed" in r["erro"]

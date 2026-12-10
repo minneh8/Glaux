@@ -42,11 +42,38 @@ MSG_ERRO_CANVAS_OFF = (
     "O Canvas está indisponível no momento (rede ou servidor fora do ar). "
     "Tente sincronizar de novo mais tarde."
 )
+MSG_DICA_SSL = (
+    " O Python não confiou no certificado HTTPS desta rede (comum em redes de"
+    " universidade). Rode `pip install pip-system-certs` e reinicie o app."
+)
+MAX_CAUSA = 160
 MSG_ERRO_SEM_INDICE = (
     "Esta disciplina ainda não foi indexada no RAG. "
     "Sincronize o Canvas para baixar e indexar o material primeiro."
 )
 MSG_ERRO_GENERICO = "Não foi possível concluir a ação: {detalhe}"
+
+
+def causa_canvas(e: BaseException) -> str:
+    """Erro original por trás de um CanvasUnavailableError, em uma linha curta.
+
+    Ex.: "SSLError: certificate verify failed". Usa a exceção encadeada
+    (raise ... from e) e não inclui cabeçalhos da requisição, logo nem o token.
+    """
+    original = e.__cause__ or e
+    texto = " ".join(str(original).split())
+    causa = f"{type(original).__name__}: {texto}" if texto else type(original).__name__
+    return causa if len(causa) <= MAX_CAUSA else causa[: MAX_CAUSA - 1] + "…"
+
+
+def mensagem_canvas_off(e: BaseException) -> str:
+    """MSG_ERRO_CANVAS_OFF com a causa técnica e, se for certificado, a solução."""
+    causa = causa_canvas(e)
+    msg = f"{MSG_ERRO_CANVAS_OFF} Causa: {causa}."
+    tipos = {type(c).__name__ for c in (e, e.__cause__) if c is not None}
+    if "SSLError" in tipos or "CERTIFICATE_VERIFY_FAILED" in causa.upper():
+        msg += MSG_DICA_SSL
+    return msg
 
 
 # --------------------------------------------------------------------------
@@ -280,8 +307,8 @@ def executar_acao(
         erro = str(e)
     except CanvasAuthError as e:
         erro = str(e)
-    except CanvasUnavailableError:
-        erro = MSG_ERRO_CANVAS_OFF
+    except CanvasUnavailableError as e:
+        erro = mensagem_canvas_off(e)
     except Exception as e:
         if _eh_erro_groq(e):
             erro = MSG_ERRO_GROQ

@@ -46,7 +46,7 @@ def mensagem_erro(e: Exception) -> str:
     if isinstance(e, CanvasAuthError):
         return str(e)
     if isinstance(e, CanvasUnavailableError):
-        return acoes.MSG_ERRO_CANVAS_OFF
+        return acoes.mensagem_canvas_off(e)
     return f"Não foi possível concluir: {e}"
 
 
