@@ -133,3 +133,106 @@ linha de base, esta rodada e a inspeção da resposta crua).
 **Índices já existentes não se atualizam sozinhos com a regra "duplicada"**: o
 `indexar.py` só reindexa quando os PDFs mudam. Quem já tem o curso indexado precisa
 rodar `python scripts/indexar.py <curso> --forcar`.
+
+## Rodada 2 (10/12): com as correções de 09/12 e o índice reindexado
+
+Mesmos temas e quantidades. Commits até `8e71875` (a sugestão de termo, `a472981`, não
+muda a geração). Tokens do 20b: 85 mil (64,5 mil com 5 questões + 20,6 mil com 10).
+
+### 5 questões por tema
+
+| grupo | tema | pedidas | vindas por chamada | status | chamadas | falhas | tokens | tempo (s) | correta antes → depois |
+|---|---|---|---|---|---|---|---|---|---|
+| dentro | modelo OSI | 5 | 5 | ok | 1 | — | 5537 | 90.5 | CCB → BAA |
+| dentro | conceitos básicos de comunicação de dados | 5 | 5 | erro | 3 | descartada: alternativas quase iguais, quantidade errada, limite do Groq (429), limite do Groq (429) | 6172 | 10.0 | — |
+| dentro | camada física | 5 | 5 | ok | 1 | — | 6066 | 3.4 | BBB → DBB |
+| dentro | camada de enlace | 5 | 5 | ok | 1 | — | 5901 | 2.5 | CBB → BDC |
+| dentro | camada de rede | 5 | 5 | ok | 1 | — | 6132 | 2.9 | BBB → ACC |
+| dentro | modalidades de comutação | 5 | 5 | erro | 3 | questão inválida, quantidade errada, limite do Groq (429), limite do Groq (429) | 5330 | 3.3 | — |
+| dentro | camada de transporte | 5 | 9 | ok | 1 | — | 5659 | 2.6 | BBB → BDA |
+| dentro | camada de aplicação | 5 | 5 | ok | 1 | — | 5502 | 2.7 | CBD → CBD |
+| dentro | gerência de redes | 5 | 5 | ok | 1 | — | 5945 | 2.6 | BBBA → BDBB |
+| dentro | segurança de redes | 5 | 5 | ok | 1 | — | 6325 | 4.2 | BAA → AAC |
+| fora | fundamentos da qualidade | 5 | 9 | ok | 1 | — | 5975 | 2.4 | CDB → BAC |
+| fora | gestão da qualidade | 5 | — | sem_material | 0 | — | — | 0.1 | — |
+| fora | normas ISO 9000 | 5 | — | sem_material | 0 | — | — | 0.1 | — |
+| fora | norma ISO/IEC 25010 | 5 | — | sem_material | 0 | — | — | 0.1 | — |
+| fora | norma ISO/IEC/IEEE 12207 | 5 | — | sem_material | 0 | — | — | 0.3 | — |
+| fora | modelo de qualidade CMMI | 5 | — | sem_material | 0 | — | — | 0.1 | — |
+
+
+- Temas de dentro (10): ok 8 · sem_material 0 · erro 2
+- Temas de fora (6): ok 1 · sem_material 5 · erro 0 (o esperado é tudo em sem_material)
+- ok na 1ª tentativa: 9 de 9
+- Retentativas: 4 (motivos: limite do Groq (429) 4, quantidade errada 2, descartada: alternativas quase iguais 1, questão inválida 1)
+- Tempo por geração: média 8.0 s, máximo 90.5 s
+- Tokens do Groq: total 64544, média por geração que chamou o LLM 5868
+- Múltiplas com aviso de correta sem apoio no trecho: 1 de 28
+- Letra correta antes de embaralhar: A 3 · B 18 · C 5 · D 2
+- Letra correta depois de embaralhar: A 7 · B 10 · C 6 · D 5
+
+### 10 questões por tema
+
+| grupo | tema | pedidas | vindas por chamada | status | chamadas | falhas | tokens | tempo (s) | correta antes → depois |
+|---|---|---|---|---|---|---|---|---|---|
+| dentro | camada de enlace | 10 | 10 | erro | 3 | referência inventada, quantidade errada, limite do Groq (429), limite do Groq (429) | 7053 | 10.9 | — |
+| dentro | camada de rede | 10 | 10 | ok | 1 | — | 7039 | 3.9 | BCCBACA → ACADBDA |
+| dentro | camada de transporte | 10 | 10 | ok | 1 | — | 6501 | 3.3 | BDCB → ADAC |
+
+
+- Temas de dentro (3): ok 2 · sem_material 0 · erro 1
+- Temas de fora (0): ok 0 · sem_material 0 · erro 0 (o esperado é tudo em sem_material)
+- ok na 1ª tentativa: 2 de 2
+- Retentativas: 2 (motivos: limite do Groq (429) 2, referência inventada 1, quantidade errada 1)
+- Tempo por geração: média 6.0 s, máximo 10.9 s
+- Tokens do Groq: total 20593, média por geração que chamou o LLM 6864
+- Múltiplas com aviso de correta sem apoio no trecho: 2 de 11
+- Letra correta antes de embaralhar: A 2 · B 4 · C 4 · D 1
+- Letra correta depois de embaralhar: A 5 · B 1 · C 2 · D 3
+
+### Antes × 09/12 × 10/12
+
+| métrica | antes | 09/12 | 10/12 |
+|---|---|---|---|
+| 5 questões, dentro: ok / sem_material / erro | 8 / 2 / 0 | 6 / 2 / 2 | **8 / 0 / 2** |
+| 5 questões, fora gerando questões (deveria ser 0) | 1 de 6 | 2 de 6 | **1 de 6** (5 barrados sem chamar o Groq) |
+| 10 questões: ok / sem_material / erro | 2 / 1 / 0 | 3 / 0 / 0 | 2 / 0 / 1 |
+| ok na 1ª chamada (entre as que saíram ok) | 7 de 9 | 7 de 8 | **9 de 9** (5) e 2 de 2 (10) |
+| tokens por geração que chamou o LLM (5 / 10) | 4199 / 5675 | 4600 / 7884 | 5868 / 6864 |
+| múltiplas com aviso "correta sem apoio" | 4 de 42 | 5 de 24 | 1 de 28 e 2 de 11 |
+
+### O que a rodada 2 mostrou
+
+- **Os 2 temas de dentro que eram `sem_material` agora geram**: "camada de aplicação"
+  saiu ok (efeito da regra "duplicada" no RAG) e "conceitos básicos de comunicação de
+  dados" trouxe 4 questões válidas na 1ª chamada (efeito dos 30 trechos sem
+  quase-repetidos); só não completou por causa do problema abaixo.
+- **Os 3 erros são todos 429 de limite POR MINUTO** [Certeza, mensagem do Groq: "tokens
+  per minute (TPM): Limit 8000, Used 5025, Requested 5501. Please try again in
+  18.945s"]. Com até 20 trechos, cada chamada pede ~5,5–6 mil tokens; quando falta 1
+  questão, a chamada de completar sai logo depois da 1ª e estoura os 8 mil por minuto.
+  O código tenta de novo na hora, e as 2 tentativas restantes caem no mesmo 429. Este
+  problema foi criado pelo aumento de trechos (`8e71875`) junto com as 3 tentativas
+  (`fc22653`): sem ele, os 3 temas teriam ido para a chamada de completar.
+- **"fundamentos da qualidade" continua passando**: as duas palavras aparecem nos
+  trechos recuperados ("fundamentos" está no nome da disciplina), então a barreira não
+  pega, e o LLM gerou questões.
+- A barreira de tema fora barrou 5 de 6 temas de fora sem gastar tokens.
+
+## Sugestão de termo para tema barrado (`a472981`, sem Groq)
+
+E5 local comparando a palavra que faltou (na grafia do aluno) com as palavras dos
+trechos; sugere só se todas as que faltaram têm parecida com similaridade >= 0,96.
+Medido em 10/12 no curso 94256 (1 a 2 s por tema barrado, depois de o E5 carregar):
+
+| tema | sugestões |
+|---|---|
+| gestão de redes | gerenciamento de redes; administração de redes |
+| camada de aplicativos | camada de aplicações |
+| gestão da qualidade | gerenciamento da qualidade; administração da qualidade (ruim) |
+| cálculo diferencial | matemática diferente (ruim) |
+| programação orientada a objetos | programação orientado a objetos (ruim) |
+| receita de bolo, normas ISO 9000, CMMI, história do Brasil, banco de dados relacional, cabeamento estruturado | nenhuma |
+
+Com a grafia sem acento ("gestao"), o E5 errava: a 1ª sugestão era "precisa". As
+sugestões ruins aparecem só como botão; o aluno decide se usa.
