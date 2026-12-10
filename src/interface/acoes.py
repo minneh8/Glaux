@@ -191,6 +191,7 @@ def _agente_gerador(state: GlauxState) -> Dict[str, Any]:
             "questoes": updates.get("generated_questions", []),
             "status": updates.get("generation_status"),
             "mensagem": updates.get("generation_message"),
+            "sugestoes": updates.get("generation_suggestions") or [],
         },
     }
 

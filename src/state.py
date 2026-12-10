@@ -83,4 +83,5 @@ class GlauxState(BaseModel):
     generated_questions: List[Dict[str, Any]] = Field(default_factory=list)
     generation_status: Optional[str] = None
     generation_message: Optional[str] = None
+    generation_suggestions: List[str] = Field(default_factory=list)
     quiz_answers: Optional[Dict[str, str]] = None

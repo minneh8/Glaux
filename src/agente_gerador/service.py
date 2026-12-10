@@ -74,6 +74,14 @@ MENSAGEM_TEMA_FORA = (
     'Não encontrei no material desta disciplina as palavras "{faltam}" do tema '
     '"{tema}". Escreva o tema com os termos usados nas aulas.'
 )
+MENSAGEM_SUGESTOES = " Termos parecidos no material: {sugestoes}."
+# Sugestão de termo para tema barrado: a palavra do material mais parecida (E5) com a
+# que faltou, só se a similaridade for >= CORTE_SUGESTAO para TODAS as que faltaram.
+# Medido em 10/12 no curso 94256: sinônimos reais ficaram entre 0,964 e 0,985
+# ("gestão" -> "gerenciamento", "aplicativos" -> "aplicações"); a maioria das
+# sugestões sem sentido ficou abaixo de 0,95, mas algumas passaram (0,96 a 0,97).
+CORTE_SUGESTAO = 0.96
+MAX_SUGESTOES = 2
 MENSAGEM_LLM_RECUSOU = (
     'O material encontrado sobre "{tema}" não é suficiente para {quantidade} questões. '
     "Tente um tema mais específico ou peça menos questões."
@@ -160,6 +168,53 @@ def palavras_do_tema_ausentes(tema: str, trechos: Sequence[dict]) -> list[str]:
         p for p in sorted(palavras_de_conteudo(tema))
         if not re.search(r"\b" + re.escape(p), texto)
     ]
+
+
+def sugerir_temas(
+    tema: str,
+    faltam: Sequence[str],
+    trechos: Sequence[dict],
+    embutir: Embutir,
+    maximo: int = MAX_SUGESTOES,
+) -> list[str]:
+    """O tema reescrito com as palavras do material mais parecidas com as que faltaram.
+
+    faltam vem de palavras_do_tema_ausentes (normalizadas). O E5 compara a palavra como
+    o aluno escreveu (com acento: sem ele a comparação piora muito) com as palavras de
+    conteúdo dos trechos. Devolve até `maximo` temas (a 1ª, a 2ª... palavra mais
+    parecida), só enquanto todas as que faltaram têm parecida >= CORTE_SUGESTAO.
+    """
+    escritas = {normalizar(p): p for p in re.findall(r"\w+", tema)}
+    do_tema = palavras_de_conteudo(tema)
+    vocabulario: dict[str, str] = {}
+    for trecho in trechos:
+        for palavra in re.findall(r"\w+", str(trecho["texto"])):
+            chave = normalizar(palavra)
+            if (chave and not chave.isdigit() and chave not in do_tema
+                    and chave in palavras_de_conteudo(palavra)):
+                vocabulario.setdefault(chave, palavra.lower())
+    if not faltam or not vocabulario:
+        return []
+    formas = list(vocabulario.values())
+    vetores = embutir([escritas.get(f, f) for f in faltam] + formas)
+    vetores_faltam, vetores_formas = vetores[: len(faltam)], vetores[len(faltam):]
+    parecidas = []
+    for vetor in vetores_faltam:
+        ordem = sorted(((_cosseno(vetor, outro), forma)
+                        for outro, forma in zip(vetores_formas, formas)), reverse=True)
+        parecidas.append([forma for sim, forma in ordem[:maximo] if sim >= CORTE_SUGESTAO])
+    temas = []
+    for i in range(maximo):
+        if any(len(opcoes) <= i for opcoes in parecidas):
+            break
+        troca = {f: opcoes[i] for f, opcoes in zip(faltam, parecidas)}
+        temas.append(re.sub(r"\w+", lambda m: troca.get(normalizar(m.group()), m.group()), tema))
+    return temas
+
+
+def _cosseno(a: Sequence[float], b: Sequence[float]) -> float:
+    # Os vetores do E5 vêm normalizados: o produto escalar já é o cosseno.
+    return sum(x * y for x, y in zip(a, b))
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:
@@ -418,10 +473,11 @@ def gerar_questoes(
     if faltam:
         # O E5 dá score parecido a temas de fora ("gestão da qualidade" ~ "gerência
         # de redes"); sem as palavras do tema nos trechos, nem chama o LLM.
-        return ResultadoGeracao(
-            status="sem_material",
-            mensagem=MENSAGEM_TEMA_FORA.format(faltam=", ".join(faltam), tema=tema),
-        )
+        sugestoes = sugerir_temas(tema, faltam, trechos, embutir or _embutir_padrao())
+        mensagem = MENSAGEM_TEMA_FORA.format(faltam=", ".join(faltam), tema=tema)
+        if sugestoes:
+            mensagem += MENSAGEM_SUGESTOES.format(sugestoes="; ".join(sugestoes))
+        return ResultadoGeracao(status="sem_material", mensagem=mensagem, sugestoes=sugestoes)
     trechos = trechos_novos_primeiro(trechos, anteriores)
     enunciados_anteriores = [str(a.get("enunciado") or "") for a in anteriores]
 

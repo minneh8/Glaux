@@ -345,6 +345,11 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
         gerador = res["resultados"].get("gerador") or {}
         if gerador.get("status") != "ok":
             st.warning(gerador.get("mensagem") or "Não foi possível gerar as questões.")
+            for n, sugestao in enumerate(gerador.get("sugestoes") or [], start=1):
+                # on_click roda antes do próximo desenho: só assim dá para trocar o
+                # valor do campo do tema (depois do widget criado, o Streamlit recusa).
+                st.button(f"Usar: {sugestao}", key=f"btn_sugestao_{n}",
+                          on_click=st.session_state.update, kwargs={"tema_quest": sugestao})
         trocar_simulado(curso_id, gerador.get("questoes", []), tema.strip(), dificuldade)
         rodape_execucao(res)
 

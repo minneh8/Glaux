@@ -49,7 +49,9 @@ def test_no_grava_as_questoes_e_o_status(monkeypatch):
         estado(tema="overfitting", curso_alvo=42, quantidade_questoes=5)
     )
 
-    assert set(saida) == {"generated_questions", "generation_status", "generation_message"}
+    assert set(saida) == {"generated_questions", "generation_status", "generation_message",
+                          "generation_suggestions"}
+    assert saida["generation_suggestions"] == []
     assert saida["generation_status"] == "ok"
     assert saida["generation_message"] is None
     assert len(saida["generated_questions"]) == 5
