@@ -360,14 +360,27 @@ class TutorService:
             "weak_topics": weak_topics,
         }
 
-    def _detectar_prova_proxima(self, course_id: int, now: datetime) -> Optional[int]:
-        """Verifica em announcements.json se há menção a prova futura e retorna dias restantes."""
-        ann_file = self.raw_dir / str(course_id) / "announcements.json"
-        if not ann_file.exists():
-            return None
+    def _ler_avisos(self, course_id: int) -> Optional[List[Dict[str, Any]]]:
+        """Avisos do curso de onde o Agente Canvas grava: banco (armazém) ou raw/<curso>/avisos.json.
 
-        with open(ann_file, "r", encoding="utf-8") as f:
-            announcements = json.load(f)
+        announcements.json (nome antigo, que nada mais grava) só vale se avisos.json não existir.
+        """
+        armazem = getattr(self, "armazem", None)
+        if armazem is not None:
+            return armazem.ler_avisos(course_id)
+        pasta = self.raw_dir / str(course_id)
+        for nome in ("avisos.json", "announcements.json"):
+            arquivo = pasta / nome
+            if arquivo.exists():
+                with open(arquivo, "r", encoding="utf-8") as f:
+                    return json.load(f)
+        return None
+
+    def _detectar_prova_proxima(self, course_id: int, now: datetime) -> Optional[int]:
+        """Verifica nos avisos do curso se há menção a prova futura e retorna dias restantes."""
+        announcements = self._ler_avisos(course_id)
+        if not announcements:
+            return None
 
         menor_prazo: Optional[int] = None
         for ann in announcements:
