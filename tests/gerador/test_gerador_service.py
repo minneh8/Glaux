@@ -667,7 +667,7 @@ def test_429_com_espera_curta_espera_e_tenta_de_novo(monkeypatch):
     assert len(chamadas) == 2
 
 
-@pytest.mark.parametrize("retry_after", ["31", None, "depois"])
+@pytest.mark.parametrize("retry_after", ["61", None, "depois"])
 def test_429_com_espera_longa_ou_sem_prazo_falha_na_hora(monkeypatch, retry_after):
     chamadas, esperas = _groq_que_falha(monkeypatch, erro_429(retry_after))
     with pytest.raises(groq.RateLimitError):
@@ -776,7 +776,14 @@ def test_429_por_minuto_sem_cabecalho_usa_o_tempo_da_mensagem(monkeypatch):
     assert len(chamadas) == 2
 
 
-def test_429_que_pede_mais_de_30_s_falha_na_hora(monkeypatch):
+def test_429_de_319_s_visto_em_10_12_espera(monkeypatch):
+    chamadas, esperas = _groq_que_falha(
+        monkeypatch, erro_429_tpm("... TPM ... Please try again in 31.867499999s."))
+    assert service.chamar_groq([]) == RespostaLLM("{}", "stop")
+    assert esperas == [31.867499999]
+
+
+def test_429_que_pede_mais_de_60_s_falha_na_hora(monkeypatch):
     chamadas, esperas = _groq_que_falha(
         monkeypatch, erro_429_tpm("... TPM ... Please try again in 1m5.2s."))
     with pytest.raises(groq.RateLimitError):
