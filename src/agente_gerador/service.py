@@ -60,9 +60,10 @@ CAMINHO_ENV = Path(__file__).resolve().parents[2] / ".env"  # .env na raiz do pr
 # máximo isto. Esperas maiores falham na hora, e quem chama decide o que fazer
 # (o gerador tenta de novo; a correção cai na autoavaliação).
 # Limite por minuto do Groq (429 de TPM): espera o que o Groq pede, até este teto. Em
-# 10/12, a chamada de completar logo depois da 1ª pediu esperas de 19 a 24 s; com o
-# teto antigo de 10 s, as tentativas seguintes caíam no mesmo 429.
-ESPERA_MAXIMA_429_S = 30.0
+# 10/12, a chamada de completar logo depois da 1ª pediu esperas de 19 a 24 s, e uma 3ª
+# tentativa depois de 2 JSON inválidos pediu 31,9 s; com tetos de 10 s e depois 30 s,
+# essas chamadas falhavam. Vale também para o corretor (mesmo chamar_groq).
+ESPERA_MAXIMA_429_S = 60.0
 _TENTE_EM = re.compile(r"try again in (?:(\d+)m)?(\d+(?:\.\d+)?)s", re.IGNORECASE)
 # A chamada que completa as questões que faltaram manda só os trechos ainda não usados
 # pelas aceitas, até este número: pede menos tokens e cabe melhor no limite por minuto.
