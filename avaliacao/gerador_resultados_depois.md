@@ -236,3 +236,22 @@ Medido em 10/12 no curso 94256 (1 a 2 s por tema barrado, depois de o E5 carrega
 
 Com a grafia sem acento ("gestao"), o E5 errava: a 1ª sugestão era "precisa". As
 sugestões ruins aparecem só como botão; o aluno decide se usa.
+
+## Rodada 3 (10/12): espera de até 30 s e completar com menos trechos (`ea68da0`)
+
+Só os 3 temas que deram erro na rodada 2. Tokens do 20b: ~18 mil pelo contador local (que não conta as chamadas recusadas com 400 e 429).
+
+| tema | pedidas | status | chamadas | falhas | tokens |
+|---|---|---|---|---|---|
+| conceitos básicos de comunicação de dados | 5 | **ok** | 1 | — | 5756 |
+| modalidades de comutação | 5 | erro | 3 | JSON sem a lista "questoes"; Groq recusou o JSON (400); 429 por minuto pedindo 31,9 s | 5266 |
+| camada de enlace | 10 | **ok** | 1 | — | 6842 |
+
+- "conceitos básicos de comunicação de dados" saiu `ok` pela primeira vez em todas as
+  rodadas (era `sem_material` antes e em 09/12).
+- "modalidades de comutação" falhou por outro caminho: as 2 primeiras chamadas vieram
+  com JSON inválido (nenhuma questão aceita, então as 3 chamadas foram do tamanho
+  cheio), e a 3ª levou 429 pedindo 31,9 s, logo acima do teto de 30 s. Nesse caso não
+  houve chamada de completar.
+- Nesta rodada nenhum tema precisou completar, então a espera e o completar menor não
+  foram exercitados com o Groq de verdade (só nos testes com dublês).
