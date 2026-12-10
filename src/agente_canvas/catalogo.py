@@ -111,17 +111,27 @@ class Catalogo:
 
 
 class EstadoAluno:
-    """Estado de sincronização de um aluno (data/canvas_state/<user_id>.json)."""
+    """Estado de sincronização de um aluno (data/canvas_state/<user_id>.json).
 
-    def __init__(self, pasta_estado: Path, user_id):
+    Com `armazem` (API com MongoDB), o mesmo estado fica no banco, na conta do usuário,
+    e nenhum arquivo é criado. O formato visto por do_curso() é o mesmo.
+    """
+
+    def __init__(self, pasta_estado: Path, user_id, armazem=None):
+        self.armazem = armazem
+        self.user_id = user_id
         self.caminho = Path(pasta_estado) / f"{user_id}.json"
-        self.dados: dict = ler_json(self.caminho, {})
+        self.dados: dict = armazem.ler_estado(user_id) if armazem is not None else ler_json(self.caminho, {})
 
     def do_curso(self, course_id) -> Optional[dict]:
         return self.dados.get(str(course_id))
 
     def gravar_curso(self, course_id, ultimo_updated_at, ultimo_file_id) -> None:
         """Registra o fim de uma sincronização bem-sucedida do curso."""
+        if self.armazem is not None:
+            self.dados[str(course_id)] = self.armazem.gravar_estado_curso(
+                course_id, ultimo_updated_at, ultimo_file_id, canvas_id=self.user_id)
+            return
         self.dados[str(course_id)] = {
             "ultimo_updated_at": ultimo_updated_at,
             "ultimo_file_id": ultimo_file_id,

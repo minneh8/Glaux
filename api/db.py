@@ -284,6 +284,10 @@ class Banco:
         with self._lock:
             self._con.close()
 
+    def armazem(self):
+        """No SQLite os agentes continuam gravando em arquivos (pasta do usuário): sem armazém."""
+        return None
+
     def _exec(self, sql: str, params: Iterable[Any] = ()) -> list[sqlite3.Row]:
         with self._lock:
             cur = self._con.execute(sql, tuple(params))

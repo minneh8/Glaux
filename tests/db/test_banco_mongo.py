@@ -131,6 +131,22 @@ def test_datas_ficam_como_bson_date_e_voltam_em_iso(banco, db):
     assert datetime.fromisoformat(criado).tzinfo is not None
 
 
+def test_relogio_e_estritamente_crescente_em_milissegundos():
+    from src.db.banco_mongo import agora
+
+    instantes = [agora() for _ in range(2000)]  # bem mais rápido que 1 por milissegundo
+    assert all(b > a for a, b in zip(instantes, instantes[1:]))
+    assert all(i.microsecond % 1000 == 0 for i in instantes)  # cabe exato no BSON Date
+
+
+def test_vista_e_sync_no_mesmo_milissegundo_mantem_a_ordem(banco):
+    v = banco.do_usuario(_usuario(banco))
+    for _ in range(200):  # antes do relógio crescente, isto empatava às vezes
+        v.marcar_vista(101)
+        v.registrar_sync(101, 2)
+        assert v.vistas()[101] < v.syncs()[101]["ultima"]
+
+
 def test_para_data_sem_fuso_vale_hora_local():
     local = datetime(2026, 12, 15, 19, 0)
     assert para_data("2026-12-15T19:00:00") == local.astimezone(timezone.utc)

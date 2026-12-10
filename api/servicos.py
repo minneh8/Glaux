@@ -19,10 +19,11 @@ class Servicos:
         load_dotenv(config.RAIZ_REPO / ".env")
 
     # --- Canvas ---------------------------------------------------------------
-    def canvas(self, token: str | None = None, uid: int | None = None):
+    def canvas(self, token: str | None = None, uid: int | None = None, armazem=None):
         """Agente Canvas com o token do usuário e as pastas dele (PDFs e índice continuam compartilhados).
 
         Sem token, só usa o CANVAS_API_KEY do .env se PERMITIR_TOKEN_ENV=true (desenvolvimento).
+        `armazem` (banco.armazem(): MongoDB) recebe estado, tarefas, notas e avisos; None = arquivos.
         """
         from src.agente_canvas.service import CanvasAuthError, CanvasService
 
@@ -33,6 +34,7 @@ class Servicos:
             raw_dir=str(config.dir_raw()),
             state_dir=str(contas.state_usuario(uid) if uid else config.dir_dados() / "canvas_state"),
             pessoal_dir=str(contas.raw_pessoal(uid)) if uid else None,
+            armazem=armazem,
         )
 
     def perfil_canvas(self, svc) -> dict:
@@ -70,11 +72,12 @@ class Servicos:
         return classificar_llm(atividade, grupo)
 
     # --- Tutor ----------------------------------------------------------------
-    def gerar_resumo(self, course_id: int, nome: str, tema: str):
-        """CourseSummary do Agente Tutor (RAG + LLM)."""
+    def gerar_resumo(self, course_id: int, nome: str, tema: str, armazem=None):
+        """CourseSummary do Agente Tutor (RAG + LLM). `armazem`: dados do usuário no MongoDB."""
         from src.agente_tutor.service import TutorService
 
-        service = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()))
+        service = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()),
+                               armazem=armazem)
         return service.generate_summary_for_course(course_id, nome, tema=tema)
 
     def estruturar_resumo(self, texto: str, fontes: list[dict]) -> str:
@@ -107,13 +110,14 @@ class Servicos:
         adaptador = TypeAdapter(Questao)
         return lambda questao, resposta: corrigir(adaptador.validate_python(questao), resposta)
 
-    def registrar_simulado(self, course_id: int, questoes: list[dict], respostas: dict[str, str]) -> dict:
-        """Grava nota e tópicos errados em student_performance.json (usado pelo Tutor)."""
+    def registrar_simulado(self, course_id: int, questoes: list[dict], respostas: dict[str, str],
+                           armazem=None) -> dict:
+        """Grava nota e tópicos errados para o Tutor: no MongoDB (armazem) ou em student_performance.json."""
         from src.agente_gerador.service import avaliar_respostas_e_registrar
 
         return avaliar_respostas_e_registrar(
             course_id=course_id, questoes=questoes, respostas_aluno=respostas,
-            processed_dir=str(config.dir_processed()),
+            processed_dir=str(config.dir_processed()), armazem=armazem,
         )
 
 

@@ -92,6 +92,8 @@ def criar_indices(db: Database) -> None:
     db.eventos.create_index([("usuario_id", ASCENDING), ("inicio", ASCENDING)])
     db.eventos_excecoes.create_index(
         [("usuario_id", ASCENDING), ("serie", ASCENDING), ("data", ASCENDING)], unique=True)
+    db.canvas_pessoal.create_index([("usuario_id", ASCENDING), ("course_id", ASCENDING)], unique=True)
+    db.desempenho.create_index([("usuario_id", ASCENDING), ("course_id", ASCENDING)], unique=True)
     db.eventos_desfazer.create_index("usuario_id")
     db.eventos_desfazer.create_index("criado_em", expireAfterSeconds=TTL_DESFAZER_S)
 

@@ -333,9 +333,11 @@ def avaliar_respostas_e_registrar(
     questoes: Sequence[Mapping[str, Any]],
     respostas_aluno: Mapping[str, str],
     processed_dir: str = "data/processed",
+    armazem=None,
 ) -> dict[str, Any]:
     """Corrige as questões respondidas pelo aluno, calcula a nota (0 a 10)
-    e grava a média + tópicos errados em student_performance.json para o Tutor.
+    e grava a média + tópicos errados em student_performance.json para o Tutor
+    (com `armazem`, na conta do usuário no MongoDB).
     """
     avaliaveis = 0
     acertos = 0
@@ -395,6 +397,7 @@ def avaliar_respostas_e_registrar(
         nota_obtida=nota,
         topicos_errados=topicos_errados,
         processed_dir=processed_dir,
+        armazem=armazem,
     )
 
     return {

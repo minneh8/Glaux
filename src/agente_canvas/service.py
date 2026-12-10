@@ -113,6 +113,7 @@ class CanvasService:
         state_dir: str = "data/canvas_state",
         classificador_llm=None,
         pessoal_dir: str = None,
+        armazem=None,
     ):
         """
         Args:
@@ -121,6 +122,10 @@ class CanvasService:
                 atividades.json e notas.json, em <pessoal_dir>/<course_id>/). Padrão:
                 raw_dir (formato antigo, um aluno só). PDFs, catálogo, curso.json e
                 avisos.json ficam sempre em raw_dir, compartilhados entre alunos.
+            armazem: src.db.armazem_mongo.ArmazemMongo do usuário (API com MongoDB).
+                Com ele, estado, assignments/atividades/notas e avisos vão para o
+                banco em vez de state_dir/pessoal_dir/raw_dir. PDFs, catálogo e
+                curso.json continuam em raw_dir. Sem ele (CLI, Streamlit), nada muda.
             classificador_llm: função (caminho, nome, modulo, paginas) -> dict,
                 usada quando as regras devolvem "indefinido". Padrão:
                 classificador_llm.classificar_llm (Groq). Os testes passam uma
@@ -133,6 +138,7 @@ class CanvasService:
         self.raw_dir = Path(raw_dir)
         self.state_dir = Path(state_dir)
         self.pessoal_dir = Path(pessoal_dir) if pessoal_dir else self.raw_dir
+        self.armazem = armazem
         self.user_id: Optional[str] = None
         self.requisicoes = 0
         if classificador_llm is None:
@@ -333,7 +339,7 @@ class CanvasService:
         pasta = self.raw_dir / str(course_id)
         pasta.mkdir(parents=True, exist_ok=True)
         catalogo = Catalogo(pasta)
-        estado = EstadoAluno(self.state_dir, self.user_id)
+        estado = EstadoAluno(self.state_dir, self.user_id, armazem=self._armazem())
         resumo = {
             "course_id": course_id,
             "novos": [], "atualizados": [], "recuperados": [], "registrados": [],
@@ -344,7 +350,7 @@ class CanvasService:
 
         course = self._com_retentativas(
             lambda: self.canvas.get_course(course_id), f"abrir o curso {course_id}")
-        self._salvar_assignments(course, self._pasta_pessoal(course_id))
+        self._salvar_assignments(course, None if self._armazem() else self._pasta_pessoal(course_id))
         modulos = self._mapear_modulos_arquivos(course)
 
         estado_curso = None if completo else estado.do_curso(course_id)
@@ -606,7 +612,19 @@ class CanvasService:
         pasta.mkdir(parents=True, exist_ok=True)
         return pasta
 
-    def _salvar_assignments(self, course, pasta: Path) -> None:
+    def _armazem(self):
+        """ArmazemMongo do usuário, ou None (arquivos). getattr: os testes criam o serviço sem __init__."""
+        return getattr(self, "armazem", None)
+
+    def _gravar_pessoal(self, course_id: int, pasta: Optional[Path], nome: str, dados) -> None:
+        """assignments/atividades/notas: no banco (com armazém) ou em <pasta>/<nome>."""
+        armazem = self._armazem()
+        if armazem is not None:
+            armazem.gravar_pessoal(course_id, nome, dados)
+        else:
+            gravar_json_atomico(pasta / nome, dados)
+
+    def _salvar_assignments(self, course, pasta: Optional[Path]) -> None:
         """Tarefas do curso (com description) em assignments.json, usado pelo Tutor."""
         tarefas = self._iterar_paginado(
             lambda: course.get_assignments(), f"listar as tarefas do curso {course.id}")
@@ -620,7 +638,7 @@ class CanvasService:
             }
             for a in tarefas
         ]
-        gravar_json_atomico(pasta / "assignments.json", dados)
+        self._gravar_pessoal(course.id, pasta, "assignments.json", dados)
 
     # --------------------------------------------------------------------------
     # Dados extras para a interface: professores, notas e anúncios
@@ -637,7 +655,8 @@ class CanvasService:
         """
         pasta = self.raw_dir / str(course_id)
         pasta.mkdir(parents=True, exist_ok=True)
-        pessoal = self._pasta_pessoal(course_id)
+        armazem = self._armazem()
+        pessoal = None if armazem is not None else self._pasta_pessoal(course_id)
         gravados = {"curso": False, "notas": False, "avisos": False, "atividades": False}
 
         course = self._com_retentativas(
@@ -686,7 +705,7 @@ class CanvasService:
                     "graded_at": envio.get("graded_at"),
                     "due_at": getattr(a, "due_at", None),
                 })
-            gravar_json_atomico(pessoal / "notas.json", notas)
+            self._gravar_pessoal(course_id, pessoal, "notas.json", notas)
 
         def salvar_avisos() -> None:
             inicio = (datetime.now(timezone.utc) - timedelta(days=dias_avisos)).date().isoformat()
@@ -707,10 +726,13 @@ class CanvasService:
                     "author": (autor.get("display_name") if isinstance(autor, dict) else None)
                     or getattr(a, "user_name", None),
                 })
-            gravar_json_atomico(pasta / "avisos.json", avisos)
+            if armazem is not None:
+                armazem.gravar_avisos(course_id, avisos)
+            else:
+                gravar_json_atomico(pasta / "avisos.json", avisos)
 
         def salvar_atividades() -> None:
-            gravar_json_atomico(pessoal / "atividades.json", self._atividades_do_curso(course))
+            self._gravar_pessoal(course_id, pessoal, "atividades.json", self._atividades_do_curso(course))
 
         parte("curso", salvar_curso)
         parte("notas", salvar_notas)

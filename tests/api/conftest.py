@@ -36,24 +36,44 @@ def pessoal(raiz, cid=CURSO, uid=UID):
     return raiz / "usuarios" / str(uid) / "raw" / str(cid)
 
 
-def montar_dados(raiz) -> None:
-    pasta = raiz / "raw" / str(CURSO)
+def gravar_pessoal(app, nome: str, dados, cid=CURSO, uid=UID) -> None:
+    """assignments/atividades/notas de um usuário onde a API lê: MongoDB ou a pasta pessoal."""
+    banco = app.state.banco_teste
+    if banco is not None:
+        banco.do_usuario(uid).armazem().gravar_pessoal(cid, nome, dados)
+    else:
+        _gravar(pessoal(app.state.raiz_teste, cid, uid) / nome, dados)
+
+
+def gravar_avisos(app, avisos, cid=CURSO) -> None:
+    """Avisos do curso (compartilhados) onde a API lê: MongoDB ou raw/<curso>/avisos.json."""
+    banco = app.state.banco_teste
+    if banco is not None:
+        banco.armazem().gravar_avisos(cid, avisos)
+    else:
+        _gravar(app.state.raiz_teste / "raw" / str(cid) / "avisos.json", avisos)
+
+
+def montar_dados(app) -> None:
+    pasta = app.state.raiz_teste / "raw" / str(CURSO)
     _gravar(pasta / "_arquivos.json", {
         "11": {"nome": "Aula 01 - SQL.pdf", "categoria": "slides", "updated_at": _iso(-10)},
         "12": {"nome": "Lista 1.pdf", "categoria": "listas", "updated_at": _iso(-2)},
         "13": {"nome": "Elmasri.pdf", "categoria": "livros", "updated_at": _iso(-30)},
     })
-    _gravar(pessoal(raiz) / "assignments.json", [
+    gravar_pessoal(app, "assignments.json", [
         {"id": 1, "name": "Prova 1", "due_at": _iso(5), "submitted": False},
         {"id": 2, "name": "Lista 1 - SQL", "due_at": _iso(-3), "submitted": True},
         {"id": 3, "name": "Projeto final", "due_at": _iso(20), "submitted": False},
         {"id": 4, "name": "Sem data", "due_at": None, "submitted": False},
     ])
     _gravar(pasta / "curso.json", {"id": CURSO, "nome": NOME_CANVAS, "professores": ["Marina Lopes"]})
-    _gravar(pessoal(raiz) / "notas.json", [
+    # Guardadas para os testes compararem com o valor exato (graded_at depende da hora).
+    app.state.notas_semeadas = [
         {"id": 2, "name": "Lista 1 - SQL", "score": 8, "points_possible": 10, "graded_at": _iso(-1)},
-    ])
-    _gravar(pasta / "avisos.json", [
+    ]
+    gravar_pessoal(app, "notas.json", app.state.notas_semeadas)
+    gravar_avisos(app, [
         {"id": 7, "title": "Monitoria", "message": "<p>Monitoria &amp; dúvidas</p>",
          "posted_at": _iso(-0.5), "author": "Marina Lopes"},
     ])
@@ -108,7 +128,7 @@ class ServicosFalsos:
         self.cursos: dict[str, list] = {}
         self.chamadas_canvas: list[tuple] = []
 
-    def canvas(self, token=None, uid=None):
+    def canvas(self, token=None, uid=None, armazem=None):
         from src.agente_canvas.service import CanvasAuthError
 
         if token in self.tokens_invalidos:
@@ -131,8 +151,9 @@ class ServicosFalsos:
         self.chamadas_llm_atividade.append(atividade.get("nome"))
         return self.resposta_llm_atividade
 
-    def gerar_resumo(self, course_id, nome, tema):
+    def gerar_resumo(self, course_id, nome, tema, armazem=None):
         self.chamadas_resumo.append((course_id, nome, tema))
+        self.armazem_resumo = armazem
         return CourseSummary(
             course_id=course_id, course_name=nome, topic_title=self.resumo_titulo,
             summary_text=self.resumo_texto,
@@ -150,8 +171,9 @@ class ServicosFalsos:
     def corretor_dissertativa(self):
         return self.corretor
 
-    def registrar_simulado(self, course_id, questoes, respostas):
+    def registrar_simulado(self, course_id, questoes, respostas, armazem=None):
         self.simulados.append((course_id, questoes, respostas))
+        self.armazem_simulado = armazem
         return {}
 
 
@@ -206,7 +228,7 @@ def banco_mongomock():
 
     db = mongomock.MongoClient(tz_aware=True)["glaux_teste"]
     criar_indices(db)
-    return BancoMongo(db, fechar_cliente=True)
+    return BancoMongo(db)
 
 
 def conteudo_bruto(banco) -> bytes:
@@ -227,10 +249,14 @@ def tipo_banco(request):
 @pytest.fixture
 def app(tmp_path, monkeypatch, servicos, tipo_banco):
     monkeypatch.setenv("GLAUX_DATA_DIR", str(tmp_path))
-    montar_dados(tmp_path)
-    fabrica = banco_mongomock if tipo_banco == "mongo" else None
-    return criar_app(servicos=servicos, jobs=GerenciadorJobs(sincrono=True), buscar_nomes=False,
-                     fabrica_banco=fabrica)
+    # Mongo: o banco existe antes da API subir, para os dados do Canvas serem semeados nele.
+    banco = banco_mongomock() if tipo_banco == "mongo" else None
+    a = criar_app(servicos=servicos, jobs=GerenciadorJobs(sincrono=True), buscar_nomes=False,
+                  fabrica_banco=(lambda: banco) if banco is not None else None)
+    a.state.raiz_teste = tmp_path
+    a.state.banco_teste = banco
+    montar_dados(a)
+    return a
 
 
 @pytest.fixture

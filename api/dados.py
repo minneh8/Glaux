@@ -120,6 +120,20 @@ def pasta_pessoal(course_id: int, raw: Path, banco: Banco | None = None) -> Path
     return base / str(course_id)
 
 
+def _armazem(banco):
+    """ArmazemMongo do usuário (banco MongoDB) ou None (SQLite: os JSONs da pasta dele)."""
+    return banco.armazem() if banco is not None else None
+
+
+def ler_pessoal(course_id: int, nome: str, raw: Path, banco: Banco | None, padrao):
+    """assignments/atividades/notas do aluno, do MongoDB ou da pasta pessoal."""
+    armazem = _armazem(banco)
+    if armazem is not None:
+        valor = armazem.ler_pessoal(course_id, nome)
+        return padrao if valor is None else valor
+    return ler_json(pasta_pessoal(course_id, raw, banco) / nome, padrao)
+
+
 # ---------------------------------------------------------------------------
 # Matérias
 # ---------------------------------------------------------------------------
@@ -152,7 +166,7 @@ def materiais(course_id: int, raw: Path) -> list[dict]:
 
 
 def tarefas(course_id: int, raw: Path, banco: Banco | None = None) -> list[dict]:
-    return ler_json(pasta_pessoal(course_id, raw, banco) / "assignments.json", []) or []
+    return ler_pessoal(course_id, "assignments.json", raw, banco, []) or []
 
 
 # ---------------------------------------------------------------------------
@@ -167,11 +181,10 @@ _ESTADOS_ENTREGUE = {"submitted", "graded", "pending_review"}
 def _dados_atividades(course_id: int, raw: Path, banco: Banco | None = None) -> dict:
     """atividades.json (salvar_extras_curso); se ainda não existir, monta do formato antigo
     (assignments.json + notas.json), sem tipos de submissão nem grupos."""
-    pasta = pasta_pessoal(course_id, raw, banco)
-    dados_ = ler_json(pasta / "atividades.json", None)
+    dados_ = ler_pessoal(course_id, "atividades.json", raw, banco, None)
     if isinstance(dados_, dict) and isinstance(dados_.get("atividades"), list):
         return dados_
-    notas = {n.get("id"): n for n in ler_json(pasta / "notas.json", []) or []}
+    notas = {n.get("id"): n for n in ler_pessoal(course_id, "notas.json", raw, banco, []) or []}
     atividades_ = []
     for t in tarefas(course_id, raw, banco):
         n = notas.get(t.get("id")) or {}
@@ -422,8 +435,14 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
             sigla = f"{sigla}{siglas_usadas[sigla]}"
         sync = syncs.get(cid) or {}
         pasta = raw / str(cid)
-        ultima = sync.get("ultima") or _mtime_iso(pasta / "_arquivos.json", pasta_pessoal(cid, raw, banco) / "assignments.json") \
-            or iso(agora())
+        armazem = _armazem(banco)
+        if armazem is not None:
+            ultima = sync.get("ultima") or armazem.atualizado_em(cid) or _mtime_iso(pasta / "_arquivos.json") \
+                or iso(agora())
+        else:
+            ultima = sync.get("ultima") or _mtime_iso(pasta / "_arquivos.json",
+                                                      pasta_pessoal(cid, raw, banco) / "assignments.json") \
+                or iso(agora())
         base_acesso = para_datetime(sync.get("anterior")) or (para_datetime(ultima) - timedelta(days=7))
         saida.append({
             "id": str(cid),
@@ -465,7 +484,7 @@ def course_id_de(materia_id: str, raw: Path, banco: Banco | None = None) -> int 
 # ---------------------------------------------------------------------------
 # Avisos dos professores
 # ---------------------------------------------------------------------------
-def avisos_do_curso(cid: int, raw: Path) -> list[dict]:
+def avisos_do_curso(cid: int, raw: Path, banco: Banco | None = None) -> list[dict]:
     """Anúncios do Canvas de um curso, do mais recente ao mais antigo.
 
     `html` é a mensagem original do Canvas: o front sanitiza (DOMPurify) antes de mostrar.
@@ -473,7 +492,9 @@ def avisos_do_curso(cid: int, raw: Path) -> list[dict]:
     """
     info = info_curso(cid, raw)
     saida = []
-    for a in ler_json(raw / str(cid) / "avisos.json", []) or []:
+    armazem = _armazem(banco)
+    brutos = armazem.ler_avisos(cid) if armazem is not None else ler_json(raw / str(cid) / "avisos.json", [])
+    for a in brutos or []:
         postado = para_datetime(a.get("posted_at"))
         saida.append({
             "id": f"{cid}-{a.get('id')}",
@@ -490,7 +511,7 @@ def avisos_do_curso(cid: int, raw: Path) -> list[dict]:
 
 
 def listar_avisos(raw: Path, banco: Banco | None = None) -> list[dict]:
-    saida = [a for cid in cursos_visiveis(raw, banco) for a in avisos_do_curso(cid, raw)]
+    saida = [a for cid in cursos_visiveis(raw, banco) for a in avisos_do_curso(cid, raw, banco)]
     saida.sort(key=lambda a: a["publicadoEm"], reverse=True)
     return saida
 

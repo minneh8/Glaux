@@ -1,8 +1,6 @@
 """Perfil do aluno (curso, semestre, média, matérias), rotina de aulas e eventos do calendário."""
 
-import json
-
-from .conftest import CURSO, NOME_CANVAS, _gravar, _iso, matricular, pessoal
+from .conftest import CURSO, NOME_CANVAS, _gravar, _iso, gravar_pessoal, matricular
 
 MID = str(CURSO)
 
@@ -14,7 +12,7 @@ def _segundo_curso(cliente, tmp_path, cid: int, nome: str, materiais: bool = Tru
     _gravar(pasta / "curso.json", {"id": cid, "nome": nome, "professores": ["Prof"]})
     _gravar(pasta / "_arquivos.json", {"1": {"nome": "a.pdf", "categoria": "slides", "updated_at": _iso(-1)}}
             if materiais else {})
-    _gravar(pessoal(tmp_path, cid) / "assignments.json", tarefas or [])
+    gravar_pessoal(cliente.app, "assignments.json", tarefas or [], cid=cid)
 
 
 def test_salvar_perfil_e_media(cliente):
@@ -105,7 +103,7 @@ def test_componente_da_nota_conta_na_media_mas_nao_vira_prazo(cliente, tmp_path)
         {"id": 2, "nome": "Lista 1", "submission_types": ["online_upload"], "points_possible": 10,
          "due_at": _iso(4), "envio": None},
     ]}
-    (pessoal(tmp_path) / "atividades.json").write_text(json.dumps(dados), encoding="utf-8")
+    gravar_pessoal(cliente.app, "atividades.json", dados)
     m = cliente.get(f"/api/materias/{MID}").json()
     assert [p["titulo"] for p in m["prazos"]] == ["Lista 1"]
     b = cliente.get("/api/desempenho/base").json()

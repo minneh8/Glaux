@@ -1,15 +1,13 @@
 """Classificação das atividades na API: prazos, notas, pesos, override manual e cache da LLM."""
 
-import json
-
 from src.agente_canvas.classificar_atividades import Classificacao
 
-from .conftest import CURSO, _iso, pessoal
+from .conftest import CURSO, _iso, gravar_pessoal
 
 MID = str(CURSO)
 
 
-def _gravar_atividades(tmp_path, aplicar=True):
+def _gravar_atividades(cliente, aplicar=True):
     atividades = [
         {"id": 1, "nome": "Prova 1", "grupo_id": 10, "submission_types": ["on_paper"], "points_possible": 10,
          "due_at": _iso(5), "envio": None},
@@ -24,11 +22,11 @@ def _gravar_atividades(tmp_path, aplicar=True):
     dados = {"aplicar_pesos_grupos": aplicar,
              "grupos": [{"id": 10, "nome": "Provas", "peso": 60}, {"id": 20, "nome": "Trabalhos", "peso": 40}],
              "atividades": atividades}
-    (pessoal(tmp_path) / "atividades.json").write_text(json.dumps(dados), encoding="utf-8")
+    gravar_pessoal(cliente.app, "atividades.json", dados)
 
 
 def test_media_consolidada_nao_vira_prazo_nem_evento(cliente, tmp_path):
-    _gravar_atividades(tmp_path)
+    _gravar_atividades(cliente)
     m = cliente.get(f"/api/materias/{MID}").json()
     titulos = {p["titulo"]: p for p in m["prazos"]}
     assert "MÉDIA FINAL" not in titulos
@@ -41,7 +39,7 @@ def test_media_consolidada_nao_vira_prazo_nem_evento(cliente, tmp_path):
 
 
 def test_desempenho_com_pesos_reais_e_media_publicada(cliente, tmp_path):
-    _gravar_atividades(tmp_path)
+    _gravar_atividades(cliente)
     b = cliente.get("/api/desempenho/base").json()
     assert [a["nome"] for a in b["avaliacoes"]] == ["Lista 1 - SQL"]
     assert b["mediasPublicadas"] == [{"id": f"{MID}-3", "materiaId": MID, "nome": "Média final", "nota": 7.5,
@@ -53,7 +51,7 @@ def test_desempenho_com_pesos_reais_e_media_publicada(cliente, tmp_path):
 
 
 def test_sem_pesos_de_grupo_divide_igual(cliente, tmp_path):
-    _gravar_atividades(tmp_path, aplicar=False)
+    _gravar_atividades(cliente, aplicar=False)
     b = cliente.get("/api/desempenho/base").json()
     pesos = {p["nome"]: p["peso"] for p in b["plano"] if p["materiaId"] == MID}
     assert set(pesos.values()) == {round(1 / 3, 4)}
@@ -61,7 +59,7 @@ def test_sem_pesos_de_grupo_divide_igual(cliente, tmp_path):
 
 
 def test_override_manual(cliente, tmp_path):
-    _gravar_atividades(tmp_path)
+    _gravar_atividades(cliente)
     r = cliente.patch(f"/api/atividades/{MID}-4", json={"categoria": "nota_consolidada"})
     assert r.status_code == 200
     assert r.json()["origem"] == "manual" and r.json()["categoria"] == "nota_consolidada"
@@ -72,14 +70,14 @@ def test_override_manual(cliente, tmp_path):
 
 
 def test_override_valida_categoria_e_id(cliente, tmp_path):
-    _gravar_atividades(tmp_path)
+    _gravar_atividades(cliente)
     assert cliente.patch(f"/api/atividades/{MID}-4", json={"categoria": "outra"}).status_code == 422
     assert cliente.patch(f"/api/atividades/{MID}-999", json={"categoria": "tarefa"}).status_code == 404
     assert cliente.patch("/api/atividades/abc", json={"categoria": "tarefa"}).status_code == 404
 
 
 def test_sincronizacao_pergunta_a_llm_so_uma_vez(cliente, servicos, tmp_path):
-    _gravar_atividades(tmp_path)
+    _gravar_atividades(cliente)
     servicos.resposta_llm_atividade = (Classificacao("nota_consolidada", 0.9, "LLM: média"), True)
     cliente.post("/api/sync")
     assert servicos.chamadas_llm_atividade == ["Média das notas"]
@@ -91,7 +89,7 @@ def test_sincronizacao_pergunta_a_llm_so_uma_vez(cliente, servicos, tmp_path):
 
 
 def test_erro_da_llm_nao_vai_para_o_cache(cliente, servicos, tmp_path):
-    _gravar_atividades(tmp_path)
+    _gravar_atividades(cliente)
     servicos.resposta_llm_atividade = (None, False)
     cliente.post("/api/sync")
     cliente.post("/api/sync")

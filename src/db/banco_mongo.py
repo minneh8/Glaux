@@ -17,7 +17,7 @@ Compartilhado entre alunos: `classificacao_llm`.
 import copy
 import json
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -34,11 +34,14 @@ MAX_DESFAZER = 50
 
 # Coleções com dados do aluno (para migrar e para excluir a conta).
 COLECOES_DO_ALUNO = ("kv", "cursos_usuario", "avisos_lidos", "classificacao_manual", "resumos", "sessoes",
-                     "respostas", "rotina", "eventos", "eventos_excecoes", "eventos_desfazer")
+                     "respostas", "rotina", "eventos", "eventos_excecoes", "eventos_desfazer",
+                     "canvas_pessoal", "desempenho")
 # Chave natural (além de usuario_id) das coleções com índice único por usuário.
 _CHAVES = {
     "kv": ("chave",),
     "cursos_usuario": ("course_id",),
+    "canvas_pessoal": ("course_id",),
+    "desempenho": ("course_id",),
     "avisos_lidos": ("aviso_id",),
     "classificacao_manual": ("course_id", "assignment_id"),
     "eventos_excecoes": ("serie", "data"),
@@ -63,8 +66,25 @@ _CANVAS = {"canvas_token_cifrado": "token_cifrado", "canvas_usuario_id": "usuari
 
 
 # --- datas ----------------------------------------------------------------------
+_relogio_lock = threading.Lock()
+_ultimo_instante: datetime | None = None
+
+
 def agora() -> datetime:
-    return datetime.now(timezone.utc)
+    """Agora em UTC, na resolução do BSON Date (milissegundo) e sempre crescente no processo.
+
+    O SQLite guardava microssegundos; o Mongo guarda milissegundos. Sem isso, duas gravações
+    no mesmo milissegundo (ex.: "matéria vista" e a sincronização seguinte) ficariam com o
+    mesmo horário e comparações como visto_em >= ultima_sync dariam o resultado errado.
+    """
+    global _ultimo_instante
+    dt = datetime.now(timezone.utc)
+    dt = dt.replace(microsecond=dt.microsecond // 1000 * 1000)
+    with _relogio_lock:
+        if _ultimo_instante is not None and dt <= _ultimo_instante:
+            dt = _ultimo_instante + timedelta(milliseconds=1)
+        _ultimo_instante = dt
+    return dt
 
 
 def para_data(valor: Any) -> datetime | None:
@@ -141,6 +161,12 @@ class BancoMongo:
     def fechar(self) -> None:
         if self._fechar_cliente:
             self.db.client.close()
+
+    def armazem(self):
+        """Onde os agentes gravam o que era JSON (estado, tarefas, notas, avisos, desempenho)."""
+        from src.db.armazem_mongo import ArmazemMongo
+
+        return ArmazemMongo(self.db, self.uid)
 
     def _f(self, **filtro) -> dict:
         """Filtro já preso ao usuário da visão."""

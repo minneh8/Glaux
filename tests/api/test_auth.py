@@ -9,7 +9,7 @@ from api import seguranca
 from api.db import Banco
 from src.state import CanvasCourse
 
-from .conftest import CURSO, NOME_CANVAS, ORIGEM, SENHA, _gravar, _iso, cadastrar, conteudo_bruto, pessoal
+from .conftest import CURSO, NOME_CANVAS, ORIGEM, SENHA, _gravar, _iso, cadastrar, conteudo_bruto, gravar_pessoal, pessoal
 
 MID = str(CURSO)
 
@@ -221,6 +221,18 @@ def test_dois_usuarios_nao_misturam_dados(app, cliente, servicos, tmp_path):
     assert cliente.get("/api/avisos/lidos").json() == [f"{MID}-7"]
 
 
+def test_tutor_e_simulado_recebem_os_dados_do_usuario_logado(app, cliente, servicos, tmp_path, tipo_banco):
+    bia = _segundo_usuario(app, servicos, tmp_path)
+    assert bia.post("/api/resumos", json={"materia_id": "202", "tema": "redes"}).status_code in (200, 202)
+    if tipo_banco == "mongo":
+        assert servicos.armazem_resumo.uid == 2  # a conta da Bia, não a do Caio
+    else:
+        assert servicos.armazem_resumo is None  # SQLite: arquivos, como antes
+    cliente.post("/api/resumos", json={"materia_id": MID, "tema": "sql"})
+    if tipo_banco == "mongo":
+        assert servicos.armazem_resumo.uid == 1  # e o resumo do Caio usa a conta dele
+
+
 @pytest.mark.parametrize("metodo,rota,corpo", [
     ("get", f"/api/materias/{MID}", None),
     ("get", f"/api/materias/{MID}/avisos", None),
@@ -246,8 +258,8 @@ def test_arquivos_pessoais_ficam_na_pasta_do_usuario(app, cliente, servicos, tmp
     # Bia também cursa 101 e tem as próprias notas: as entregas de um não vazam para o outro.
     servicos.cursos["token-canvas-bia"].append(CanvasCourse(id=CURSO, name=NOME_CANVAS))
     bia.put("/api/auth/canvas-token", json={"token": "token-canvas-bia"})
-    _gravar(pessoal(tmp_path, uid=2) / "assignments.json",
-            [{"id": 1, "name": "Prova 1", "due_at": _iso(5), "submitted": False}])
+    gravar_pessoal(app, "assignments.json", [{"id": 1, "name": "Prova 1", "due_at": _iso(5), "submitted": False}],
+                   uid=2)
     prazos_bia = next(m for m in bia.get("/api/materias").json() if m["id"] == MID)["prazos"]
     prazos_caio = next(m for m in cliente.get("/api/materias").json() if m["id"] == MID)["prazos"]
     assert [p["titulo"] for p in prazos_bia] == ["Prova 1"]
@@ -260,11 +272,16 @@ def test_arquivos_pessoais_ficam_na_pasta_do_usuario(app, cliente, servicos, tmp
 # ---------------------------------------------------------------------------
 # Excluir a conta
 # ---------------------------------------------------------------------------
-def test_excluir_conta(app, cliente, servicos, tmp_path):
+def test_excluir_conta(app, cliente, servicos, tmp_path, tipo_banco):
     bia = _segundo_usuario(app, servicos, tmp_path)
     bia.put("/api/perfil", json={"mediaAprovacao": 8})
     cliente.post("/api/resumos", json={"materia_id": MID, "tema": "sql"})
-    assert (tmp_path / "usuarios" / "1").is_dir()
+    if tipo_banco == "mongo":
+        # No MongoDB nada pessoal vai para o disco: tarefas e notas ficam em canvas_pessoal.
+        assert not (tmp_path / "usuarios" / "1").exists()
+        assert app.state.banco.db.canvas_pessoal.count_documents({"usuario_id": 1}) == 1
+    else:
+        assert (tmp_path / "usuarios" / "1").is_dir()
 
     assert cliente.request("DELETE", "/api/auth/conta", json={"email": "outro@exemplo.com"}).status_code == 422
     r = cliente.request("DELETE", "/api/auth/conta", json={"email": "Caio@Exemplo.com"})
@@ -274,6 +291,8 @@ def test_excluir_conta(app, cliente, servicos, tmp_path):
     assert _entrar(_outro_cliente(app)).status_code == 401
     banco = app.state.banco
     assert banco.usuario(1) is None and banco.do_usuario(1).resumos() == []
+    if tipo_banco == "mongo":
+        assert banco.db.canvas_pessoal.count_documents({"usuario_id": 1}) == 0
     # A outra conta não é afetada.
     assert bia.get("/api/perfil").json()["mediaAprovacao"] == 8.0
 
@@ -292,7 +311,7 @@ def _dados_antigos(app, tmp_path, dono: str | None):
         _gravar(tmp_path / "canvas_state" / f"{dono}.json", {"cursos": {}})
 
 
-def test_dados_antigos_migram_ao_conectar_o_mesmo_usuario_canvas(app, anonimo, servicos, tmp_path):
+def test_dados_antigos_migram_ao_conectar_o_mesmo_usuario_canvas(app, anonimo, servicos, tmp_path, tipo_banco):
     _dados_antigos(app, tmp_path, dono="777")
     # Outro usuário Canvas conecta primeiro: não leva nada.
     servicos.perfis["token-canvas-bia"] = {"id": "888", "nome": "Bia Lima", "avatar": ""}
@@ -313,6 +332,11 @@ def test_dados_antigos_migram_ao_conectar_o_mesmo_usuario_canvas(app, anonimo, s
     assert not (tmp_path / "raw" / MID / "notas.json").exists()
     assert (tmp_path / "usuarios" / "2" / "canvas_state" / "777.json").exists()
     assert not app.state.banco.tem_linhas_sem_dono()
+    if tipo_banco == "mongo":  # a API lê do banco: as notas antigas entraram na conta do dono
+        notas = app.state.banco.do_usuario(2).armazem().ler_pessoal(CURSO, "notas.json")
+        assert notas == [{"id": 2, "score": 9, "points_possible": 10}]
+        # Bia (uid 1, outro usuário Canvas) continua só com as notas dela, as da fixture.
+        assert app.state.banco.do_usuario(1).armazem().ler_pessoal(CURSO, "notas.json") == app.state.notas_semeadas
 
 
 def test_sem_dono_conhecido_importa_pelo_botao(app, anonimo, tmp_path):

@@ -84,6 +84,11 @@ def assumir_dados_antigos(banco: Banco, uid: int) -> None:
             shutil.move(str(arquivo), str(destino_state / arquivo.name))
         else:
             arquivo.unlink()
+    # MongoDB: a API lê do banco, então o que veio para a pasta do usuário entra lá também
+    # (os arquivos ficam como cópia). No SQLite não há armazém: a pasta é a fonte.
+    armazem = banco_do_usuario(banco, uid).armazem()
+    if armazem is not None:
+        armazem.importar_arquivos(destino_raw, destino_state, config.dir_raw())
 
 
 def excluir_pasta(uid: int) -> None:

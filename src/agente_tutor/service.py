@@ -85,9 +85,13 @@ class TutorService:
         processed_dir: str = "data/processed",
         model_name: str = "openai/gpt-oss-20b",
         temperature: float = 0.0,
+        armazem=None,
     ):
+        """`armazem`: ArmazemMongo do usuário (API com MongoDB). Com ele, o desempenho nos
+        simulados vem da conta do usuário no banco, e não de student_performance.json (global)."""
         self.raw_dir = Path(raw_dir)
         self.processed_dir = Path(processed_dir)
+        self.armazem = armazem
         self.model_name = model_name
         self.temperature = temperature
         self._api_key = os.getenv("GROQ_API_KEY")
@@ -303,11 +307,15 @@ class TutorService:
     ) -> Dict[str, Any]:
         """Lê notas das avaliações passadas (assignments.json) + notas do Agente Gerador."""
         state_performance = state_performance or {}
-        perf_file = self.processed_dir / "student_performance.json"
         file_perf: Dict[str, Any] = {}
-        if perf_file.exists():
-            with open(perf_file, "r", encoding="utf-8") as f:
-                file_perf = json.load(f)
+        armazem = getattr(self, "armazem", None)
+        if armazem is not None:
+            file_perf = armazem.ler_desempenho()  # só os simulados deste usuário
+        else:
+            perf_file = self.processed_dir / "student_performance.json"
+            if perf_file.exists():
+                with open(perf_file, "r", encoding="utf-8") as f:
+                    file_perf = json.load(f)
 
         dados_curso = (
             state_performance.get(str(course_id))

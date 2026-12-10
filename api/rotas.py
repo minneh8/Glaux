@@ -202,7 +202,7 @@ def avisos(request: Request):
 @router.get("/materias/{materia_id}/avisos")
 def avisos_da_materia(materia_id: str, request: Request):
     """Anúncios do professor daquela matéria (os avisos do Glaux são montados no front)."""
-    return dados.avisos_do_curso(_materia_ou_404(request, materia_id), config.dir_raw())
+    return dados.avisos_do_curso(_materia_ou_404(request, materia_id), config.dir_raw(), _banco(request))
 
 
 @router.get("/desempenho/base")
@@ -299,7 +299,7 @@ def _tarefa_sync(request: Request, apenas: Optional[int]):
 
     def tarefa(job: Job) -> dict:
         job.informar(materia="Conectando ao Canvas", indice=0, total=0)
-        svc = servicos.canvas(token, uid)
+        svc = servicos.canvas(token, uid, armazem=banco.armazem())
         try:
             p = servicos.perfil_canvas(svc)
             if p.get("nome"):
@@ -383,7 +383,7 @@ def gerar_resumo(pedido: PedidoResumo, request: Request):
 
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando o material da aula")
-        resumo = servicos.gerar_resumo(cid, nome_canvas, tema)
+        resumo = servicos.gerar_resumo(cid, nome_canvas, tema, armazem=banco.armazem())
         if resumo.topic_title == "Matéria não indexada":
             raise ErroAPI(422, "Material ainda não indexado.", MSG_SEM_INDICE)
         texto = (resumo.summary_text or "").strip()
@@ -519,7 +519,7 @@ def _registrar_se_terminou(request: Request, sessao_id: str, cid: int) -> None:
         mapa[q["id"]] = r["resposta"] if q["tipo"] == "multipla_escolha" \
             else ("ACERTOU" if r["acertou"] else "ERROU")
     try:
-        _servicos(request).registrar_simulado(cid, questoes, mapa)
+        _servicos(request).registrar_simulado(cid, questoes, mapa, armazem=banco.armazem())
     except Exception as e:  # noqa: BLE001 - não impede o aluno de ver a correção
         logger.warning("Falha ao registrar o simulado %s: %s", sessao_id, e)
 
