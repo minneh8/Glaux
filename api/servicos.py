@@ -72,12 +72,15 @@ class Servicos:
         return classificar_llm(atividade, grupo)
 
     # --- Tutor ----------------------------------------------------------------
-    def gerar_resumo(self, course_id: int, nome: str, tema: str, armazem=None):
-        """CourseSummary do Agente Tutor (RAG + LLM). `armazem`: dados do usuário no MongoDB."""
+    def gerar_resumo(self, course_id: int, nome: str, tema: str, armazem=None, pessoal_dir=None):
+        """CourseSummary do Agente Tutor (RAG + LLM).
+
+        Dados do usuário: `armazem` (MongoDB) ou `pessoal_dir` (SQLite: a pasta pessoal dele).
+        """
         from src.agente_tutor.service import TutorService
 
         service = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()),
-                               armazem=armazem)
+                               armazem=armazem, pessoal_dir=str(pessoal_dir) if pessoal_dir else None)
         return service.generate_summary_for_course(course_id, nome, tema=tema)
 
     def estruturar_resumo(self, texto: str, fontes: list[dict]) -> str:

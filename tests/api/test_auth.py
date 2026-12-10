@@ -233,6 +233,14 @@ def test_tutor_e_simulado_recebem_os_dados_do_usuario_logado(app, cliente, servi
         assert servicos.armazem_resumo.uid == 1  # e o resumo do Caio usa a conta dele
 
 
+def test_tutor_recebe_a_pasta_pessoal_do_usuario_logado(app, cliente, servicos, tmp_path):
+    bia = _segundo_usuario(app, servicos, tmp_path)
+    bia.post("/api/resumos", json={"materia_id": "202", "tema": "redes"})
+    assert servicos.pessoal_dir_resumo == tmp_path / "usuarios" / "2" / "raw"
+    cliente.post("/api/resumos", json={"materia_id": MID, "tema": "sql"})
+    assert servicos.pessoal_dir_resumo == tmp_path / "usuarios" / "1" / "raw"  # nunca data/raw
+
+
 @pytest.mark.parametrize("metodo,rota,corpo", [
     ("get", f"/api/materias/{MID}", None),
     ("get", f"/api/materias/{MID}/avisos", None),
