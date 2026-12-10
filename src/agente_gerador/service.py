@@ -59,7 +59,14 @@ CAMINHO_ENV = Path(__file__).resolve().parents[2] / ".env"  # .env na raiz do pr
 # Limite de tokens por minuto do Groq (429): espera uma vez, se o Groq pedir no
 # máximo isto. Esperas maiores falham na hora, e quem chama decide o que fazer
 # (o gerador tenta de novo; a correção cai na autoavaliação).
-ESPERA_MAXIMA_429_S = 10.0
+# Limite por minuto do Groq (429 de TPM): espera o que o Groq pede, até este teto. Em
+# 10/12, a chamada de completar logo depois da 1ª pediu esperas de 19 a 24 s; com o
+# teto antigo de 10 s, as tentativas seguintes caíam no mesmo 429.
+ESPERA_MAXIMA_429_S = 30.0
+_TENTE_EM = re.compile(r"try again in (?:(\d+)m)?(\d+(?:\.\d+)?)s", re.IGNORECASE)
+# A chamada que completa as questões que faltaram manda só os trechos ainda não usados
+# pelas aceitas, até este número: pede menos tokens e cabe melhor no limite por minuto.
+MAX_TRECHOS_COMPLETAR = 10
 dormir = time.sleep  # trocado nos testes
 
 MENSAGEM_RAG_VAZIO = (
@@ -486,11 +493,12 @@ def gerar_questoes(
     aceitas: list[Questao] = []
     for tentativa in range(1, TENTATIVAS + 1):
         faltam = quantidade - len(aceitas)
+        da_vez = trechos_para_completar(trechos, aceitas) if aceitas else trechos
         mensagens = montar_mensagens(
-            tema, faltam, tipos, trechos, [*anteriores, *aceitas], dificuldade, foco
+            tema, faltam, tipos, da_vez, [*anteriores, *aceitas], dificuldade, foco
         )
         try:
-            lote = validar_saida(chamar_llm(mensagens), tipos, trechos)
+            lote = validar_saida(chamar_llm(mensagens), tipos, da_vez)
         except (SaidaInvalida, groq.GroqError) as erro:
             logger.warning(
                 "Gerador de questões: tentativa %d de %d falhou: %s", tentativa, TENTATIVAS, erro
@@ -582,11 +590,24 @@ def _validar_entrada(
 
 
 def _espera_pedida(erro: groq.RateLimitError) -> float | None:
-    """Segundos do cabeçalho retry-after do 429, ou None se não vier um número."""
+    """Segundos de espera do 429: o cabeçalho retry-after ou, sem ele, o "try again in
+    1m2.5s" da mensagem. None se nenhum dos dois trouxer um número."""
     try:
         return float(erro.response.headers.get("retry-after", ""))
     except (AttributeError, ValueError):
+        pass
+    achado = _TENTE_EM.search(str(erro))
+    if achado is None:
         return None
+    return int(achado.group(1) or 0) * 60 + float(achado.group(2))
+
+
+def trechos_para_completar(trechos: Sequence[dict], aceitas: Sequence[Questao]) -> list[dict]:
+    """Os trechos que nenhuma questão aceita usou (todos, se já usaram todos), até
+    MAX_TRECHOS_COMPLETAR, na ordem em que estavam."""
+    usados = {(q.trecho_referencia.arquivo, q.trecho_referencia.pagina) for q in aceitas}
+    novos = [t for t in trechos if (t["arquivo"], t["pagina"]) not in usados]
+    return (novos or list(trechos))[:MAX_TRECHOS_COMPLETAR]
 
 
 def _trecho_citado(referencia: object, originais: dict[tuple[str, int], dict]) -> dict | None:
