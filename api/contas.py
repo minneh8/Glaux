@@ -3,7 +3,8 @@
 Por usuário (data/usuarios/<id>/):
 - raw/<course_id>/assignments.json, atividades.json, notas.json: o que o Canvas devolve só
   para o dono do token (entregas e notas);
-- canvas_state/<canvas_user_id>.json: até onde a sincronização dele já foi.
+- canvas_state/<canvas_user_id>.json: até onde a sincronização dele já foi;
+- processed/student_performance.json: notas e tópicos errados dos simulados dele (lido pelo Tutor).
 
 Compartilhado (data/raw/<course_id>/): PDFs, catálogo (_arquivos.json), curso.json e
 avisos.json. O catálogo é por id do arquivo no Canvas, então um PDF que outro aluno já
@@ -34,6 +35,11 @@ def raw_pessoal(uid: int) -> Path:
 
 def state_usuario(uid: int) -> Path:
     return pasta_usuario(uid) / "canvas_state"
+
+
+def processed_usuario(uid: int) -> Path:
+    """Onde ficam os resultados dos simulados do usuário (o CLI e o Streamlit usam data/processed)."""
+    return pasta_usuario(uid) / "processed"
 
 
 def banco_do_usuario(banco: Banco, uid: int) -> Banco:

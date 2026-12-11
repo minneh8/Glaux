@@ -131,9 +131,10 @@ class ServicosFalsos:
         self.chamadas_llm_atividade.append(atividade.get("nome"))
         return self.resposta_llm_atividade
 
-    def gerar_resumo(self, course_id, nome, tema, pessoal_dir=None):
+    def gerar_resumo(self, course_id, nome, tema, pessoal_dir=None, processed_dir=None):
         self.chamadas_resumo.append((course_id, nome, tema))
         self.pessoal_dir_resumo = pessoal_dir
+        self.processed_dir_resumo = processed_dir
         return CourseSummary(
             course_id=course_id, course_name=nome, topic_title=self.resumo_titulo,
             summary_text=self.resumo_texto,
@@ -151,8 +152,9 @@ class ServicosFalsos:
     def corretor_dissertativa(self):
         return self.corretor
 
-    def registrar_simulado(self, course_id, questoes, respostas):
+    def registrar_simulado(self, course_id, questoes, respostas, processed_dir=None):
         self.simulados.append((course_id, questoes, respostas))
+        self.processed_dir_simulado = processed_dir
         return {}
 
 

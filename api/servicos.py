@@ -70,11 +70,15 @@ class Servicos:
         return classificar_llm(atividade, grupo)
 
     # --- Tutor ----------------------------------------------------------------
-    def gerar_resumo(self, course_id: int, nome: str, tema: str, pessoal_dir=None):
-        """CourseSummary do Agente Tutor (RAG + LLM). `pessoal_dir`: a pasta pessoal do usuário."""
+    def gerar_resumo(self, course_id: int, nome: str, tema: str, pessoal_dir=None, processed_dir=None):
+        """CourseSummary do Agente Tutor (RAG + LLM).
+
+        `pessoal_dir`: tarefas do usuário; `processed_dir`: os simulados dele (sem ela, data/processed).
+        """
         from src.agente_tutor.service import TutorService
 
-        service = TutorService(raw_dir=str(config.dir_raw()), processed_dir=str(config.dir_processed()),
+        service = TutorService(raw_dir=str(config.dir_raw()),
+                               processed_dir=str(processed_dir or config.dir_processed()),
                                pessoal_dir=str(pessoal_dir) if pessoal_dir else None)
         return service.generate_summary_for_course(course_id, nome, tema=tema)
 
@@ -108,13 +112,17 @@ class Servicos:
         adaptador = TypeAdapter(Questao)
         return lambda questao, resposta: corrigir(adaptador.validate_python(questao), resposta)
 
-    def registrar_simulado(self, course_id: int, questoes: list[dict], respostas: dict[str, str]) -> dict:
-        """Grava nota e tópicos errados em student_performance.json (usado pelo Tutor)."""
+    def registrar_simulado(self, course_id: int, questoes: list[dict], respostas: dict[str, str],
+                           processed_dir=None) -> dict:
+        """Grava nota e tópicos errados em <processed_dir>/student_performance.json (usado pelo Tutor).
+
+        A API passa a pasta do usuário; sem ela, data/processed (global).
+        """
         from src.agente_gerador.service import avaliar_respostas_e_registrar
 
         return avaliar_respostas_e_registrar(
             course_id=course_id, questoes=questoes, respostas_aluno=respostas,
-            processed_dir=str(config.dir_processed()),
+            processed_dir=str(processed_dir or config.dir_processed()),
         )
 
 

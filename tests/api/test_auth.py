@@ -229,6 +229,24 @@ def test_tutor_recebe_a_pasta_pessoal_do_usuario_logado(app, cliente, servicos, 
     assert servicos.pessoal_dir_resumo == tmp_path / "usuarios" / "1" / "raw"  # nunca data/raw
 
 
+def test_simulado_e_tutor_usam_a_pasta_processed_do_usuario(app, cliente, servicos, tmp_path):
+    """student_performance.json por usuário: o simulado de um não entra no Tutor do outro."""
+    job = cliente.post("/api/questoes", json={"materia_id": MID, "topico": "Junções", "quantidade": 5,
+                                              "tipo": "misto"}).json()["job_id"]
+    sessao = cliente.get(f"/api/jobs/{job}").json()["resultado"]
+    for q in sessao["questoes"]:
+        corpo = {"resposta": "A"} if q["tipo"] == "multipla_escolha" else {"resposta": "x", "autoavaliacao": "errou"}
+        cliente.post(f"/api/questoes/{q['id']}/resposta", json=corpo)
+    assert len(servicos.simulados) == 1
+    assert servicos.processed_dir_simulado == tmp_path / "usuarios" / "1" / "processed"
+
+    bia = _segundo_usuario(app, servicos, tmp_path)
+    bia.post("/api/resumos", json={"materia_id": "202", "tema": "redes"})
+    assert servicos.processed_dir_resumo == tmp_path / "usuarios" / "2" / "processed"
+    cliente.post("/api/resumos", json={"materia_id": MID, "tema": "sql"})
+    assert servicos.processed_dir_resumo == tmp_path / "usuarios" / "1" / "processed"
+
+
 @pytest.mark.parametrize("metodo,rota,corpo", [
     ("get", f"/api/materias/{MID}", None),
     ("get", f"/api/materias/{MID}/avisos", None),

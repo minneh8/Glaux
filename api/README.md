@@ -7,7 +7,7 @@ API HTTP (FastAPI) que liga o frontend (`frontend/`) aos agentes. Ela chama o c�
 | Sincronização | `CanvasService.sincronizar_curso` + `rag.indexacao.indexar_curso` + `CanvasService.salvar_extras_curso` (professores, notas e anúncios) |
 | Resumos | `TutorService.generate_summary_for_course` (RAG + LLM) |
 | Questões | `agente_gerador.service.gerar_questoes` (RAG + LLM) |
-| Simulado terminado | `agente_gerador.service.avaliar_respostas_e_registrar` (atualiza `data/processed/student_performance.json`, usado pelo Tutor) |
+| Simulado terminado | `agente_gerador.service.avaliar_respostas_e_registrar` (atualiza `data/usuarios/<id>/processed/student_performance.json`, do aluno logado, usado pelo Tutor; o CLI e o Streamlit usam `data/processed/`) |
 | Correção de dissertativas | `agente_gerador.correcao.corrigir` (juiz com 4 classes); se o juiz falhar, autoavaliação |
 
 ## Como rodar os dois juntos

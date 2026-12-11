@@ -8,7 +8,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
-from api import calendario, config, dados, mock_dados, resumo_estruturado, seguranca
+from api import calendario, config, contas, dados, mock_dados, resumo_estruturado, seguranca
 from api.auth import usuario_atual
 from api.db import Banco
 from api.erros import ErroAPI
@@ -378,12 +378,14 @@ def gerar_resumo(pedido: PedidoResumo, request: Request):
 
     cid = _materia_ou_404(request, pedido.materia_id)
     servicos, banco = _servicos(request), _banco(request)
+    processed = contas.processed_usuario(_uid(request))
     tema = pedido.tema.strip()
     nome_canvas = dados.info_curso(cid, config.dir_raw())["nome"]
 
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando o material da aula")
-        resumo = servicos.gerar_resumo(cid, nome_canvas, tema, pessoal_dir=banco.pasta_raw_pessoal)
+        resumo = servicos.gerar_resumo(cid, nome_canvas, tema, pessoal_dir=banco.pasta_raw_pessoal,
+                                       processed_dir=processed)
         if resumo.topic_title == "Matéria não indexada":
             raise ErroAPI(422, "Material ainda não indexado.", MSG_SEM_INDICE)
         texto = (resumo.summary_text or "").strip()
@@ -519,7 +521,8 @@ def _registrar_se_terminou(request: Request, sessao_id: str, cid: int) -> None:
         mapa[q["id"]] = r["resposta"] if q["tipo"] == "multipla_escolha" \
             else ("ACERTOU" if r["acertou"] else "ERROU")
     try:
-        _servicos(request).registrar_simulado(cid, questoes, mapa)
+        _servicos(request).registrar_simulado(cid, questoes, mapa,
+                                              processed_dir=contas.processed_usuario(_uid(request)))
     except Exception as e:  # noqa: BLE001 - não impede o aluno de ver a correção
         logger.warning("Falha ao registrar o simulado %s: %s", sessao_id, e)
 
