@@ -100,7 +100,8 @@ export interface Perfil {
   semestre: number | null
   avatarUrl: string
   canvasConectado: boolean
-  ultimaSincronizacao: string
+  /** null = a conta ainda não sincronizou. */
+  ultimaSincronizacao: string | null
   /** Média de aprovação da faculdade (padrão 5,0). */
   mediaAprovacao: number
   /** Ids das matérias que o aluno acompanha (null = ainda não escolheu: todas). */

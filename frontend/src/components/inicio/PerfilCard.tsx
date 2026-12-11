@@ -60,7 +60,9 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
   const { growBar } = useMotionPresets()
   const semana = resumoSemana(materias, agora)
   const pct = semana.total ? (semana.feitas / semana.total) * 100 : 0
-  const horasDesdeSync = (agora.getTime() - new Date(perfil.ultimaSincronizacao).getTime()) / 3_600_000
+  const horasDesdeSync = perfil.ultimaSincronizacao
+    ? (agora.getTime() - new Date(perfil.ultimaSincronizacao).getTime()) / 3_600_000
+    : null
 
   return (
     <GlassPanel as="section" aria-labelledby="semana-titulo" className="p-5">
@@ -160,6 +162,11 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
               Conectar
             </button>
           </>
+        ) : horasDesdeSync === null ? (
+          <>
+            <Bolinha cor="bg-amber-500" />
+            Canvas conectado · nunca sincronizado
+          </>
         ) : horasDesdeSync > HORAS_DESATUALIZADO ? (
           <>
             <Bolinha cor="bg-amber-500" />
@@ -168,7 +175,7 @@ export function PerfilCard({ perfil, materias, eventos, agora, geral, bloqueado,
         ) : (
           <>
             <Bolinha cor="bg-emerald-500" />
-            Canvas conectado · sincronizado {tempoRelativo(perfil.ultimaSincronizacao, agora)}
+            Canvas conectado · sincronizado {tempoRelativo(perfil.ultimaSincronizacao!, agora)}
           </>
         )}
       </p>

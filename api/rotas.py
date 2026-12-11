@@ -67,10 +67,8 @@ def perfil(request: Request):
     banco, u = _banco(request), _usuario(request)
     nome_canvas = u["canvas_nome"]
     syncs = banco.syncs()
+    # None = esta conta nunca sincronizou (a data da pasta compartilhada é de outro aluno).
     ultima = banco.kv_get("ultima_sync") or max((s["ultima"] for s in syncs.values()), default=None)
-    if not ultima:
-        materias = dados.listar_materias(config.dir_raw(), banco, todas=True)
-        ultima = max((m["ultimaSincronizacao"] for m in materias), default=dados.iso(dados.agora()))
     return {
         "nome": formatar_nome(nome_canvas or u["nome"]) or mock_dados.PERFIL_NOME_PADRAO,
         "avatarUrl": avatar_util(u["canvas_avatar"] or ""),

@@ -27,7 +27,7 @@ def test_perfil_usa_o_nome_do_canvas_e_comeca_incompleto(cliente):
     assert r["nome"] == "Caio Peccinato"
     assert r["canvasConectado"] is True
     assert r["fontes"] == {"nome": "canvas", "curso": "perfil", "semestre": "perfil"}
-    assert r["ultimaSincronizacao"]
+    assert r["ultimaSincronizacao"] is None  # a conta ainda não sincronizou
     assert (r["curso"], r["semestre"], r["mediaAprovacao"]) == (None, None, 5.0)
     assert r["perfilCompleto"] is False and r["materiasAcompanhadas"] is None and r["temRotina"] is False
 
