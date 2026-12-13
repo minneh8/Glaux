@@ -12,6 +12,12 @@ ORIGEM_FRONT_PADRAO = "http://localhost:5173"
 
 RAIZ_REPO = Path(__file__).resolve().parents[1]
 
+_VALORES_FALSOS = ("0", "false", "nao", "não", "no", "off")
+
+
+def cadastro_aberto() -> bool:
+    """CADASTRO_ABERTO do .env. Sem a variável, o cadastro fica aberto; false fecha (só contas já criadas)."""
+    return (os.getenv("CADASTRO_ABERTO") or "").strip().lower() not in _VALORES_FALSOS
 
 
 def origens_front() -> list[str]:

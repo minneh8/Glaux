@@ -116,6 +116,10 @@ class PedidoEntrar(BaseModel):
     senha: str = Field(max_length=128)
 
 
+MSG_CADASTRO_FECHADO = "O cadastro de novas contas está fechado."
+DETALHE_CADASTRO_FECHADO = "Entre com uma conta já criada ou fale com o administrador do Glaux."
+
+
 def garantir_conta(banco: Banco, nome: str, email: str, senha: str,
                    media_aprovacao: float | None = None) -> tuple[int, str]:
     """Cria a conta ou atualiza a existente (mesmo e-mail), com as validações e o hash do cadastro.
@@ -145,8 +149,16 @@ def garantir_conta(banco: Banco, nome: str, email: str, senha: str,
     return uid, "atualizada" if mudou else "sem mudanças"
 
 
+@router.get("/config")
+def config_publica():
+    """O que o front precisa saber antes do login (ex.: esconder o link de cadastro)."""
+    return {"cadastroAberto": config.cadastro_aberto()}
+
+
 @router.post("/cadastro", status_code=201)
 def cadastro(pedido: PedidoCadastro, request: Request, response: Response):
+    if not config.cadastro_aberto():
+        raise ErroAPI(403, MSG_CADASTRO_FECHADO, DETALHE_CADASTRO_FECHADO)
     banco = _banco_raiz(request)
     email = normalizar_email(pedido.email)
     seguranca.criar_jwt(0, 0)  # falha cedo (503) se as chaves não estiverem no .env

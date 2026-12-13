@@ -1,4 +1,4 @@
-"""Contas da apresentação (scripts/criar_contas_demo.py)."""
+"""Contas da apresentação (scripts/criar_contas_demo.py) e cadastro fechado por configuração."""
 
 import importlib.util
 import json
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from api import config
 from api.db import Banco
 
-from .conftest import CURSO, ORIGEM, _gravar, pessoal
+from .conftest import CURSO, ORIGEM, SENHA, _gravar, cadastrar, pessoal
 
 CAIO = ("caio.demo@exemplo.com", "senha-do-caio-1")
 LUCAS = ("lucas.demo@exemplo.com", "senha-do-lucas-1")
@@ -125,6 +125,7 @@ def test_script_usa_as_validacoes_do_cadastro(script, monkeypatch, tmp_path, cap
 # Login das contas criadas pelo script e isolamento entre elas
 # ---------------------------------------------------------------------------
 def test_login_das_duas_contas_e_isolamento(script, app, servicos, tmp_path, monkeypatch):
+    monkeypatch.setenv("CADASTRO_ABERTO", "false")
     assert script.main() == 0
     servicos.perfis = {"token-caio": {"id": "1001", "nome": "Caio Peccinato", "avatar": ""},
                        "token-lucas": {"id": "1002", "nome": "Lucas Minneh", "avatar": ""}}
@@ -158,3 +159,37 @@ def test_login_das_duas_contas_e_isolamento(script, app, servicos, tmp_path, mon
 
         assert caio.post("/api/auth/sair").status_code == 204
         assert lucas.get("/api/auth/eu").status_code == 200  # sair de uma conta não derruba a outra
+
+
+# ---------------------------------------------------------------------------
+# Cadastro aberto ou fechado
+# ---------------------------------------------------------------------------
+def test_cadastro_aberto_por_padrao(anonimo, monkeypatch):
+    monkeypatch.delenv("CADASTRO_ABERTO", raising=False)
+    assert anonimo.get("/api/auth/config").json() == {"cadastroAberto": True}
+    cadastrar(anonimo, token=None)
+
+
+@pytest.mark.parametrize("valor", ["false", "FALSE", "0", "nao", "não"])
+def test_cadastro_fechado_responde_403(anonimo, monkeypatch, valor):
+    monkeypatch.setenv("CADASTRO_ABERTO", valor)
+    assert anonimo.get("/api/auth/config").json() == {"cadastroAberto": False}
+    r = anonimo.post("/api/auth/cadastro", json={"nome": "Visitante", "email": "visita@exemplo.com", "senha": SENHA})
+    assert r.status_code == 403
+    assert r.json()["erro"] == "O cadastro de novas contas está fechado."
+    assert "administrador" in r.json()["detalhe"]
+    assert anonimo.app.state.banco.usuario_por_email("visita@exemplo.com") is None
+    assert anonimo.get("/api/auth/eu").status_code == 401
+
+
+def test_cadastro_fechado_nao_atrapalha_o_login(app, anonimo, monkeypatch):
+    cadastrar(anonimo, token=None)
+    monkeypatch.setenv("CADASTRO_ABERTO", "false")
+    with TestClient(app, headers={"Origin": ORIGEM}) as outro:
+        assert _entrar(outro, "caio@exemplo.com", SENHA).status_code == 200
+
+
+def test_config_publica_nao_exige_login(anonimo, monkeypatch):
+    monkeypatch.setenv("CADASTRO_ABERTO", "true")
+    r = anonimo.get("/api/auth/config")
+    assert r.status_code == 200 and r.json() == {"cadastroAberto": True}

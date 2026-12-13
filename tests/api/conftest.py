@@ -171,6 +171,8 @@ def chaves(monkeypatch):
     monkeypatch.setenv("FRONT_ORIGIN", ORIGEM)
     monkeypatch.delenv("PERMITIR_TOKEN_ENV", raising=False)
     monkeypatch.delenv("COOKIE_SEGURO", raising=False)
+    # O .env real (lido ao importar api.main) pode ter CADASTRO_ABERTO=false para a apresentação.
+    monkeypatch.delenv("CADASTRO_ABERTO", raising=False)
     from api.auth import limite_login
 
     limite_login._tentativas.clear()
