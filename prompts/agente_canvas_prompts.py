@@ -12,3 +12,16 @@ Escolha exatamente UMA categoria:
 
 Responda SOMENTE com um JSON, sem texto antes ou depois, no formato:
 {"categoria": "<slides|listas|trabalho|livros|outros>", "confianca": <0 a 1>, "justificativa": "<até 20 palavras>"}"""
+
+
+# Fallback de LLM do classificador de atividades do Canvas
+# (src/agente_canvas/classificar_atividades.py). Só para os casos ambíguos das regras.
+CLASSIFICADOR_ATIVIDADES_SYSTEM_PROMPT = """Você classifica itens do quadro de notas (assignments) de uma disciplina universitária no Canvas.
+Escolha exatamente UMA categoria:
+- tarefa: entrega real do aluno (trabalho, lista, relatório, quiz ou atividade enviada).
+- avaliacao: prova ou avaliação feita em sala (P1, P2, exame, prova online agendada).
+- componente_nota: participação, presença, frequência ou conceito; conta na média, mas não é entrega nem prova.
+- nota_consolidada: média, nota final ou conceito final lançado pelo professor; não é uma atividade.
+
+Responda SOMENTE com um JSON, sem texto antes ou depois, no formato:
+{"categoria": "<tarefa|avaliacao|componente_nota|nota_consolidada>", "confianca": <0 a 1>, "justificativa": "<até 20 palavras>"}"""

@@ -1,0 +1,129 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --hatch: rgba(100, 116, 139, 0.12);
+  }
+  .dark {
+    --hatch: rgba(148, 163, 184, 0.07);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    /* Fundo com leve tom do tema (styles/temas.css) */
+    background-color: var(--surface-tint);
+    @apply font-sans text-slate-900 antialiased transition-colors duration-200 dark:text-slate-100;
+  }
+}
+
+@layer components {
+  /* Rótulo de seção ou de campo: negrito e na cor do texto principal (o conteúdo abaixo fica normal). */
+  .rotulo {
+    @apply text-sm font-semibold text-slate-900 dark:text-slate-100;
+  }
+
+  /* O Edge põe o próprio botão de revelar senha; o Glaux já tem o dele (CampoSenha). */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+
+  /* Texto em HTML dos anúncios do Canvas (já sanitizado em lib/html.ts). */
+  .aviso-html {
+    @apply space-y-2 text-sm leading-relaxed text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300;
+  }
+  .aviso-html a {
+    @apply font-medium text-accent-700 underline underline-offset-2 hover:text-accent-900 dark:text-accent-300 dark:hover:text-accent-200;
+  }
+  .aviso-html ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+  .aviso-html ol {
+    @apply list-decimal space-y-1 pl-5;
+  }
+  .aviso-html strong,
+  .aviso-html b,
+  .aviso-html h1,
+  .aviso-html h2,
+  .aviso-html h3,
+  .aviso-html h4 {
+    @apply font-semibold text-slate-900 dark:text-slate-100;
+  }
+  .aviso-html blockquote {
+    @apply border-l-2 border-slate-300 pl-3 dark:border-white/20;
+  }
+
+  /* Skeleton com brilho suave (1,5 s); parado com redução de movimento. */
+  .skeleton {
+    @apply relative overflow-hidden bg-slate-200/70 dark:bg-white/[0.06];
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+  .dark .skeleton::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  }
+  @keyframes shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      animation: none;
+      display: none;
+    }
+  }
+}
+
+@layer utilities {
+  /* Hachurado diagonal bem leve para as áreas sem atividade */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      var(--hatch) 0 1px,
+      transparent 1px 9px
+    );
+  }
+}
+
+/* Ilustração da matéria (components/ui/MateriaArt): traço sempre com a mesma espessura. */
+.materia-art * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Deriva quase imperceptível: poucos px em 26 s, só transform. */
+.materia-art-drift {
+  animation: materia-art-drift 26s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes materia-art-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  33% {
+    transform: translate3d(-5px, 3px, 0);
+  }
+  66% {
+    transform: translate3d(3px, -4px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .materia-art-drift {
+    animation: none;
+  }
+}
+[data-movimento='reduzido'] .materia-art-drift {
+  animation: none;
+}
