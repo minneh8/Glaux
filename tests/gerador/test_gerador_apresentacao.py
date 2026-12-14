@@ -76,3 +76,15 @@ def test_resultado_do_estado_remonta_as_questoes_dos_dicts():
     }
 
     assert resultado_do_estado(estado) == original
+
+
+
+def test_aviso_da_checagem_aparece_na_questao():
+    from src.agente_gerador.checagem import AVISO_CORRETA_SEM_APOIO
+
+    dados = questao_multipla(1, aviso=AVISO_CORRETA_SEM_APOIO)
+    dados["trecho_referencia"] = {
+        k: TRECHOS[0][k] for k in ("arquivo", "pagina", "pagina_fim", "texto")
+    }
+    resultado = ResultadoGeracao(status="ok", questoes=[dados])
+    assert f"  aviso: {AVISO_CORRETA_SEM_APOIO}" in formatar(resultado)

@@ -83,6 +83,10 @@ def main() -> int:
         "--questoes", type=int, default=None, metavar="N",
         help=f"gera N questões (1 a {TETO_QUESTOES}) sobre --tema no --curso.",
     )
+    parser.add_argument(
+        "--dificuldade", choices=("facil", "medio", "dificil"), default=None,
+        help="nível das questões (padrão: medio).",
+    )
     args = parser.parse_args()
     if args.questoes is not None:
         if args.tema is None or args.curso is None:
@@ -104,6 +108,7 @@ def main() -> int:
         curso_alvo=args.curso,
         sync_completo=args.completo,
         quantidade_questoes=args.questoes,
+        dificuldade=args.dificuldade,
     )
 
     print("Iniciando execucao orquestrada do Projeto Glaux...\n")
@@ -121,7 +126,9 @@ def main() -> int:
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(safe_output, f, ensure_ascii=False, indent=2, default=str)
 
-    print(f"\nSaida do Agente Tutor salva em: {output_path}")
+    # O arquivo guarda o estado final inteiro; o Tutor pode não ter rodado
+    # (GERAR_QUESTOES não o aciona).
+    print(f"\nEstado final da esteira salvo em: {output_path}")
 
     # --------------------------------------------------------------------------
     #  QUESTOES DE ESTUDO (so com --questoes)

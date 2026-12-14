@@ -78,7 +78,10 @@ class GlauxState(BaseModel):
     # Dados do Agente Gerador
     tema: Optional[str] = None
     quantidade_questoes: Optional[int] = None
+    dificuldade: Optional[str] = None  # "facil", "medio" ou "dificil"; None = "medio"
+    foco_assuntos: List[str] = Field(default_factory=list)  # simulado de revisão
     generated_questions: List[Dict[str, Any]] = Field(default_factory=list)
     generation_status: Optional[str] = None
     generation_message: Optional[str] = None
+    generation_suggestions: List[str] = Field(default_factory=list)
     quiz_answers: Optional[Dict[str, str]] = None

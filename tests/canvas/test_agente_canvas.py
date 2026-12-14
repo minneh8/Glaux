@@ -105,3 +105,29 @@ def test_canvas_puxa_e_salva_pdfs(mock_canvas_cls, tmp_path):
     assert entrada["categoria"] == "slides" and entrada["origem"] == "modulo:aula"
     assert entrada["caminho"] == f"slides/{pdf_exemplo.name}"
     assert entrada["updated_at"] == "2026-09-10T14:11:25Z"
+
+
+# --------------------------------------------------------------------------
+# CANVAS_API_URL malformada: erro de configuração na hora, sem retentativas
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize("url", [
+    "https:https://puc-campinas.instructure.com",
+    "puc-campinas.instructure.com",
+    "https://",
+    "https://x.com/https://y.com",
+])
+def test_url_malformada_gera_erro_de_configuracao(url):
+    from src.agente_canvas.service import CanvasConfigError
+
+    with pytest.raises(CanvasConfigError, match="CANVAS_API_URL inválida"):
+        CanvasService(api_url=url, api_key="token_fake", classificador_llm=lambda *a, **k: {})
+
+
+@pytest.mark.parametrize("url", [
+    "https://puc-campinas.instructure.com",
+    "https://puc-campinas.instructure.com/",
+])
+def test_url_bem_formada_e_aceita(url):
+    from src.agente_canvas.service import _url_canvas_valida
+
+    assert _url_canvas_valida(url.rstrip("/"))

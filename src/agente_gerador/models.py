@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 
 LETRAS = ("A", "B", "C", "D")
 
+Dificuldade = Literal["facil", "medio", "dificil"]
+
 Letra = Literal["A", "B", "C", "D"]
 
 # Texto com pelo menos um caractere visível. Os espaços nas pontas são removidos.
@@ -47,6 +49,11 @@ class QuestaoMultiplaEscolha(BaseModel):
     correta: Letra
     assunto: TextoNaoVazio
     trecho_referencia: TrechoReferencia
+    # Preenchidos pelo código, nunca pelo LLM: alerta da checagem para o aluno,
+    # nível pedido e tema do pedido (o simulado de revisão mistura temas).
+    aviso: str | None = None
+    dificuldade: Dificuldade | None = None
+    tema: str | None = None
 
     @field_validator("alternativas")
     @classmethod
@@ -94,6 +101,8 @@ class QuestaoDissertativa(BaseModel):
     resposta_esperada: TextoNaoVazio
     criterios: list[Criterio] = Field(min_length=2, max_length=MAX_CRITERIOS)
     trecho_referencia: TrechoReferencia
+    dificuldade: Dificuldade | None = None  # preenchido pelo código
+    tema: str | None = None  # preenchido pelo código
 
     @field_validator("criterios")
     @classmethod
@@ -118,6 +127,9 @@ class ResultadoGeracao(BaseModel):
     status: Literal["ok", "sem_material", "erro"]
     questoes: list[Questao] = Field(default_factory=list)
     mensagem: str | None = None
+    # Temas reescritos com termos do material, quando o tema foi barrado por ter
+    # palavras que o material não usa (ver service.sugerir_temas).
+    sugestoes: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _status_coerente(self) -> Self:

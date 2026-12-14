@@ -431,6 +431,47 @@ Cuidados ao ler a tabela:
   faixa de parcialmente correta, longe de limiar, e sem sinal na resposta.
 - O custo: 20% a 40% das correções vão para o professor conferir.
 
+### Confirmação no dev com o juiz 120b (06/12)
+
+Rodada completa do 120b no conjunto de desenvolvimento (32 respostas), já com a
+porta, os prompts novos e os motivos novos de baixa confiança
+(`avaliacao/correcao_resultados_dev.md`, checkpoint `avaliacao/dev_120b_4classes.json`).
+
+| | dev (32) | teste (40, offline) |
+|---|---|---|
+| Acertos contra o holístico | 28/32 (88%) | 36/40 (90%) |
+| Acertos contra a regra nos vereditos humanos | 30/32, kappa 0,90 | 36/40 |
+| Incorretas aprovadas | **0** | 1, sinalizada |
+| Erros sinalizados com baixa confiança | 2/4 | 2/4 |
+| Correções sinalizadas | 13/32 (41%) | 9/40 (23%) |
+| Critérios: juiz mais brando / mais rígido | 1 / 9 | - |
+
+Os 4 erros contra o holístico:
+
+| resposta | holístico | juiz | nota | sinalizada |
+|---|---|---|---|---|
+| `falhas_desempenho_3` | parcialmente incorreta | parcialmente correta | 0,50 | não |
+| `criptografia_chave_3` | parcialmente incorreta | incorreta | 0,17 | sim |
+| `nao_repudio_2` | correta | parcialmente correta | 0,50 | não |
+| `areas_funcionais_1` | parcialmente incorreta | incorreta | 0,00 | sim |
+
+Leitura:
+
+- **Nenhuma resposta incorreta foi aprovada.** Era o erro mais grave antes da
+  porta.
+- **No dev o 120b errou mais para baixo** (3 de 4 erros; 9 critérios mais
+  rígidos que o humano contra 1 mais brando). No teste foi o contrário (0 para
+  baixo). Com 32 e 40 respostas, as duas direções cabem no ruído; o 120b não é
+  sistematicamente rígido como o 20b foi.
+- **A baixa confiança custa caro:** 41% das correções do dev iriam para o
+  professor, e ela só pega metade dos erros. Os que escapam têm nota 0,50, no
+  meio da faixa de parcialmente correta, sem nenhum sinal na resposta.
+- `nao_repudio_2` é o caso "resposta curta e certa vira parcialmente correta"
+  (critério de detalhe que o enunciado não pede). A regra 9 do gerador ataca
+  isso só em questões novas.
+- Tempo: 102 chamadas, 40 esperas por limite do Groq (429). A rodada levou
+  três dias de cota do plano gratuito.
+
 ### Limiares com a porta
 
 Recalibrados no dev com a porta ligada (`avaliacao/calibracao_limiares.md`):

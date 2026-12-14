@@ -32,14 +32,26 @@ from src.agente_gerador.models import LETRAS, QuestaoMultiplaEscolha  # noqa: E4
 
 def motivo_da_falha(mensagem: str) -> str:
     """Resume em poucas palavras o aviso que gerar_questoes grava a cada tentativa falha."""
+    if "repete o enunciado" in mensagem:
+        return "descartada: enunciado repetido"
+    if "alternativas quase iguais" in mensagem:
+        return "descartada: alternativas quase iguais"
     if "Error code: 429" in mensagem:
         return "limite do Groq (429)"
     if "Error code: 400" in mensagem:
         return "JSON recusado pelo Groq (400)"
     if "vieram" in mensagem and "pedido era" in mensagem:
         return "quantidade errada"
+    if "finish_reason=length" in mensagem:
+        return "resposta cortada (length)"
     if "não foi recuperado" in mensagem:
         return "referência inventada"
+    if "fora dos pedidos" in mensagem:
+        return "tipo não pedido"
+    if "é inválida" in mensagem:
+        return "questão inválida"
+    if "recusou completar" in mensagem:
+        return "recusou completar"
     return "outra"
 
 
@@ -52,6 +64,16 @@ class _ColetorDeAvisos(logging.Handler):
 
     def emit(self, record):
         self.mensagens.append(record.getMessage())
+
+
+def questoes_vindas(conteudo: str | None) -> int | None:
+    """Quantas questões a resposta crua trouxe, ou None se não for o JSON esperado."""
+    try:
+        dados = json.loads(conteudo or "")
+    except json.JSONDecodeError:
+        return None
+    itens = dados.get("questoes") if isinstance(dados, dict) else None
+    return len(itens) if isinstance(itens, list) else None
 
 
 def letras_do_llm(conteudo: str | None) -> list[str]:
@@ -67,8 +89,15 @@ def letras_do_llm(conteudo: str | None) -> list[str]:
     ]
 
 
-def avaliar_tema(tema, grupo, curso, quantidade, buscar, chamar_llm, relogio) -> dict:
-    """Roda uma geração e devolve as métricas dela (sem nenhum texto do conteúdo)."""
+def avaliar_tema(
+    tema, grupo, curso, quantidade, buscar, chamar_llm, relogio, guardar_em=None
+) -> dict:
+    """Roda uma geração e devolve as métricas dela (sem nenhum texto do conteúdo).
+
+    Com guardar_em (uma pasta), grava também o resultado completo em
+    <pasta>/<grupo>_<tema>.json, para análise local (calibrar a checagem). Esse
+    arquivo tem o texto das questões: não vai para o relatório nem para o git.
+    """
     respostas = []
 
     def chamar_e_guardar(mensagens):
@@ -92,20 +121,32 @@ def avaliar_tema(tema, grupo, curso, quantidade, buscar, chamar_llm, relogio) ->
         service.logger.removeHandler(coletor)
         service.logger.setLevel(nivel_antes)
     tempo = relogio() - inicio
+    if guardar_em is not None:
+        guardar_em.mkdir(parents=True, exist_ok=True)
+        nome = "".join(c if c.isalnum() else "_" for c in f"{grupo}_{tema}")
+        (guardar_em / f"{nome}.json").write_text(
+            resultado.model_dump_json(indent=2), encoding="utf-8"
+        )
 
     antes, depois = [], []
     if resultado.status == "ok" and respostas and respostas[-1] is not None:
         antes = letras_do_llm(respostas[-1].conteudo)
         depois = [q.correta for q in resultado.questoes if isinstance(q, QuestaoMultiplaEscolha)]
+    validas = [r for r in respostas if r is not None]
+    tokens = [r.tokens for r in validas if r.tokens is not None]
     return {
         "grupo": grupo,
         "tema": tema,
         "status": resultado.status,
+        "pedidas": quantidade,
+        "vindas": [questoes_vindas(r.conteudo) for r in validas],
+        "tokens": sum(tokens) if tokens else None,
         "chamadas": len(respostas),
         "falhas": [motivo_da_falha(m) for m in coletor.mensagens],
         "tempo_s": round(tempo, 1),
         "corretas_antes": antes,
         "corretas_depois": depois,
+        "com_aviso": sum(1 for q in resultado.questoes if getattr(q, "aviso", None)),
     }
 
 
@@ -126,6 +167,14 @@ def resumir(linhas: list[dict]) -> dict:
         "falhas": Counter(motivo for linha in linhas for motivo in linha["falhas"]),
         "tempo_medio": round(sum(tempos) / len(tempos), 1) if tempos else 0.0,
         "tempo_max": max(tempos, default=0.0),
+        "tokens": sum(linha.get("tokens") or 0 for linha in linhas),
+        "tokens_medio": (
+            round(sum(com_tokens) / len(com_tokens))
+            if (com_tokens := [linha["tokens"] for linha in linhas if linha.get("tokens")])
+            else None
+        ),
+        "com_aviso": sum(linha.get("com_aviso", 0) for linha in linhas),
+        "entregues": sum(len(linha["corretas_depois"]) for linha in linhas),
         "antes": Counter(letra for linha in linhas for letra in linha["corretas_antes"]),
         "depois": Counter(letra for linha in linhas for letra in linha["corretas_depois"]),
     }
@@ -143,12 +192,13 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
         "",
         f"Gerado por `scripts/avaliar_gerador.py` em {hoje}. Curso {curso}, {quantidade} "
         f"questões por tema, uma geração por tema. Modelo `{service.MODELO}`, "
-        f"`K_MINIMO={service.K_MINIMO}`, `SCORE_MINIMO={service.SCORE_MINIMO}`. "
+        f"`K_BUSCA={service.K_BUSCA}`, `MAX_TRECHOS={service.MAX_TRECHOS}`, `SCORE_MINIMO={service.SCORE_MINIMO}`. "
         "Busca: `buscar_para_gerador` (listas, slides e livros).",
         "Só métricas automáticas: nenhum texto dos PDFs nem das questões.",
         "",
-        "| grupo | tema | status | chamadas | falhas | tempo (s) | correta antes → depois |",
-        "|---|---|---|---|---|---|---|",
+        "| grupo | tema | pedidas | vindas por chamada | status | chamadas | falhas | tokens "
+        "| tempo (s) | correta antes → depois |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for linha in linhas:
         falhas = ", ".join(linha["falhas"]) or "—"
@@ -157,9 +207,12 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
             if linha["corretas_antes"] or linha["corretas_depois"]
             else "—"
         )
+        vindas = ", ".join("?" if v is None else str(v) for v in linha.get("vindas", [])) or "—"
+        tokens = linha.get("tokens")
         saida.append(
-            f"| {linha['grupo']} | {linha['tema']} | {linha['status']} | {linha['chamadas']} "
-            f"| {falhas} | {linha['tempo_s']} | {letras} |"
+            f"| {linha['grupo']} | {linha['tema']} | {linha.get('pedidas', '—')} | {vindas} "
+            f"| {linha['status']} | {linha['chamadas']} | {falhas} "
+            f"| {'—' if tokens is None else tokens} | {linha['tempo_s']} | {letras} |"
         )
     falhas = ", ".join(f"{motivo} {n}" for motivo, n in resumo["falhas"].most_common()) or "nenhuma"
     saida += [
@@ -172,6 +225,10 @@ def relatorio(linhas: list[dict], resumo: dict, curso: int, quantidade: int, hoj
         f"- ok na 1ª tentativa: {resumo['ok_primeira']} de {resumo['total_ok']}",
         f"- Retentativas: {resumo['retentativas']} (motivos: {falhas})",
         f"- Tempo por geração: média {resumo['tempo_medio']} s, máximo {resumo['tempo_max']} s",
+        f"- Tokens do Groq: total {resumo['tokens']}, média por geração que chamou o LLM "
+        f"{resumo['tokens_medio'] if resumo['tokens_medio'] is not None else '—'}",
+        f"- Múltiplas com aviso de correta sem apoio no trecho: {resumo['com_aviso']} "
+        f"de {resumo['entregues']}",
         f"- Letra correta antes de embaralhar: {_contagem(resumo['antes'], LETRAS)}",
         f"- Letra correta depois de embaralhar: {_contagem(resumo['depois'], LETRAS)}",
     ]
@@ -186,6 +243,10 @@ def main(argv=None, buscar=None, chamar_llm=None, dormir=time.sleep, relogio=tim
     parser.add_argument("--quantidade", type=int, default=3, help="questões por tema (padrão: 3)")
     parser.add_argument("--pausa", type=float, default=30.0, help="segundos entre temas")
     parser.add_argument("--saida", type=Path, help="arquivo .md para gravar o relatório")
+    parser.add_argument(
+        "--guardar-questoes", type=Path, metavar="PASTA",
+        help="grava as questões geradas (com texto) nesta pasta, para análise local",
+    )
     args = parser.parse_args(argv)
     if not args.dentro and not args.fora:
         parser.error("informe pelo menos um tema em --dentro ou --fora.")
@@ -206,7 +267,7 @@ def main(argv=None, buscar=None, chamar_llm=None, dormir=time.sleep, relogio=tim
             dormir(args.pausa)
         linha = avaliar_tema(
             tema, grupo, args.curso, args.quantidade, buscar,
-            chamar_llm or service.chamar_groq, relogio,
+            chamar_llm or service.chamar_groq, relogio, args.guardar_questoes,
         )
         linhas.append(linha)
         print(
