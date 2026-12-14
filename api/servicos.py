@@ -63,6 +63,10 @@ class Servicos:
             logger.warning("Falha ao salvar extras do curso %s: %s", course_id, e)
         return resumo
 
+    def sincronizar_avisos(self, svc, course_id: int) -> bool:
+        """Só os avisos dos professores (avisos.json): sem baixar PDFs nem reindexar."""
+        return bool(svc.salvar_extras_curso(course_id, partes={"avisos"}).get("avisos"))
+
     def classificar_atividade_llm(self, atividade: dict, grupo: str | None):
         """(Classificacao | None, respondeu) para um assignment ambíguo (só nome, grupo e tipos)."""
         from src.agente_canvas.classificar_atividades import classificar_llm

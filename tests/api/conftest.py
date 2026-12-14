@@ -107,6 +107,8 @@ class ServicosFalsos:
         self.perfis: dict[str, dict] = {}
         self.cursos: dict[str, list] = {}
         self.chamadas_canvas: list[tuple] = []
+        self.chamadas_questoes: list[tuple] = []
+        self.chamadas_avisos: list[int] = []
 
     def canvas(self, token=None, uid=None):
         from src.agente_canvas.service import CanvasAuthError
@@ -147,7 +149,13 @@ class ServicosFalsos:
         return self.resposta_estruturar
 
     def gerar_questoes(self, tema, course_id, quantidade, tipos):
-        return self.resultado_questoes
+        self.chamadas_questoes.append((tema, quantidade))
+        r = self.resultado_questoes
+        return r(tema) if callable(r) else r
+
+    def sincronizar_avisos(self, svc, course_id):
+        self.chamadas_avisos.append(course_id)
+        return True
 
     def corretor_dissertativa(self):
         return self.corretor

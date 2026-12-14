@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from api import calendario, config, contas, dados, mock_dados, resumo_estruturado, seguranca
 from api.auth import usuario_atual
@@ -229,7 +229,7 @@ def _atividade_ou_404(request: Request, atividade_id: str) -> tuple[int, int]:
 def _atividade_json(cid: int, a: dict) -> dict:
     return {"id": f"{cid}-{a.get('id')}", "materiaId": str(cid), "nome": titulo_frase(a.get("nome")),
             "grupo": a.get("grupo"), "categoria": a["categoria"], "confianca": a["confianca"],
-            "motivo": a["motivo"], "origem": a["origem"]}
+            "motivo": a["motivo"], "origem": a["origem"], "canvasUrl": config.url_canvas(cid, a.get("id"))}
 
 
 @router.get("/materias/{materia_id}/atividades")
@@ -271,6 +271,8 @@ def cancelar_job(job_id: str, request: Request):
 # ---------------------------------------------------------------------------
 class PedidoSync(BaseModel):
     completo: bool = False
+    # "tudo": materiais, tarefas, notas e avisos. "avisos": só os avisos dos professores (rápido).
+    escopo: Literal["tudo", "avisos"] = "tudo"
 
 
 def _token_canvas(u: dict) -> str | None:
@@ -332,12 +334,36 @@ def _tarefa_sync(request: Request, apenas: Optional[int]):
     return tarefa
 
 
+def _tarefa_sync_avisos(request: Request):
+    """Só os avisos das matérias que o aluno acompanha (uma chamada ao Canvas por matéria)."""
+    servicos, banco, u = _servicos(request), _banco(request), _usuario(request)
+    uid = int(u["id"])
+    token = _token_canvas(u)
+    ids = dados.cursos_visiveis(config.dir_raw(), banco)
+
+    def tarefa(job: Job) -> dict:
+        job.informar(materia="Conectando ao Canvas", indice=0, total=len(ids))
+        svc = servicos.canvas(token, uid)
+        atualizadas = 0
+        for i, cid in enumerate(ids, start=1):
+            if job.cancelado:
+                break
+            job.informar(materia=dados.nome_exibido(cid, config.dir_raw()), indice=i, total=len(ids))
+            if servicos.sincronizar_avisos(svc, cid):
+                atualizadas += 1
+        return {"novos": 0, "materias": atualizadas, "escopo": "avisos"}
+
+    return tarefa
+
+
 @router.post("/sync", status_code=202)
 def sincronizar(request: Request, pedido: PedidoSync | None = None):
     jobs = _jobs(request)
     em_andamento = jobs.rodando("sync", dono=_uid(request))
     if em_andamento:
         return {"job_id": em_andamento.id}
+    if pedido is not None and pedido.escopo == "avisos":
+        return {"job_id": jobs.criar("sync", _tarefa_sync_avisos(request), dono=_uid(request)).id}
     return {"job_id": jobs.criar("sync", _tarefa_sync(request, None), dono=_uid(request)).id}
 
 
@@ -353,9 +379,43 @@ def sincronizar_materia(materia_id: str, request: Request):
 # ---------------------------------------------------------------------------
 # Resumos (Agente Tutor + RAG)
 # ---------------------------------------------------------------------------
+MAX_TEMAS = 4
+
+
+def juntar_temas(temas: list[str]) -> str:
+    """["Normalização", "Junções", "Índices"] → "Normalização, Junções e Índices"."""
+    return temas[0] if len(temas) == 1 else f"{', '.join(temas[:-1])} e {temas[-1]}"
+
+
+def _lista_de_temas(unico: Optional[str], varios: Optional[list[str]], campo: str) -> list[str]:
+    """Temas sem repetição (ignora maiúsculas), na ordem escolhida; aceita o campo antigo (um tema só)."""
+    brutos = list(varios or []) or ([unico] if unico else [])
+    saida, vistos = [], set()
+    for t in brutos:
+        t = " ".join((t or "").split())
+        if len(t) >= 2 and t.lower() not in vistos:
+            vistos.add(t.lower())
+            saida.append(t)
+    if not saida:
+        raise ValueError(f"Informe pelo menos um {campo} (2 letras ou mais).")
+    if len(saida) > MAX_TEMAS:
+        raise ValueError(f"Escolha no máximo {MAX_TEMAS} {campo}s.")
+    return saida
+
+
 class PedidoResumo(BaseModel):
     materia_id: str
-    tema: str = Field(min_length=2, max_length=200)
+    tema: Optional[str] = Field(default=None, max_length=200)
+    # Vários temas num resumo só (o campo `tema` continua valendo para um tema).
+    temas: Optional[list[str]] = Field(default=None, max_length=MAX_TEMAS * 2)
+    lista: list[str] = Field(default_factory=list, exclude=True)
+
+    @model_validator(mode="after")
+    def _normalizar(self):
+        self.lista = _lista_de_temas(self.tema, self.temas, "tema")
+        if any(len(t) > 200 for t in self.lista):
+            raise ValueError("Cada tema pode ter até 200 caracteres.")
+        return self
 
 
 @router.get("/resumos")
@@ -377,7 +437,7 @@ def gerar_resumo(pedido: PedidoResumo, request: Request):
     cid = _materia_ou_404(request, pedido.materia_id)
     servicos, banco = _servicos(request), _banco(request)
     processed = contas.processed_usuario(_uid(request))
-    tema = pedido.tema.strip()
+    tema = juntar_temas(pedido.lista)
     nome_canvas = dados.info_curso(cid, config.dir_raw())["nome"]
 
     def tarefa(job: Job) -> dict:
@@ -417,9 +477,25 @@ TIPOS = {
 
 class PedidoQuestoes(BaseModel):
     materia_id: str
-    topico: str = Field(min_length=2, max_length=200)
+    topico: Optional[str] = Field(default=None, max_length=200)
+    # Vários tópicos: a quantidade é dividida entre eles (o campo `topico` vale para um só).
+    topicos: Optional[list[str]] = Field(default=None, max_length=MAX_TEMAS * 2)
     quantidade: Literal[5, 10] = 5
     tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
+    lista: list[str] = Field(default_factory=list, exclude=True)
+
+    @model_validator(mode="after")
+    def _normalizar(self):
+        self.lista = _lista_de_temas(self.topico, self.topicos, "tópico")
+        if any(len(t) > 200 for t in self.lista):
+            raise ValueError("Cada tópico pode ter até 200 caracteres.")
+        return self
+
+
+def dividir_quantidade(total: int, partes: int) -> list[int]:
+    """10 questões em 3 tópicos → [4, 3, 3]."""
+    base, resto = divmod(total, partes)
+    return [base + (1 if i < resto else 0) for i in range(partes)]
 
 
 class PedidoResposta(BaseModel):
@@ -457,22 +533,38 @@ def _revisar(q: dict) -> str:
 def gerar_questoes(pedido: PedidoQuestoes, request: Request):
     cid = _materia_ou_404(request, pedido.materia_id)
     servicos, banco = _servicos(request), _banco(request)
-    topico = pedido.topico.strip()
+    topicos = pedido.lista
+    topico = juntar_temas(topicos)
 
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando trechos do material")
-        resultado = servicos.gerar_questoes(topico, cid, pedido.quantidade, TIPOS[pedido.tipo])
-        if resultado.status == "erro":
-            raise ErroAPI(502, "Não foi possível gerar as questões.", resultado.mensagem)
-        if resultado.status != "ok":
-            return {"status": resultado.status, "mensagem": resultado.mensagem, "sessao_id": None,
+        geradas, sem_resultado = [], None
+        for t, qtd in zip(topicos, dividir_quantidade(pedido.quantidade, len(topicos))):
+            if job.cancelado:
+                break
+            if len(topicos) > 1:
+                job.informar(etapa=f"Gerando questões sobre {t}")
+            resultado = servicos.gerar_questoes(t, cid, qtd, TIPOS[pedido.tipo])
+            if resultado.status == "ok":
+                geradas += list(resultado.questoes)
+            elif resultado.status == "erro" and len(topicos) == 1:
+                raise ErroAPI(502, "Não foi possível gerar as questões.", resultado.mensagem)
+            else:
+                # Com vários tópicos, um que não rende questões não derruba os outros.
+                sem_resultado = sem_resultado or resultado
+        if not geradas:
+            if sem_resultado is not None and sem_resultado.status == "erro":
+                raise ErroAPI(502, "Não foi possível gerar as questões.", sem_resultado.mensagem)
+            return {"status": sem_resultado.status if sem_resultado else "sem_material",
+                    "mensagem": sem_resultado.mensagem if sem_resultado else None, "sessao_id": None,
                     "questoes": []}
         sessao_id = f"s-{uuid.uuid4().hex[:10]}"
         questoes = []
-        for q in resultado.questoes:
-            d = q.model_dump()
+        for i, q in enumerate(geradas, start=1):
+            d = q.model_dump() if hasattr(q, "model_dump") else dict(q)
             d["id_original"] = d["id"]
-            d["id"] = f"{sessao_id}-{d['id']}"
+            # Cada tópico numera do q1: o índice garante ids únicos na sessão.
+            d["id"] = f"{sessao_id}-{i}-{d['id']}" if len(topicos) > 1 else f"{sessao_id}-{d['id']}"
             questoes.append(d)
         banco.criar_sessao(sessao_id, cid, topico, pedido.tipo, questoes)
         return {"status": "ok", "mensagem": None, "sessao_id": sessao_id,

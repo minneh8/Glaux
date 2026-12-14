@@ -5,6 +5,7 @@ Nada aqui chama rede ou LLM: só lê o que os agentes já gravaram
 (curso.json, notas.json, avisos.json), e junta com o SQLite da API.
 """
 
+import logging
 import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -15,11 +16,13 @@ from src.agente_tutor.node import COURSE_MAP_LOCAL
 from src.agente_tutor.service import TutorService, _limpar_nome_curso, _remover_html
 from src.interface.acoes import cursos_locais
 
-from api import mock_dados
+from api import config, mock_dados
 from api.calendario import provas_aluno
 from api.db import Banco, inicio_da_semana
 from api.resumo_estruturado import resumo_json
 from api.texto import formatar_nome, titulo_frase
+
+logger = logging.getLogger("glaux.api")
 
 CORES = ["azul", "teal", "violeta", "coral", "ambar", "rosa"]
 
@@ -100,6 +103,28 @@ def info_curso(course_id: int, raw: Path) -> dict:
         "professores": dados.get("professores") or [],
         "generico": not nome,
     }
+
+
+def completar_nomes_cursos(raw: Path, nomes: dict[int, str]) -> None:
+    """Grava curso.json com o nome do Canvas nas pastas locais que ainda não têm nome.
+
+    O nome vem do token (matrículas) antes da primeira sincronização, que é quem grava o
+    curso.json completo (com professores). Sem isso o assistente mostraria "Disciplina 93501".
+    """
+    from src.agente_canvas.catalogo import gravar_json_atomico
+
+    for cid, nome in nomes.items():
+        pasta = raw / str(cid)
+        if not nome or not pasta.is_dir():
+            continue
+        atual = ler_json(pasta / "curso.json", {}) or {}
+        if atual.get("nome"):
+            continue
+        try:
+            gravar_json_atomico(pasta / "curso.json", {**atual, "id": int(cid), "nome": nome,
+                                                       "professores": atual.get("professores") or []})
+        except OSError as e:
+            logger.info("Não deu para gravar o nome do curso %s: %s", cid, e)
 
 
 def nome_exibido(course_id: int, raw: Path) -> str:
@@ -286,6 +311,7 @@ def prazos(course_id: int, raw: Path, banco: Banco | None = None) -> list[dict]:
             "categoria": a["categoria"],
             "data": iso(due),
             "entregue": entregue(a),
+            "canvasUrl": config.url_canvas(course_id, a.get("id")),
         })
     saida.sort(key=lambda p: p["data"])
     return saida
@@ -405,6 +431,7 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
     siglas e cores são calculadas sobre todas, para não mudarem quando ele desmarca uma.
     Tarefas com o mesmo nome na turma prática e na teórica aparecem só na teórica.
     """
+    completar_nomes_cursos(raw, banco.nomes_matriculas())
     ids = cursos(raw, banco)
     visiveis = set(ids if todas else cursos_visiveis(raw, banco))
     syncs = banco.syncs()
@@ -441,6 +468,7 @@ def listar_materias(raw: Path, banco: Banco, todas: bool = False) -> list[dict]:
             "novidades": 0 if (vistas.get(cid) and sync.get("ultima") and vistas[cid] >= sync["ultima"])
             else int(sync.get("novos") or 0),
             "ultimaSincronizacao": ultima,
+            "canvasUrl": config.url_canvas(cid),
         })
     saida = [m for m in saida if int(m["id"]) in visiveis]
     # Turma prática + teórica acompanhadas: a tarefa repetida fica só na teórica.
@@ -553,13 +581,13 @@ def listar_eventos(materias_: list[dict], inicio: datetime, fim: datetime,
                         p["id"], "glaux")
                     continue
                 add(m, "prova", f"{p['titulo']} de {m['nome']}", comeco, comeco + timedelta(hours=2),
-                    p["id"], "canvas", atividadeId=p["id"])
+                    p["id"], "canvas", atividadeId=p["id"], canvasUrl=p.get("canvasUrl"))
                 vespera = (data - timedelta(days=1)).replace(hour=16, minute=0, second=0, microsecond=0)
                 add(m, "revisao", f"Revisão para {p['titulo']}", vespera, vespera + timedelta(hours=1.5),
                     p["id"], "glaux")
             else:
                 add(m, "entrega", p["titulo"], data - timedelta(minutes=MINUTOS_ENTREGA), data, p["id"], "canvas",
-                    atividadeId=p["id"], entregue=bool(p.get("entregue")))
+                    atividadeId=p["id"], entregue=bool(p.get("entregue")), canvasUrl=p.get("canvasUrl"))
 
     # Aulas da rotina e eventos do aluno (api/calendario.py), já no formato do front.
     eventos += editaveis or []

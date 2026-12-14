@@ -8,7 +8,7 @@ import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, Iterable, List, Optional
 from urllib.parse import urlparse
 
 root_dir = Path(__file__).resolve().parent.parent.parent
@@ -625,27 +625,37 @@ class CanvasService:
     # --------------------------------------------------------------------------
     # Dados extras para a interface: professores, notas e anúncios
     # --------------------------------------------------------------------------
-    def salvar_extras_curso(self, course_id: int, dias_avisos: int = 120) -> Dict[str, bool]:
+    def salvar_extras_curso(self, course_id: int, dias_avisos: int = 120,
+                            partes: Optional[Iterable[str]] = None) -> Dict[str, bool]:
         """Grava curso.json e avisos.json em raw_dir/<id>/ e notas.json/atividades.json na pasta pessoal.
 
         Usado pela API do frontend, depois de sincronizar_curso. Cada parte é
         independente: uma falha (ex.: anúncios desativados no curso) fica no log
         e não impede as outras. Erro de token continua subindo.
 
+        Args:
+            partes: quais gravar ("curso", "notas", "avisos", "atividades"); None = todas.
+                Só "avisos" não abre o curso (uma chamada a menos por matéria).
+
         Returns:
-            {"curso": bool, "notas": bool, "avisos": bool}: o que foi gravado.
+            {"curso": bool, "notas": bool, "avisos": bool, "atividades": bool}: o que foi gravado.
         """
+        partes = set(partes) if partes is not None else {"curso", "notas", "avisos", "atividades"}
         pasta = self.raw_dir / str(course_id)
         pasta.mkdir(parents=True, exist_ok=True)
         pessoal = self._pasta_pessoal(course_id)
         gravados = {"curso": False, "notas": False, "avisos": False, "atividades": False}
 
-        course = self._com_retentativas(
-            lambda: self.canvas.get_course(course_id, include=["teachers"]),
-            f"abrir o curso {course_id}",
-        )
+        course = None
+        if partes - {"avisos"}:
+            course = self._com_retentativas(
+                lambda: self.canvas.get_course(course_id, include=["teachers"]),
+                f"abrir o curso {course_id}",
+            )
 
         def parte(nome: str, funcao) -> None:
+            if nome not in partes:
+                return
             try:
                 funcao()
                 gravados[nome] = True

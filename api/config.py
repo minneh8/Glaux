@@ -20,6 +20,23 @@ def cadastro_aberto() -> bool:
     return (os.getenv("CADASTRO_ABERTO") or "").strip().lower() not in _VALORES_FALSOS
 
 
+def canvas_web_url() -> str | None:
+    """Endereço do Canvas para o navegador (CANVAS_API_URL sem /api/v1). None se não configurado."""
+    valor = (os.getenv("CANVAS_API_URL") or "").strip().rstrip("/")
+    if valor.endswith("/api/v1"):
+        valor = valor[: -len("/api/v1")]
+    return valor if valor.startswith(("http://", "https://")) else None
+
+
+def url_canvas(course_id: int, assignment_id=None) -> str | None:
+    """Link da matéria (ou de uma tarefa dela) no Canvas."""
+    base = canvas_web_url()
+    if not base:
+        return None
+    url = f"{base}/courses/{int(course_id)}"
+    return f"{url}/assignments/{assignment_id}" if assignment_id not in (None, "") else url
+
+
 def origens_front() -> list[str]:
     """FRONT_ORIGIN do .env (várias separadas por vírgula): únicas origens aceitas em POST/PUT/PATCH/DELETE."""
     valor = os.getenv("FRONT_ORIGIN") or ORIGEM_FRONT_PADRAO
