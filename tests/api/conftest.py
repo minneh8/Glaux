@@ -99,6 +99,7 @@ class ServicosFalsos:
         )
         self.corretor = None
         self.simulados: list[tuple] = []
+        self.dificuldades: list[str] = []
         self.chamadas_resumo: list[tuple] = []
         self.chamadas_llm_atividade: list[str] = []
         self.resposta_llm_atividade = (None, True)
@@ -146,7 +147,8 @@ class ServicosFalsos:
             raise self.resposta_estruturar
         return self.resposta_estruturar
 
-    def gerar_questoes(self, tema, course_id, quantidade, tipos):
+    def gerar_questoes(self, tema, course_id, quantidade, tipos, dificuldade="medio"):
+        self.dificuldades.append(dificuldade)
         return self.resultado_questoes
 
     def corretor_dissertativa(self):

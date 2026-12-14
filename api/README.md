@@ -55,7 +55,7 @@ Respostas no formato dos tipos TypeScript do front (`Materia`, `Perfil`, `StudyE
 | `GET /api/resumos` | — | resumos de todas as matérias (`Resumo` + `materiaId`) |
 | `GET /api/materias/{id}/resumos` | — | `Resumo[]` |
 | `POST /api/resumos` | `{materia_id, tema}` | `202 {job_id}` → `Resumo` + `materiaId` |
-| `POST /api/questoes` | `{materia_id, topico, quantidade: 5\|10, tipo: multipla_escolha\|dissertativa\|misto}` | `202 {job_id}` → `{status: ok\|sem_material, mensagem, sessao_id, questoes}`. As questões **não** trazem a alternativa correta nem o trecho |
+| `POST /api/questoes` | `{materia_id, topico, quantidade: 5\|10, tipo: multipla_escolha\|dissertativa\|misto, dificuldade?: facil\|medio\|dificil}` (padrão `medio`) | `202 {job_id}` → `{status: ok\|sem_material, mensagem, sessao_id, questoes}`. As questões **não** trazem a alternativa correta nem o trecho |
 | `POST /api/questoes/{id}/resposta` | `{resposta, autoavaliacao?: acertou\|errou}` | múltipla escolha: correção na hora. Dissertativa: `202 {job_id}` → correção (com `classificacao`, `nota`, `baixa_confianca` e `aviso`); se o juiz falhar, o job devolve `{estado: "autoavaliar", referencia}` e o aluno reenvia com `autoavaliacao` |
 | `GET /api/sessoes/{id}/resultado` | — | acertos, por tópico e ids das erradas |
 

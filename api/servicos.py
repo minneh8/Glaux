@@ -94,11 +94,12 @@ class Servicos:
                                HumanMessage(content=mensagem_estruturar(texto, fontes))])
         return str(resposta.content or "")
     # --- Gerador --------------------------------------------------------------
-    def gerar_questoes(self, tema: str, course_id: int, quantidade: int, tipos: Sequence[str]):
+    def gerar_questoes(self, tema: str, course_id: int, quantidade: int, tipos: Sequence[str],
+                       dificuldade: str = "medio"):
         """ResultadoGeracao do Agente Gerador (RAG + LLM)."""
         from src.agente_gerador.service import gerar_questoes
 
-        return gerar_questoes(tema, course_id, quantidade, tipos)
+        return gerar_questoes(tema, course_id, quantidade, tipos, dificuldade=dificuldade)
 
     def corretor_dissertativa(self) -> Callable[[dict, str], Any] | None:
         """corrigir() do Agente Gerador; None se o módulo não existir (aí vale a autoavaliação)."""

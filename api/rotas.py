@@ -420,6 +420,7 @@ class PedidoQuestoes(BaseModel):
     topico: str = Field(min_length=2, max_length=200)
     quantidade: Literal[5, 10] = 5
     tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
+    dificuldade: Literal["facil", "medio", "dificil"] = "medio"
 
 
 class PedidoResposta(BaseModel):
@@ -461,7 +462,8 @@ def gerar_questoes(pedido: PedidoQuestoes, request: Request):
 
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando trechos do material")
-        resultado = servicos.gerar_questoes(topico, cid, pedido.quantidade, TIPOS[pedido.tipo])
+        resultado = servicos.gerar_questoes(topico, cid, pedido.quantidade, TIPOS[pedido.tipo],
+                                            dificuldade=pedido.dificuldade)
         if resultado.status == "erro":
             raise ErroAPI(502, "Não foi possível gerar as questões.", resultado.mensagem)
         if resultado.status != "ok":

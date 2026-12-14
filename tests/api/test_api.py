@@ -352,3 +352,13 @@ def test_simulado_da_api_entra_inteiro_no_desempenho_do_tutor(cliente, servicos,
     course_id, questoes, respostas = servicos.simulados[0]
     resultado = avaliar_respostas_e_registrar(course_id, questoes, respostas, str(tmp_path))
     assert resultado["total"] == len(questoes) == 3
+
+
+def test_dificuldade_do_pedido_chega_ao_gerador(cliente, servicos):
+    _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "quantidade": 5, "dificuldade": "dificil"}))
+    _sessao(cliente)  # sem o campo: vale "medio"
+    assert servicos.dificuldades == ["dificil", "medio"]
+    r = cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "dificuldade": "impossivel"})
+    assert r.status_code == 422
