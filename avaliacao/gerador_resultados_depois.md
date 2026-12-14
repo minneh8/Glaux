@@ -255,3 +255,22 @@ Só os 3 temas que deram erro na rodada 2. Tokens do 20b: ~18 mil pelo contador 
   houve chamada de completar.
 - Nesta rodada nenhum tema precisou completar, então a espera e o completar menor não
   foram exercitados com o Groq de verdade (só nos testes com dublês).
+
+## Rodada 4 (14/12): branch juntado à integração, espera de até 60 s (`38760d2`)
+
+Os mesmos 3 temas da rodada 3, já no branch `integracao-gerador`. Tokens do 20b:
+~17,7 mil pelo contador local (que não conta as chamadas recusadas com 400 e 429).
+
+| tema | pedidas | status | chamadas | falhas | tokens | tempo (s) |
+|---|---|---|---|---|---|---|
+| conceitos básicos de comunicação de dados | 5 | **ok** | 1 | — | 5629 | 66,6 |
+| modalidades de comutação | 5 | **ok** | 1 | — | 5270 | 9,3 |
+| camada de enlace | 10 | **ok** | 2 | JSON recusado pelo Groq (400) | 6771 | 58,0 |
+
+- Os 3 temas saíram `ok`, inclusive "modalidades de comutação", que deu erro nas rodadas 2 e 3.
+  Nesta rodada ele acertou na 1ª chamada; o modelo devolveu 9 questões e o gerador ficou com 5.
+- "camada de enlace" (10) precisou de uma 2ª chamada depois de um 400 do Groq, e completou.
+- O relatório não mostra se houve espera por 429 de limite por minuto. Os 66,6 s do 1º
+  tema incluem carregar o modelo E5. Então a espera de até 60 s continua sem prova com o
+  Groq de verdade; ela só foi exercitada nos testes com dublês.
+- 3 temas é pouco para dizer que o erro sumiu: mostra que esses casos não falham sempre.
