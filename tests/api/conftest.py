@@ -100,6 +100,9 @@ class ServicosFalsos:
         self.corretor = None
         self.simulados: list[tuple] = []
         self.dificuldades: list[str] = []
+        self.geracoes: list[dict] = []
+        self.temas_que_falham: set[str] = set()
+        self.cota_conferida: list[int] = []
         self.chamadas_resumo: list[tuple] = []
         self.chamadas_llm_atividade: list[str] = []
         self.resposta_llm_atividade = (None, True)
@@ -147,9 +150,15 @@ class ServicosFalsos:
             raise self.resposta_estruturar
         return self.resposta_estruturar
 
-    def gerar_questoes(self, tema, course_id, quantidade, tipos, dificuldade="medio"):
+    def gerar_questoes(self, tema, course_id, quantidade, tipos, dificuldade="medio", foco=()):
         self.dificuldades.append(dificuldade)
+        self.geracoes.append({"tema": tema, "quantidade": quantidade, "foco": list(foco)})
+        if tema in self.temas_que_falham:
+            return ResultadoGeracao(status="sem_material", mensagem="sem material")
         return self.resultado_questoes
+
+    def conferir_cota_geracoes(self, geracoes):
+        self.cota_conferida.append(geracoes)
 
     def corretor_dissertativa(self):
         return self.corretor

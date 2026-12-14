@@ -362,3 +362,63 @@ def test_dificuldade_do_pedido_chega_ao_gerador(cliente, servicos):
     r = cliente.post("/api/questoes", json={
         "materia_id": MID, "topico": "Junções", "dificuldade": "impossivel"})
     assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Simulado de revisão (temas fracos do desempenho do usuário)
+# ---------------------------------------------------------------------------
+def _gravar_desempenho(por_tema: dict, uid=1):
+    import json
+
+    from api import contas
+
+    pasta = contas.processed_usuario(uid)
+    pasta.mkdir(parents=True, exist_ok=True)
+    registros = {
+        tema: {"tema": tema, "pontos": pontos, "n": n, "assuntos_errados": errados}
+        for tema, (pontos, n, errados) in por_tema.items()
+    }
+    (pasta / "student_performance.json").write_text(
+        json.dumps({str(CURSO): {"por_tema": registros}}), encoding="utf-8")
+
+
+def test_revisao_sem_desempenho_nao_tem_temas(cliente, servicos):
+    assert cliente.get(f"/api/materias/{MID}/revisao").json() == {"temas": []}
+    r = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={"materia_id": MID}))
+    assert r["resultado"]["status"] == "sem_material"
+    assert "tema fraco" in r["resultado"]["mensagem"]
+    assert servicos.geracoes == []
+
+
+def test_revisao_lista_os_piores_temas(cliente):
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, []), "SQL": (4, 4, [])})
+    temas = cliente.get(f"/api/materias/{MID}/revisao").json()["temas"]
+    assert [t["tema"] for t in temas] == ["Junções", "Índices"]  # SQL tem média 10
+    assert temas[0]["media"] < temas[1]["media"] < 8
+
+
+def test_revisao_gera_uma_sessao_com_os_temas_fracos(cliente, servicos):
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, ["B-tree"])})
+    r = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={
+        "materia_id": MID, "quantidade": 5, "tipo": "misto", "dificuldade": "facil"}))
+    s = r["resultado"]
+    assert s["status"] == "ok" and s["topico"] == "Revisão: Junções, Índices"
+    assert servicos.geracoes == [
+        {"tema": "Junções", "quantidade": 3, "foco": ["JOIN"]},
+        {"tema": "Índices", "quantidade": 2, "foco": ["B-tree"]},
+    ]
+    assert servicos.dificuldades == ["facil", "facil"] and servicos.cota_conferida == [2]
+    ids = [q["id"] for q in s["questoes"]]
+    assert len(ids) == 6 and len(set(ids)) == 6  # o falso devolve 3 por geração
+    resposta = cliente.post(f"/api/questoes/{ids[0]}/resposta", json={"resposta": "B"})
+    assert resposta.status_code == 200 and resposta.json()["estado"] == "corrigida"
+
+
+def test_revisao_com_um_tema_falhando_entrega_o_resto(cliente, servicos):
+    _gravar_desempenho({"Junções": (1, 4, []), "Índices": (3, 4, [])})
+    servicos.temas_que_falham = {"Índices"}
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={"materia_id": MID}))["resultado"]
+    assert s["status"] == "ok" and "Índices" in s["mensagem"]
+    servicos.temas_que_falham = {"Junções", "Índices"}
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={"materia_id": MID}))["resultado"]
+    assert s["status"] == "sem_material" and s["sessao_id"] is None

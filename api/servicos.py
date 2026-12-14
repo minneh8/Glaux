@@ -95,11 +95,22 @@ class Servicos:
         return str(resposta.content or "")
     # --- Gerador --------------------------------------------------------------
     def gerar_questoes(self, tema: str, course_id: int, quantidade: int, tipos: Sequence[str],
-                       dificuldade: str = "medio"):
-        """ResultadoGeracao do Agente Gerador (RAG + LLM)."""
+                       dificuldade: str = "medio", foco: Sequence[str] = ()):
+        """ResultadoGeracao do Agente Gerador (RAG + LLM). foco: assuntos a priorizar."""
         from src.agente_gerador.service import gerar_questoes
 
-        return gerar_questoes(tema, course_id, quantidade, tipos, dificuldade=dificuldade)
+        return gerar_questoes(tema, course_id, quantidade, tipos, dificuldade=dificuldade,
+                              foco=foco)
+
+    def conferir_cota_geracoes(self, geracoes: int) -> None:
+        """Erro 429 antes de começar se a cota de hoje não cobre todas as gerações."""
+        from src import cota_groq
+        from src.agente_gerador.service import CUSTO_GERACAO_ESTIMADO, MENSAGEM_SEM_COTA, MODELO
+
+        if not cota_groq.tem_saldo(MODELO, CUSTO_GERACAO_ESTIMADO * geracoes):
+            from api.erros import ErroAPI
+
+            raise ErroAPI(429, "Cota diária do gerador esgotada.", MENSAGEM_SEM_COTA)
 
     def corretor_dissertativa(self) -> Callable[[dict, str], Any] | None:
         """corrigir() do Agente Gerador; None se o módulo não existir (aí vale a autoavaliação)."""
