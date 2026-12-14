@@ -129,8 +129,11 @@ function registrarAcerto(materiaId: string, assunto: string, acertou: boolean) {
   if (!m) return
   const t = m.topicos.find((x) => x.nome.toLowerCase() === assunto.toLowerCase())
   // Média móvel simples: cada resposta puxa o percentual 20% na direção do resultado.
-  if (t) t.acertos = Math.round(t.acertos * 0.8 + (acertou ? 100 : 0) * 0.2)
-  else m.topicos.push({ nome: assunto, acertos: acertou ? 100 : 0 })
+  // Troca a lista em vez de mexer nela: os gráficos (Recharts, com immer) congelam os
+  // dados que recebem, e um push/atribuição na lista congelada quebrava a correção.
+  m.topicos = t
+    ? m.topicos.map((x) => (x === t ? { ...x, acertos: Math.round(x.acertos * 0.8 + (acertou ? 100 : 0) * 0.2) } : x))
+    : [...m.topicos, { nome: assunto, acertos: acertou ? 100 : 0 }]
 }
 
 export const apiMock: Backend = {
