@@ -699,10 +699,13 @@ class CanvasService:
             gravar_json_atomico(pessoal / "notas.json", notas)
 
         def salvar_avisos() -> None:
-            inicio = (datetime.now(timezone.utc) - timedelta(days=dias_avisos)).date().isoformat()
+            agora = datetime.now(timezone.utc)
+            inicio = (agora - timedelta(days=dias_avisos)).date().isoformat()
+            # Sem end_date, o Canvas usa start_date + 28 dias e os avisos recentes ficam de fora.
+            fim = (agora + timedelta(days=1)).date().isoformat()
             anuncios = self._iterar_paginado(
                 lambda: self.canvas.get_announcements(
-                    context_codes=[f"course_{course_id}"], start_date=inicio
+                    context_codes=[f"course_{course_id}"], start_date=inicio, end_date=fim
                 ),
                 f"listar os anúncios do curso {course_id}",
             )
