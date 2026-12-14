@@ -422,14 +422,14 @@ TIPOS = {
 class PedidoQuestoes(BaseModel):
     materia_id: str
     topico: str = Field(min_length=2, max_length=200)
-    quantidade: Literal[5, 10] = 5
+    quantidade: int = Field(5, ge=1, le=10)  # o gerador faz no máximo 10 por chamada
     tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
     dificuldade: Literal["facil", "medio", "dificil"] = "medio"
 
 
 class PedidoRevisao(BaseModel):
     materia_id: str
-    quantidade: Literal[5, 10] = 5
+    quantidade: int = Field(5, ge=1, le=10)  # o gerador faz no máximo 10 por chamada
     tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
     dificuldade: Literal["facil", "medio", "dificil"] = "medio"
 

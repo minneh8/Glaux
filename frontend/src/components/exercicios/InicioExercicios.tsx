@@ -14,7 +14,7 @@ import { campoSelect, campoTexto, chip, rotuloCampo } from '../ui/campos'
 export interface PedidoSessao {
   materiaId: string
   topico: string
-  quantidade: 5 | 10
+  quantidade: number
   tipo: TipoExercicio
   dificuldade: Dificuldade
 }
@@ -23,6 +23,8 @@ const QUANTIDADES = [
   { id: '5' as const, label: '5 questões' },
   { id: '10' as const, label: '10 questões' },
 ]
+const QTD_MIN = 1
+const QTD_MAX = 10
 
 const DIFICULDADES: { id: Dificuldade; label: string }[] = [
   { id: 'facil', label: 'Fácil' },
@@ -60,7 +62,10 @@ export function InicioExercicios({
   const [topico, setTopico] = useState(() => inicial.topico ?? pior?.nome ?? '')
   /** true depois que o aluno digita ou escolhe um tópico: trocar de matéria não apaga a escolha. */
   const [editado, setEditado] = useState(!!inicial.topico)
-  const [quantidade, setQuantidade] = useState<'5' | '10'>(inicial.quantidade === 10 ? '10' : '5')
+  /** Texto do campo: os atalhos 5 e 10 ou um número digitado de 1 a 10. */
+  const [quantidade, setQuantidade] = useState(String(inicial.quantidade ?? 5))
+  const qtd = Number(quantidade)
+  const qtdValida = Number.isInteger(qtd) && qtd >= QTD_MIN && qtd <= QTD_MAX
   const [tipo, setTipo] = useState<TipoExercicio>(inicial.tipo ?? 'multipla_escolha')
   const [dificuldade, setDificuldade] = useState<Dificuldade>(inicial.dificuldade ?? 'medio')
   /** Temas fracos da matéria (até 3, média abaixo de 8): o que a revisão vai cobrir. */
@@ -79,18 +84,18 @@ export function InicioExercicios({
   }
 
   const opcoes = useMemo(() => sugestoesDeTema(materia), [materia])
-  const valido = !!materia && topico.trim().length >= 2
+  const valido = !!materia && topico.trim().length >= 2 && qtdValida
   const textoErro = erro ? textoDoErro(erro) : null
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     if (!valido) return
-    onComecar({ materiaId, topico: topico.trim(), quantidade: quantidade === '10' ? 10 : 5, tipo, dificuldade })
+    onComecar({ materiaId, topico: topico.trim(), quantidade: qtd, tipo, dificuldade })
   }
 
   const revisar = () => {
-    if (!materia || temasRevisao.length === 0) return
-    onRevisao({ materiaId, quantidade: quantidade === '10' ? 10 : 5, tipo, dificuldade })
+    if (!materia || !qtdValida || temasRevisao.length === 0) return
+    onRevisao({ materiaId, quantidade: qtd, tipo, dificuldade })
   }
 
   return (
@@ -158,26 +163,55 @@ export function InicioExercicios({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-12">
-          <div className="sm:col-span-5">
-            <span id="ex-qtd" className={rotuloCampo}>
-              3. Quantidade
-            </span>
-            <Segmented options={QUANTIDADES} value={quantidade} onChange={setQuantidade} ariaLabel="Quantidade de questões" layoutId="ex-qtd-indicador" />
+        <div>
+          <span id="ex-qtd" className={rotuloCampo}>
+            3. Quantidade
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              options={QUANTIDADES}
+              value={quantidade as '5' | '10'}
+              onChange={setQuantidade}
+              ariaLabel="Quantidade de questões"
+              layoutId="ex-qtd-indicador"
+            />
+            <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+              ou
+              <input
+                type="number"
+                inputMode="numeric"
+                min={QTD_MIN}
+                max={QTD_MAX}
+                step={1}
+                value={quantidade}
+                onChange={(e) => setQuantidade(e.target.value)}
+                aria-label={`Quantidade de questões (${QTD_MIN} a ${QTD_MAX})`}
+                aria-invalid={!qtdValida}
+                className={`${campoTexto} !w-20 text-center`}
+              />
+              questões
+            </label>
           </div>
+          {!qtdValida && (
+            <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">
+              Digite um número inteiro de {QTD_MIN} a {QTD_MAX}.
+            </p>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-12">
           <div className="sm:col-span-7">
             <span id="ex-tipo" className={rotuloCampo}>
               4. Tipo
             </span>
             <Segmented options={TIPOS} value={tipo} onChange={setTipo} ariaLabel="Tipo de questão" layoutId="ex-tipo-indicador" />
           </div>
-        </div>
-
-        <div>
-          <span id="ex-dificuldade" className={rotuloCampo}>
-            5. Dificuldade
-          </span>
-          <Segmented options={DIFICULDADES} value={dificuldade} onChange={setDificuldade} ariaLabel="Dificuldade das questões" layoutId="ex-dificuldade-indicador" />
+          <div className="sm:col-span-5">
+            <span id="ex-dificuldade" className={rotuloCampo}>
+              5. Dificuldade
+            </span>
+            <Segmented options={DIFICULDADES} value={dificuldade} onChange={setDificuldade} ariaLabel="Dificuldade das questões" layoutId="ex-dificuldade-indicador" />
+          </div>
         </div>
       </div>
 
@@ -189,7 +223,7 @@ export function InicioExercicios({
         <button
           type="button"
           onClick={revisar}
-          disabled={temasRevisao.length === 0}
+          disabled={temasRevisao.length === 0 || !qtdValida}
           aria-describedby="ex-revisao-temas"
           className={`${botaoSecundario} w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
         >

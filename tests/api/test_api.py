@@ -67,7 +67,7 @@ def test_materia_inexistente_da_404_em_json(cliente):
 
 def test_rota_inexistente_e_validacao_em_json(cliente):
     assert cliente.get("/api/nada").json() == {"erro": "Rota não encontrada.", "detalhe": None}
-    r = cliente.post("/api/questoes", json={"materia_id": MID, "topico": "SQL", "quantidade": 7})
+    r = cliente.post("/api/questoes", json={"materia_id": MID, "topico": "SQL", "quantidade": 11})
     assert r.status_code == 422
     assert r.json()["erro"] == "Dados inválidos na requisição."
     assert "quantidade" in r.json()["detalhe"]
@@ -422,3 +422,15 @@ def test_revisao_com_um_tema_falhando_entrega_o_resto(cliente, servicos):
     servicos.temas_que_falham = {"Junções", "Índices"}
     s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={"materia_id": MID}))["resultado"]
     assert s["status"] == "sem_material" and s["sessao_id"] is None
+
+
+def test_quantidade_livre_de_1_a_10(cliente, servicos):
+    _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "quantidade": 7}))
+    assert servicos.geracoes[-1]["quantidade"] == 7
+    for invalida in (0, 11, 2.5):
+        r = cliente.post("/api/questoes", json={
+            "materia_id": MID, "topico": "Junções", "quantidade": invalida})
+        assert r.status_code == 422, invalida
+    r = cliente.post("/api/questoes/revisao", json={"materia_id": MID, "quantidade": 11})
+    assert r.status_code == 422

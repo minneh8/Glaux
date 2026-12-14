@@ -13,7 +13,8 @@ export type Dificuldade = 'facil' | 'medio' | 'dificil'
 export interface PedidoQuestoes {
   materiaId: string
   topico: string
-  quantidade: 5 | 10
+  /** De 1 a 10 (o máximo de uma geração). */
+  quantidade: number
   tipo: TipoExercicio
   dificuldade?: Dificuldade
 }
