@@ -91,7 +91,9 @@ def _perfil_aluno(banco: Banco) -> dict:
         "curso": p["curso"],
         "semestre": p["semestre"],
         "mediaAprovacao": p["media_aprovacao"],
-        "materiasAcompanhadas": [str(x) for x in p["materias"]] if p["materias"] is not None else None,
+        # Inclui as matérias que chegaram depois da escolha (ver dados.cursos_visiveis).
+        "materiasAcompanhadas": ([str(x) for x in dados.cursos_visiveis(raw, banco)]
+                                 if p["materias"] is not None else None),
         "temRotina": tem_rotina,
         # Completo: curso, semestre e matérias escolhidas (horários são opcionais).
         "perfilCompleto": bool(p["curso"] and p["semestre"] and p["materias"] is not None
@@ -124,6 +126,7 @@ def salvar_perfil(pedido: PedidoPerfil, request: Request):
         if invalidas:
             raise ErroAPI(422, "Matéria desconhecida.", f"Não há dados locais para: {', '.join(invalidas)}.")
         campos["materias"] = [int(m) for m in pedido.materiasAcompanhadas]
+        dados.registrar_materias_conhecidas(config.dir_raw(), banco)
     if pedido.assistenteConcluido is not None:
         campos["assistente_concluido"] = pedido.assistenteConcluido
     banco.salvar_perfil(**campos)
