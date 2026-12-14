@@ -118,8 +118,8 @@ export const apiReal: Backend = {
   getRotina: () => get<AulaRotina[]>('/rotina'),
   salvarRotina: (aulas) => put<AulaRotina[]>('/rotina', aulas),
 
-  async sincronizarCanvas(onProgresso) {
-    return rodarJob<{ novos: number }>('/sync', {}, {
+  async sincronizarCanvas(onProgresso, escopo = 'tudo') {
+    return rodarJob<{ novos: number }>('/sync', { escopo }, {
       onProgresso: (p) => {
         const prog = p as Partial<ProgressoSync>
         // "Conectando ao Canvas" vem com total 0: a barra continua no estado inicial.
@@ -138,16 +138,16 @@ export const apiReal: Backend = {
 
   listarResumos: () => get<ResumoDaMateria[]>('/resumos'),
 
-  gerarResumo: ({ materiaId, tema }, opcoes = {}) =>
-    rodarJob<ResumoDaMateria>('/resumos', { materia_id: materiaId, tema }, {
+  gerarResumo: ({ materiaId, tema, temas }, opcoes = {}) =>
+    rodarJob<ResumoDaMateria>('/resumos', temas?.length ? { materia_id: materiaId, temas } : { materia_id: materiaId, tema }, {
       signal: opcoes.signal,
       onProgresso: etapa(opcoes.onEtapa),
     }),
 
-  async gerarQuestoes({ materiaId, topico, quantidade, tipo }, opcoes = {}) {
+  async gerarQuestoes({ materiaId, topico, topicos, quantidade, tipo }, opcoes = {}) {
     const s = await rodarJob<SessaoJson>(
       '/questoes',
-      { materia_id: materiaId, topico, quantidade, tipo },
+      topicos?.length ? { materia_id: materiaId, topicos, quantidade, tipo } : { materia_id: materiaId, topico, quantidade, tipo },
       { signal: opcoes.signal, onProgresso: etapa(opcoes.onEtapa) },
     )
     return {

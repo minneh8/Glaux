@@ -1,4 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react'
+import { AbrirNoCanvas } from './ui/AbrirNoCanvas'
 import { BookOpenText, CalendarClock, CheckCircle2, Circle, Lock, MapPin, Pencil, PencilLine, Sparkles, Tag, Trash2 } from 'lucide-react'
 import type { StudyEvent } from '../types'
 import type { CategoriaAtividade } from '../data/mock'
@@ -232,10 +233,13 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
         )}
 
         {evento.fonte === 'canvas' && (
-          <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            Vem do Canvas e não pode ser alterado aqui.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Vem do Canvas e não pode ser alterado aqui.
+            </p>
+            <AbrirNoCanvas url={evento.canvasUrl} alvo={`a atividade ${evento.title}`} variante="botao" />
+          </div>
         )}
 
         {evento.atividadeId && (

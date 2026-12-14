@@ -39,6 +39,10 @@ export function FocoAgora({ materia }: { materia: Materia }) {
       icon: FileText,
       to: rotaResumos(materia.id, { gerar: true, tema: materia.topicos[0]?.nome ?? rec.prazo.titulo }),
     }
+  } else if (rec.tipo === 'sem-testes') {
+    titulo = 'Você ainda não fez nenhum teste desta matéria'
+    apoio = 'Faça uma rodada de questões para o Glaux saber o que você já domina e o que precisa revisar.'
+    acao = { label: 'Começar a praticar', icon: PencilLine, to: rotaExercicios(materia.id) }
   } else {
     titulo = 'Tudo em dia por aqui'
     apoio = 'Continue praticando para manter o ritmo.'

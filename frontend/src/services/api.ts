@@ -2,7 +2,7 @@ import type { EscopoEvento, StudyEvent } from '../types'
 import { calcularDesempenho, type Desempenho, type Periodo } from '../utils/desempenho'
 import { calcularPanorama, type Panorama } from '../utils/panorama'
 import type { AulaRotina, AvisoProfessor, CandidataMateria, CategoriaAtividade, Materia, PedidoPerfil, Perfil } from '../data/mock'
-import type { AlteracaoEvento, Backend, DadosEvento, ProgressoSync } from './backend'
+import type { AlteracaoEvento, Backend, DadosEvento, EscopoSync, ProgressoSync } from './backend'
 import { apiMock } from './apiMock'
 import { apiReal } from './apiReal'
 import { receberNovidades, zerarNovidades } from '../lib/novidades'
@@ -11,7 +11,7 @@ import type { OpcoesTarefa, PedidoResposta, RespostaQuestao, ResumoDaMateria, Se
 // Camada de acesso a dados das telas. VITE_USE_MOCK=true usa os dados fictícios;
 // senão, a API do Glaux (proxy /api → http://localhost:8000). Os tipos são os mesmos.
 
-export type { AlteracaoEvento, DadosEvento, ProgressoSync } from './backend'
+export type { AlteracaoEvento, DadosEvento, EscopoSync, ProgressoSync } from './backend'
 export { ehCancelamento, textoDoErro, ErroApi } from './http'
 
 export const USANDO_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
@@ -112,8 +112,8 @@ export function getPerfil(): Promise<Perfil> {
   return backend.getPerfil()
 }
 
-export function sincronizarCanvas(onProgresso: (p: ProgressoSync) => void): Promise<{ novos: number }> {
-  return backend.sincronizarCanvas(onProgresso)
+export function sincronizarCanvas(onProgresso: (p: ProgressoSync) => void, escopo: EscopoSync = 'tudo'): Promise<{ novos: number }> {
+  return backend.sincronizarCanvas(onProgresso, escopo)
 }
 
 export function sincronizarMateria(id: string): Promise<{ novos: number }> {
@@ -173,7 +173,7 @@ export function listarResumos(): Promise<ResumoDaMateria[]> {
   return backend.listarResumos()
 }
 
-export async function gerarResumo(pedido: { materiaId: string; tema: string }, opcoes?: OpcoesTarefa): Promise<ResumoDaMateria> {
+export async function gerarResumo(pedido: { materiaId: string; tema: string; temas?: string[] }, opcoes?: OpcoesTarefa): Promise<ResumoDaMateria> {
   const r = await backend.gerarResumo(pedido, opcoes)
   // A matéria em cache passa a ter o resumo novo (aba Resumos do detalhe).
   const m = cacheMateria.get(pedido.materiaId)
@@ -184,7 +184,7 @@ export async function gerarResumo(pedido: { materiaId: string; tema: string }, o
 // --- Exercícios (Agente Gerador) ---------------------------------------------
 
 export function gerarQuestoes(
-  pedido: { materiaId: string; topico: string; quantidade: 5 | 10; tipo: TipoExercicio },
+  pedido: { materiaId: string; topico: string; topicos?: string[]; quantidade: 5 | 10; tipo: TipoExercicio },
   opcoes?: OpcoesTarefa,
 ): Promise<SessaoExercicios> {
   return backend.gerarQuestoes(pedido, opcoes)

@@ -61,7 +61,7 @@ export function temPrazoNaSemana(m: Materia, agora: Date = new Date()) {
   return !!p && diasAte(p.data, agora) < DIAS_SEMANA
 }
 
-/** Média simples dos acertos por tópico (0 quando não há questões). */
+/** Média simples dos acertos por tópico (0 quando não há questões: confira `topicos.length` antes de mostrar). */
 export function acertoGeral(m: Materia) {
   if (m.topicos.length === 0) return 0
   return Math.round(m.topicos.reduce((s, t) => s + t.acertos, 0) / m.topicos.length)
@@ -105,13 +105,15 @@ export const normalizar = (s: string) =>
 export type Recomendacao =
   | { tipo: 'praticar-topico'; topico: Topico }
   | { tipo: 'revisar-prova'; prazo: Prazo; dias: number }
+  | { tipo: 'sem-testes' }
   | { tipo: 'em-dia' }
 
 /**
  * A ação mais importante para a matéria agora:
  * 1. o pior tópico, se estiver abaixo de 60%;
  * 2. senão, a prova mais próxima, se for em até 7 dias;
- * 3. senão, seguir praticando.
+ * 3. senão, se o aluno ainda não respondeu nenhuma questão, começar a praticar;
+ * 4. senão, seguir praticando.
  */
 export function recomendacao(m: Materia, agora: Date = new Date()): Recomendacao {
   const pior = topicosPorAcerto(m)[0]
@@ -123,5 +125,6 @@ export function recomendacao(m: Materia, agora: Date = new Date()): Recomendacao
     if (dias <= DIAS_SEMANA) return { tipo: 'revisar-prova', prazo: prova, dias }
   }
 
+  if (m.topicos.length === 0) return { tipo: 'sem-testes' }
   return { tipo: 'em-dia' }
 }

@@ -43,7 +43,9 @@ export function ProgressRing({ pct }: { pct: number | null }) {
         <span className={`text-xl font-semibold leading-none tabular-nums ${tone?.text ?? 'text-slate-600 dark:text-slate-300'}`}>
           {pct === null ? '—' : `${pct}%`}
         </span>
-        <span className="mt-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">acertos</span>
+        <span className="mt-1 px-2 text-center text-[11px] font-medium leading-tight text-slate-600 dark:text-slate-300">
+          {pct === null ? 'sem testes' : 'acertos'}
+        </span>
       </div>
     </div>
   )

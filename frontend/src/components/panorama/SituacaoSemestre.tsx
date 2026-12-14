@@ -24,9 +24,17 @@ export function SituacaoSemestre({ situacao }: { situacao: Panorama['situacao'] 
       <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
         <Numero
           icone={<GraduationCap className="h-4 w-4" aria-hidden="true" />}
-          rotulo="Média geral (professor)"
-          valor={situacao.mediaGeral === null ? '—' : fmtNota(media)}
-          rodape={<VariacaoTexto variacao={situacao.variacaoMedia} sufixo="no período" />}
+          rotulo={situacao.mediaGeralEstimada ? 'Média geral (estimativa)' : 'Média geral (professor)'}
+          valor={situacao.mediaGeral === null ? 'Em aberto' : fmtNota(media)}
+          rodape={
+            situacao.mediaGeralEstimada ? (
+              <span className="text-slate-600 dark:text-slate-400" title="Calculada com as notas lançadas no Canvas. A média oficial é a que o professor publicar.">
+                Não oficial: calculada com as notas do Canvas
+              </span>
+            ) : (
+              <VariacaoTexto variacao={situacao.variacaoMedia} sufixo="no período" />
+            )
+          }
         />
         <Numero
           icone={<TriangleAlert className="h-4 w-4" aria-hidden="true" />}

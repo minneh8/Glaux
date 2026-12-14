@@ -9,7 +9,8 @@ import { sugestoesDeTema } from '../../lib/sugestoes'
 import { CenterModal } from '../ui/CenterModal'
 import { ProgressoAgente } from '../ui/ProgressoAgente'
 import { botaoPrincipal } from '../ui/estilos'
-import { campoSelect, campoTexto, chip, rotuloCampo } from '../ui/campos'
+import { campoSelect, rotuloCampo } from '../ui/campos'
+import { SeletorTemas, juntarTemas } from '../ui/SeletorTemas'
 
 interface Props {
   open: boolean
@@ -23,7 +24,7 @@ interface Props {
 /** Escolher matéria e tema → Agente Tutor (POST /api/resumos) → progresso → abre o resumo. */
 export function ModalGerarResumo({ open, materias, materiaInicial, temaInicial, onClose, onGerado }: Props) {
   const [materiaId, setMateriaId] = useState('')
-  const [tema, setTema] = useState('')
+  const [temas, setTemas] = useState<string[]>([])
   const tarefa = useTarefa<ResumoDaMateria>()
   const { estado, iniciar, cancelar, limpar } = tarefa
 
@@ -31,13 +32,13 @@ export function ModalGerarResumo({ open, materias, materiaInicial, temaInicial, 
   useEffect(() => {
     if (!open) return
     setMateriaId(materiaInicial && materias.some((m) => m.id === materiaInicial) ? materiaInicial : materias[0]?.id ?? '')
-    setTema(temaInicial ?? '')
+    setTemas(temaInicial ? [temaInicial] : [])
     limpar()
   }, [open, materiaInicial, temaInicial, materias, limpar])
 
   const materia = materias.find((m) => m.id === materiaId)
   const opcoesTema = useMemo(() => sugestoesDeTema(materia), [materia])
-  const temaValido = tema.trim().length >= 2
+  const temaValido = temas.length > 0
 
   const fechar = () => {
     cancelar()
@@ -47,7 +48,7 @@ export function ModalGerarResumo({ open, materias, materiaInicial, temaInicial, 
   const enviar = async (e?: FormEvent) => {
     e?.preventDefault()
     if (!materia || !temaValido) return
-    const r = await iniciar((op) => gerarResumo({ materiaId: materia.id, tema: tema.trim() }, op))
+    const r = await iniciar((op) => gerarResumo({ materiaId: materia.id, tema: juntarTemas(temas), temas }, op))
     if (r) onGerado(r)
   }
 
@@ -107,25 +108,18 @@ export function ModalGerarResumo({ open, materias, materiaInicial, temaInicial, 
           </div>
           <div>
             <label htmlFor="resumo-tema" className={rotuloCampo}>
-              Tema ou aula
+              Temas ou aulas
             </label>
-            <input
+            <SeletorTemas
               id="resumo-tema"
-              value={tema}
-              onChange={(e) => setTema(e.target.value)}
+              value={temas}
+              onChange={setTemas}
+              sugestoes={opcoesTema}
               placeholder="Ex.: normalização, aula 7, busca em grafos"
-              maxLength={200}
-              autoComplete="off"
-              className={campoTexto}
+              rotuloSugestoes="Sugestões de tema"
             />
-            {opcoesTema.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2" aria-label="Sugestões de tema">
-                {opcoesTema.map((s) => (
-                  <button key={s} type="button" onClick={() => setTema(s)} className={chip(tema === s)} title={s}>
-                    <span className="truncate">{s}</span>
-                  </button>
-                ))}
-              </div>
+            {temas.length > 1 && (
+              <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">Um resumo só, cobrindo os {temas.length} temas.</p>
             )}
           </div>
         </form>

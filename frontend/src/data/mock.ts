@@ -27,6 +27,8 @@ export interface Prazo {
   entregue?: boolean
   /** Provas criadas pelo aluno no calendário (o id é o do evento). Sem campo: Canvas. */
   fonte?: 'canvas' | 'aluno'
+  /** Link da tarefa no Canvas (só as que vêm do Canvas). */
+  canvasUrl?: string | null
 }
 
 /** Como um assignment do Canvas foi classificado. */
@@ -91,6 +93,8 @@ export interface Materia {
   /** Novidades da última sincronização que o aluno ainda não viu (badge). */
   novidades?: number
   ultimaSincronizacao: string
+  /** Link da matéria no Canvas (null sem CANVAS_API_URL). */
+  canvasUrl?: string | null
 }
 
 export interface Perfil {

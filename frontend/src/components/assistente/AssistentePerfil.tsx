@@ -11,6 +11,7 @@ import { getCandidatasMaterias, getPerfil, getRotina, salvarPerfil, salvarRotina
 import { CenterModal } from '../ui/CenterModal'
 import { campoSelect, campoTexto, chip, rotuloCampo } from '../ui/campos'
 import { botaoPrincipal, botaoSecundario, linkDiscreto } from '../ui/estilos'
+import { SeletorHora } from '../ui/SeletorHora'
 import { useToast } from '../Toast'
 
 /** Fechar o assistente sem concluir: não abre sozinho de novo até recarregar a página. */
@@ -32,19 +33,51 @@ const DIAS = [
   { dia: 6, rotulo: 'Sáb', nome: 'sábado' },
 ]
 
-interface LinhaAula extends AulaRotina {
+/** Uma linha do passo 3: a mesma aula (matéria, horário e local) em um ou mais dias da semana. */
+interface LinhaAula extends Omit<AulaRotina, 'dia'> {
   chave: number
+  dias: number[]
 }
 
 let proximaChave = 1
-const novaLinha = (a: Partial<AulaRotina> = {}): LinhaAula => ({
+const novaLinha = (a: Partial<Omit<LinhaAula, 'chave'>> = {}): LinhaAula => ({
   chave: proximaChave++,
   materiaId: a.materiaId ?? '',
-  dia: a.dia ?? 1,
+  dias: a.dias ?? [1],
   inicio: a.inicio ?? '19:00',
   fim: a.fim ?? '20:40',
   local: a.local ?? '',
 })
+
+/** Aulas salvas (uma por dia) → linhas: mesma matéria, horário e local viram uma linha com vários dias. */
+function agruparAulas(rotina: AulaRotina[]): LinhaAula[] {
+  const grupos = new Map<string, LinhaAula>()
+  for (const a of rotina) {
+    const chave = [a.materiaId, a.inicio, a.fim, (a.local ?? '').trim()].join('|')
+    const linha = grupos.get(chave)
+    if (linha) {
+      if (!linha.dias.includes(a.dia)) linha.dias = [...linha.dias, a.dia].sort()
+    } else {
+      grupos.set(chave, novaLinha({ ...a, dias: [a.dia] }))
+    }
+  }
+  return [...grupos.values()]
+}
+
+/** Linhas → aulas da API (uma por dia; dias repetidos da mesma matéria e horário não duplicam). */
+function expandirAulas(linhas: LinhaAula[]): AulaRotina[] {
+  const vistas = new Set<string>()
+  const saida: AulaRotina[] = []
+  for (const { materiaId, dias, inicio, fim, local } of linhas) {
+    for (const dia of [...dias].sort()) {
+      const chave = [materiaId, dia, inicio, fim].join('|')
+      if (vistas.has(chave)) continue
+      vistas.add(chave)
+      saida.push({ materiaId, dia, inicio, fim, local: local?.trim() || null })
+    }
+  }
+  return saida
+}
 
 /** "5,5" ou "5.5" → 5.5; null quando não é uma nota de 0 a 10. */
 function lerMedia(texto: string): number | null {
@@ -56,6 +89,7 @@ const fmtMedia = (n: number) => n.toFixed(1).replace('.', ',')
 
 function erroDaAula(a: LinhaAula): string | null {
   if (!a.materiaId) return 'Escolha a matéria.'
+  if (a.dias.length === 0) return 'Escolha pelo menos um dia.'
   if (!a.inicio || !a.fim) return 'Preencha início e fim.'
   if (a.fim <= a.inicio) return 'O fim precisa ser depois do início.'
   return null
@@ -176,7 +210,7 @@ function ConteudoAssistente({
         setSemestre(perfil.semestre ?? perfil.sugestoes.semestre ?? null)
         setMedia(fmtMedia(perfil.mediaAprovacao))
         setMarcadas(new Set(candidatas.filter((c) => c.acompanhada).map((c) => c.id)))
-        setAulas(rotina.map((a) => novaLinha(a)))
+        setAulas(agruparAulas(rotina))
       })
       .catch((e) => vivo && setErroCarga(textoDoErro(e).titulo))
     return () => {
@@ -216,7 +250,7 @@ function ConteudoAssistente({
     salvar(
       async () => {
         if (comAulas) {
-          await salvarRotina(aulas.map(({ materiaId, dia, inicio, fim, local }) => ({ materiaId, dia, inicio, fim, local: local?.trim() || null })))
+          await salvarRotina(expandirAulas(aulas))
         }
         await salvarPerfil({ assistenteConcluido: true })
       },
@@ -472,12 +506,12 @@ function Passo3({
   const mudar = (chave: number, campos: Partial<LinhaAula>) => setAulas(aulas.map((a) => (a.chave === chave ? { ...a, ...campos } : a)))
   const remover = (chave: number) => setAulas(aulas.filter((a) => a.chave !== chave))
   const adicionar = () => setAulas([...aulas, novaLinha({ materiaId: materias.length === 1 ? materias[0].id : '' })])
-  /** Mesma matéria e horário no próximo dia sem aula dela. */
+  const alternarDia = (a: LinhaAula, dia: number) =>
+    mudar(a.chave, { dias: a.dias.includes(dia) ? a.dias.filter((d) => d !== dia) : [...a.dias, dia].sort() })
+  /** Copia a linha (mesmos dias e horário), para trocar só a matéria. */
   const duplicar = (a: LinhaAula) => {
-    const usados = new Set(aulas.filter((x) => x.materiaId === a.materiaId).map((x) => x.dia))
-    const dia = DIAS.find((d) => d.dia > a.dia && !usados.has(d.dia))?.dia ?? DIAS.find((d) => !usados.has(d.dia))?.dia ?? a.dia
     const i = aulas.indexOf(a)
-    setAulas([...aulas.slice(0, i + 1), novaLinha({ ...a, dia }), ...aulas.slice(i + 1)])
+    setAulas([...aulas.slice(0, i + 1), novaLinha({ ...a, materiaId: '' }), ...aulas.slice(i + 1)])
   }
 
   return (
@@ -518,34 +552,42 @@ function Passo3({
                 </button>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Dia da semana">
-                {DIAS.map((d) => (
-                  <button
-                    key={d.dia}
-                    type="button"
-                    role="radio"
-                    aria-checked={a.dia === d.dia}
-                    aria-label={d.nome}
-                    onClick={() => mudar(a.chave, { dia: d.dia })}
-                    className={chip(a.dia === d.dia)}
-                  >
-                    {d.rotulo}
-                  </button>
-                ))}
-              </div>
+              <fieldset className="mt-3">
+                <legend className="mb-1.5 text-xs text-slate-600 dark:text-slate-400">
+                  Dias da semana <span className="text-slate-500 dark:text-slate-400">(marque todos em que essa aula acontece)</span>
+                </legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {DIAS.map((d) => {
+                    const marcado = a.dias.includes(d.dia)
+                    return (
+                      <button
+                        key={d.dia}
+                        type="button"
+                        aria-pressed={marcado}
+                        aria-label={d.nome}
+                        onClick={() => alternarDia(a, d.dia)}
+                        className={chip(marcado)}
+                      >
+                        {marcado && <Check className="h-3 w-3" aria-hidden="true" />}
+                        {d.rotulo}
+                      </button>
+                    )
+                  })}
+                </div>
+              </fieldset>
 
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[7rem_7rem_minmax(0,1fr)]">
                 <div>
                   <label htmlFor={`${pre}-i`} className={rotuloCampo}>
                     Início
                   </label>
-                  <input id={`${pre}-i`} type="time" className={`${campoTexto} tabular-nums`} value={a.inicio} onChange={(e) => mudar(a.chave, { inicio: e.target.value })} />
+                  <SeletorHora id={`${pre}-i`} value={a.inicio} onChange={(v) => mudar(a.chave, { inicio: v })} />
                 </div>
                 <div>
                   <label htmlFor={`${pre}-f`} className={rotuloCampo}>
                     Fim
                   </label>
-                  <input id={`${pre}-f`} type="time" className={`${campoTexto} tabular-nums`} value={a.fim} onChange={(e) => mudar(a.chave, { fim: e.target.value })} />
+                  <SeletorHora id={`${pre}-f`} value={a.fim} onChange={(v) => mudar(a.chave, { fim: v })} aria-invalid={!!a.inicio && !!a.fim && a.fim <= a.inicio} />
                 </div>
                 <div className="col-span-2 sm:col-span-1">
                   <label htmlFor={`${pre}-l`} className={rotuloCampo}>
@@ -570,9 +612,9 @@ function Passo3({
                 ) : (
                   <span />
                 )}
-                <button type="button" onClick={() => duplicar(a)} className={linkDiscreto} disabled={!a.materiaId}>
+                <button type="button" onClick={() => duplicar(a)} className={linkDiscreto}>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  Mesmo horário em outro dia
+                  Copiar para outra matéria
                 </button>
               </div>
             </li>

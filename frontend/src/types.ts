@@ -23,6 +23,8 @@ export interface StudyEvent {
   description: string
   /** Id da atividade no Canvas ("curso-assignment"), quando o evento vem de uma. */
   atividadeId?: string
+  /** Link da atividade no Canvas. */
+  canvasUrl?: string | null
   /** Sala da aula (horário cadastrado pelo aluno). */
   local?: string | null
   /** Entregas: o aluno já enviou. */

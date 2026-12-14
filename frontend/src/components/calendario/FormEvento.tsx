@@ -1,4 +1,6 @@
 import { useEffect, useId, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
+import { SeletorData } from '../ui/SeletorData'
+import { SeletorHora } from '../ui/SeletorHora'
 import { addDays, format } from 'date-fns'
 import { ChevronDown } from 'lucide-react'
 import type { Materia } from '../../data/mock'
@@ -233,25 +235,23 @@ function Formulario({ pedido, materias, onSalvar }: { pedido: PedidoForm } & Pro
           <label htmlFor={`${id}-d`} className={rotuloCampo}>
             Data
           </label>
-          <input id={`${id}-d`} type="date" className={campoTexto} value={c.data} onChange={(e) => e.target.value && mudar({ data: e.target.value })} />
+          <SeletorData id={`${id}-d`} value={c.data} onChange={(v) => mudar({ data: v })} />
         </div>
         <div>
           <label htmlFor={`${id}-i`} className={rotuloCampo}>
             Início
           </label>
-          <input id={`${id}-i`} type="time" step={900} className={`${campoTexto} tabular-nums`} value={c.inicio} onChange={(e) => mudarInicio(e.target.value)} />
+          <SeletorHora id={`${id}-i`} passo={15} value={c.inicio} onChange={mudarInicio} />
         </div>
         <div>
           <label htmlFor={`${id}-f`} className={rotuloCampo}>
             Fim
           </label>
-          <input
+          <SeletorHora
             id={`${id}-f`}
-            type="time"
-            step={900}
-            className={`${campoTexto} tabular-nums`}
+            passo={15}
             value={c.fim}
-            onChange={(e) => mudar({ fim: e.target.value })}
+            onChange={(v) => mudar({ fim: v })}
             aria-invalid={tentou && !!erros.fim}
             aria-describedby={`${id}-fe`}
           />
@@ -272,13 +272,12 @@ function Formulario({ pedido, materias, onSalvar }: { pedido: PedidoForm } & Pro
               Toda semana até
             </button>
             {c.repetir && (
-              <input
-                type="date"
+              <SeletorData
                 aria-label="Repetir até"
-                className={`${campoTexto} h-8 w-auto`}
+                className="h-8 w-auto"
                 value={c.repetirAte}
                 min={c.data}
-                onChange={(e) => e.target.value && mudar({ repetirAte: e.target.value })}
+                onChange={(v) => mudar({ repetirAte: v })}
               />
             )}
           </div>

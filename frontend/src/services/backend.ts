@@ -25,6 +25,9 @@ export interface DadosEvento {
 /** Mudança parcial num evento (mover, redimensionar ou editar). */
 export type AlteracaoEvento = Partial<DadosEvento> & { escopo: EscopoEvento }
 
+/** "tudo": materiais, tarefas, notas e avisos. "avisos": só os avisos dos professores. */
+export type EscopoSync = 'tudo' | 'avisos'
+
 export interface ProgressoSync {
   materia: string
   indice: number
@@ -61,16 +64,17 @@ export interface Backend {
   getRotina(): Promise<AulaRotina[]>
   /** Substitui todos os horários de aula. */
   salvarRotina(aulas: AulaRotina[]): Promise<AulaRotina[]>
-  sincronizarCanvas(onProgresso: (p: ProgressoSync) => void): Promise<{ novos: number }>
+  /** escopo "avisos": só os avisos dos professores (rápido, sem PDFs nem índice). */
+  sincronizarCanvas(onProgresso: (p: ProgressoSync) => void, escopo?: EscopoSync): Promise<{ novos: number }>
   sincronizarMateria(id: string): Promise<{ novos: number }>
   /** Corrige à mão a classificação de uma atividade do Canvas ("curso-assignment"). */
   corrigirCategoria(atividadeId: string, categoria: CategoriaAtividade): Promise<void>
 
   listarResumos(): Promise<ResumoDaMateria[]>
-  gerarResumo(pedido: { materiaId: string; tema: string }, opcoes?: OpcoesTarefa): Promise<ResumoDaMateria>
+  gerarResumo(pedido: { materiaId: string; tema: string; temas?: string[] }, opcoes?: OpcoesTarefa): Promise<ResumoDaMateria>
 
   gerarQuestoes(
-    pedido: { materiaId: string; topico: string; quantidade: 5 | 10; tipo: TipoExercicio },
+    pedido: { materiaId: string; topico: string; topicos?: string[]; quantidade: 5 | 10; tipo: TipoExercicio },
     opcoes?: OpcoesTarefa,
   ): Promise<SessaoExercicios>
   responderQuestao(questaoId: string, pedido: PedidoResposta, opcoes?: OpcoesTarefa): Promise<RespostaQuestao>

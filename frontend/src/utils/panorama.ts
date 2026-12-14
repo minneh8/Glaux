@@ -237,6 +237,8 @@ export interface Panorama {
   situacao: {
     frase: string
     mediaGeral: number | null
+    /** true quando alguma média entra só como estimativa (o professor ainda não publicou a final). */
+    mediaGeralEstimada: boolean
     variacaoMedia: Variacao | null
     emRisco: number
     avaliacoesProximas: number
@@ -292,6 +294,10 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
   const mediaGeralDe = (avs: Avaliacao[], meds: MediaPublicada[]) =>
     media(materias.map((m) => notaNecessaria(m, plano, avs, meta, meds).mediaAtual).filter((x): x is number => x !== null))
   const mediaGeral = mediaGeralDe(avaliacoes, medias)
+  const mediaGeralEstimada = materias.some((m) => {
+    const n = notaNecessaria(m, plano, avaliacoes, meta, medias)
+    return n.mediaAtual !== null && !n.publicada
+  })
   const mediaAntes = mediaGeralDe(
     avaliacoes.filter((a) => new Date(a.data) < inicioPeriodo),
     medias.filter((m) => new Date(m.data) < inicioPeriodo),
@@ -394,6 +400,7 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
     situacao: {
       frase: `Você está acima da média em ${acima} de ${materias.length} ${materias.length === 1 ? 'matéria' : 'matérias'}`,
       mediaGeral: mediaGeral === null ? null : arred1(mediaGeral),
+      mediaGeralEstimada,
       variacaoMedia,
       emRisco,
       avaliacoesProximas: proximas.length,

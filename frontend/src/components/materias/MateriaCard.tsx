@@ -97,7 +97,7 @@ export function MateriaCard({ materia, atrasoBadge = 0, avisosNaoLidos = 0 }: { 
         )}
 
         <div className="mt-auto">
-          <AcertoBar label="Acertos" pct={acertoGeral(materia)} />
+          <AcertoBar label="Acertos" pct={materia.topicos.length > 0 ? acertoGeral(materia) : null} />
         </div>
       </div>
 

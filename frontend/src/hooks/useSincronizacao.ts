@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { sincronizarCanvas, sincronizarMateria, type ProgressoSync } from '../services/api'
+import { sincronizarCanvas, sincronizarMateria, type EscopoSync, type ProgressoSync } from '../services/api'
 import { mostrarPilula } from '../lib/novidades'
 
 export type EstadoGeral =
   | { fase: 'normal' }
-  | { fase: 'sincronizando'; progresso: ProgressoSync | null }
-  | { fase: 'sucesso'; novos: number }
+  | { fase: 'sincronizando'; progresso: ProgressoSync | null; escopo: EscopoSync }
+  | { fase: 'sucesso'; novos: number; escopo: EscopoSync }
   | { fase: 'erro'; mensagem: string }
 
 export type EstadoLinha = { fase: 'sincronizando' } | { fase: 'sucesso' } | { fase: 'erro'; mensagem: string }
@@ -29,11 +29,12 @@ export function useSincronizacao(aoTerminar: () => void) {
   const geralRodando = geral.fase === 'sincronizando'
   const algumaLinhaRodando = Object.values(linhas).some((l) => l.fase === 'sincronizando')
 
-  const sincronizarTudo = useCallback(async () => {
-    setGeral({ fase: 'sincronizando', progresso: null })
+  /** escopo "avisos": só os avisos dos professores; "tudo" (padrão): materiais, tarefas, notas e avisos. */
+  const sincronizarTudo = useCallback(async (escopo: EscopoSync = 'tudo') => {
+    setGeral({ fase: 'sincronizando', progresso: null, escopo })
     try {
-      const { novos } = await sincronizarCanvas((progresso) => setGeral({ fase: 'sincronizando', progresso }))
-      setGeral({ fase: 'sucesso', novos })
+      const { novos } = await sincronizarCanvas((progresso) => setGeral({ fase: 'sincronizando', progresso, escopo }), escopo)
+      setGeral({ fase: 'sucesso', novos, escopo })
       if (novos > 0) mostrarPilula()
       depois(TEMPO_SUCESSO_GERAL, () => setGeral((g) => (g.fase === 'sucesso' ? { fase: 'normal' } : g)))
     } catch (e) {
