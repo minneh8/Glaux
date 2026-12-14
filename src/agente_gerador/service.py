@@ -642,7 +642,8 @@ def avaliar_respostas_e_registrar(
     - múltipla escolha: a letra marcada (vale 1 ou 0);
     - dissertativa: {"nota": 0 a 1, "classificacao": ...} da correção; vale a nota,
       então uma resposta parcialmente correta conta parcialmente. O assunto vira
-      tópico fraco quando a classe está em CLASSES_FRACAS.
+      tópico fraco quando a classe está em CLASSES_FRACAS. "ACERTOU"/"ERROU"
+      (formato antigo) ainda vale 1 ou 0.
     Questão sem resposta fica de fora.
     """
     avaliaveis = 0
@@ -668,6 +669,14 @@ def avaliar_respostas_e_registrar(
             credito = min(max(float(resposta["nota"]), 0.0), 1.0)
             fraco = resposta.get("classificacao") in CLASSES_FRACAS
             detalhe = {"classificacao": resposta.get("classificacao"), "correta": "Rubrica"}
+        elif isinstance(resposta, str) and resposta.strip().upper() in ("ACERTOU", "ERROU"):
+            # Formato antigo (autoavaliação sem nota): vale 1 ou 0.
+            acertou = resposta.strip().upper() == "ACERTOU"
+            credito, fraco = (1.0, False) if acertou else (0.0, True)
+            detalhe = {
+                "classificacao": "correta" if acertou else "incorreta",
+                "correta": "Autoavaliação",
+            }
         else:
             continue
 

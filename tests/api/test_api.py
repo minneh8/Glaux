@@ -297,7 +297,8 @@ def test_fim_da_sessao_registra_o_simulado_e_atualiza_o_dashboard(cliente, servi
 
     assert len(servicos.simulados) == 1
     course_id, _, respostas = servicos.simulados[0]
-    assert course_id == CURSO and respostas == {q1: "B", q2: "D", q3: "ERROU"}
+    assert course_id == CURSO and respostas == {
+        q1: "B", q2: "D", q3: {"nota": 0.0, "classificacao": "incorreta"}}
 
     # Refazer uma questão não registra o simulado de novo.
     cliente.post(f"/api/questoes/{q2}/resposta", json={"resposta": "A"})
@@ -336,3 +337,18 @@ def test_avisos_da_materia_trazem_html_original(cliente):
     assert avisos[0]["html"] == "<p>Monitoria &amp; dúvidas</p>"  # o front sanitiza com DOMPurify
     assert avisos[0]["texto"] == "Monitoria & dúvidas" and avisos[0]["professor"] == "Marina Lopes"
     assert cliente.get("/api/materias/999999/avisos").status_code == 404
+
+
+def test_simulado_da_api_entra_inteiro_no_desempenho_do_tutor(cliente, servicos, tmp_path):
+    """Contrato API -> Agente Gerador: a dissertativa não pode sumir da nota do Tutor."""
+    from src.agente_gerador.service import avaliar_respostas_e_registrar
+
+    s = _sessao(cliente)
+    q1, q2, q3 = (q["id"] for q in s["questoes"])
+    cliente.post(f"/api/questoes/{q1}/resposta", json={"resposta": "B"})
+    cliente.post(f"/api/questoes/{q2}/resposta", json={"resposta": "D"})
+    cliente.post(f"/api/questoes/{q3}/resposta", json={"resposta": "x", "autoavaliacao": "acertou"})
+
+    course_id, questoes, respostas = servicos.simulados[0]
+    resultado = avaliar_respostas_e_registrar(course_id, questoes, respostas, str(tmp_path))
+    assert resultado["total"] == len(questoes) == 3

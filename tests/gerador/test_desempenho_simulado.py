@@ -100,3 +100,11 @@ def test_questoes_sem_tema_mantem_os_assuntos_errados_como_antes(tmp_path):
     dados = json.loads((tmp_path / "student_performance.json").read_text(encoding="utf-8"))
     assert dados["42"]["weak_topics"] == ["camadas"]
     assert "por_tema" not in dados["42"]
+
+
+def test_formato_antigo_acertou_errou_ainda_conta(tmp_path):
+    respostas = {"q1": "B", "q2": "ACERTOU", "q3": "errou"}
+    resultado = avaliar_respostas_e_registrar(42, QUESTOES, respostas, str(tmp_path))
+    assert resultado["total"] == 3
+    assert resultado["nota"] == 6.67  # 2 de 3
+    assert resultado["topicos_errados"] == ["roteamento"]

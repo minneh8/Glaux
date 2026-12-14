@@ -516,8 +516,9 @@ def _registrar_se_terminou(request: Request, sessao_id: str, cid: int) -> None:
     mapa = {}
     for q in questoes:
         r = respostas[q["id"]]
+        # Dissertativa vale a nota da correção (parcial conta parcialmente no Tutor).
         mapa[q["id"]] = r["resposta"] if q["tipo"] == "multipla_escolha" \
-            else ("ACERTOU" if r["acertou"] else "ERROU")
+            else {"nota": r["nota"], "classificacao": r["classificacao"]}
     try:
         _servicos(request).registrar_simulado(cid, questoes, mapa,
                                               processed_dir=contas.processed_usuario(_uid(request)))
