@@ -16,7 +16,7 @@ import {
 import type { Backend } from './backend'
 import type { StudyEvent } from '../types'
 import { ErroApi } from './http'
-import type { Correcao, Questao, RespostaQuestao, ResumoDaMateria } from './tipos'
+import type { Correcao, OpcoesTarefa, Questao, RespostaQuestao, ResumoDaMateria, SessaoExercicios, TemaRevisao, TipoExercicio } from './tipos'
 import { chaveLocal } from '../lib/usuarioLocal'
 
 // Implementação fictícia (VITE_USE_MOCK=true): funciona sem backend.
@@ -66,7 +66,63 @@ const materiaOuErro = (id: string) => {
 }
 
 // Questões geradas nesta sessão do navegador (a "API" fictícia guarda a correta aqui).
-const questoesMock = new Map<string, { questao: Questao; correta?: string; trecho: string; materiaId: string }>()
+const questoesMock = new Map<string, { questao: Questao; correta?: string; trecho: string; materiaId: string; tema: string }>()
+/** Desempenho por tema pedido (como o performance_store da API): "materia|tema" → pontos e questões. */
+const desempenhoTema = new Map<string, { materiaId: string; tema: string; pontos: number; n: number }>()
+
+function registrarTema(materiaId: string, tema: string, acertou: boolean) {
+  const chave = `${materiaId}|${tema}`
+  const d = desempenhoTema.get(chave) ?? { materiaId, tema, pontos: 0, n: 0 }
+  d.pontos += acertou ? 1 : 0
+  d.n += 1
+  desempenhoTema.set(chave, d)
+}
+
+function temasFracos(materiaId: string): TemaRevisao[] {
+  return [...desempenhoTema.values()]
+    .filter((d) => d.materiaId === materiaId)
+    .map((d) => ({ tema: d.tema, media: Math.round((d.pontos / d.n) * 1000) / 100 }))
+    .filter((t) => t.media < 8)
+    .sort((a, b) => a.media - b.media)
+    .slice(0, 3)
+}
+
+/** Questões fictícias sobre um tema (guardadas para a correção). */
+function questoesSobre(sessaoId: string, materiaId: string, tema: string, quantidade: number, tipo: TipoExercicio, inicio = 0): Questao[] {
+  return Array.from({ length: quantidade }, (_, j) => {
+    const i = inicio + j
+    const dissertativa = tipo === 'dissertativa' || (tipo === 'misto' && i % 3 === 2)
+    const id = `${sessaoId}-q${i + 1}`
+    const referencia = { arquivo: `Aula sobre ${tema}.pdf`, pagina: j + 1, paginaFim: j + 1 }
+    const trecho = `Trecho de exemplo do material sobre ${tema} (página ${j + 1}).`
+    if (dissertativa) {
+      const q: Questao = { id, tipo: 'dissertativa', enunciado: `Explique, com suas palavras, um ponto importante de ${tema} (questão ${i + 1}).`, assunto: tema, referencia }
+      questoesMock.set(id, { questao: q, trecho, materiaId, tema })
+      return q
+    }
+    const correta = 'ABCD'[i % 4]
+    const q: Questao = {
+      id,
+      tipo: 'multipla_escolha',
+      enunciado: `Sobre ${tema}, qual alternativa está correta? (questão ${i + 1})`,
+      assunto: tema,
+      referencia,
+      alternativas: ['A', 'B', 'C', 'D'].map((letra) => ({
+        letra,
+        texto: letra === correta ? `Afirmação correta sobre ${tema}.` : `Afirmação incorreta ${letra} sobre ${tema}.`,
+      })),
+    }
+    questoesMock.set(id, { questao: q, correta, trecho, materiaId, tema })
+    return q
+  })
+}
+
+async function esperarGeracao(opcoes: OpcoesTarefa) {
+  opcoes.onEtapa?.('Buscando trechos do material')
+  await delay(1000, opcoes.signal)
+  opcoes.onEtapa?.('Montando as questões')
+  await delay(1400, opcoes.signal)
+}
 
 function registrarAcerto(materiaId: string, assunto: string, acertou: boolean) {
   const m = MATERIAS.find((x) => x.id === materiaId)
@@ -302,36 +358,32 @@ export const apiMock: Backend = {
 
   async gerarQuestoes({ materiaId, topico, quantidade, tipo }, opcoes = {}) {
     materiaOuErro(materiaId)
-    opcoes.onEtapa?.('Buscando trechos do material')
-    await delay(1000, opcoes.signal)
-    opcoes.onEtapa?.('Montando as questões')
-    await delay(1400, opcoes.signal)
+    await esperarGeracao(opcoes)
     const sessaoId = `mock-s-${Date.now()}`
-    const questoes: Questao[] = Array.from({ length: quantidade }, (_, i) => {
-      const dissertativa = tipo === 'dissertativa' || (tipo === 'misto' && i % 3 === 2)
-      const id = `${sessaoId}-q${i + 1}`
-      const referencia = { arquivo: `Aula sobre ${topico}.pdf`, pagina: i + 1, paginaFim: i + 1 }
-      const trecho = `Trecho de exemplo do material sobre ${topico} (página ${i + 1}).`
-      if (dissertativa) {
-        const q: Questao = { id, tipo: 'dissertativa', enunciado: `Explique, com suas palavras, um ponto importante de ${topico} (questão ${i + 1}).`, assunto: topico, referencia }
-        questoesMock.set(id, { questao: q, trecho, materiaId })
-        return q
-      }
-      const correta = 'ABCD'[i % 4]
-      const q: Questao = {
-        id,
-        tipo: 'multipla_escolha',
-        enunciado: `Sobre ${topico}, qual alternativa está correta? (questão ${i + 1})`,
-        assunto: topico,
-        referencia,
-        alternativas: ['A', 'B', 'C', 'D'].map((letra) => ({
-          letra,
-          texto: letra === correta ? `Afirmação correta sobre ${topico}.` : `Afirmação incorreta ${letra} sobre ${topico}.`,
-        })),
-      }
-      questoesMock.set(id, { questao: q, correta, trecho, materiaId })
-      return q
+    const questoes = questoesSobre(sessaoId, materiaId, topico, quantidade, tipo)
+    return { status: 'ok', mensagem: null, sessaoId, materiaId, topico, questoes }
+  },
+
+  async getRevisao(materiaId) {
+    materiaOuErro(materiaId)
+    await delay()
+    return temasFracos(materiaId)
+  },
+
+  async gerarRevisao({ materiaId, quantidade, tipo }, opcoes = {}): Promise<SessaoExercicios> {
+    materiaOuErro(materiaId)
+    const temas = temasFracos(materiaId).slice(0, quantidade)
+    if (temas.length === 0) {
+      return { status: 'sem_material', mensagem: 'Ainda não há tema fraco nesta matéria. Faça um simulado; os temas com média abaixo de 8 entram na revisão.', sessaoId: null, materiaId, topico: 'Revisão', questoes: [] }
+    }
+    await esperarGeracao(opcoes)
+    const sessaoId = `mock-s-${Date.now()}`
+    const questoes: Questao[] = []
+    temas.forEach((t, k) => {
+      const parte = Math.floor(quantidade / temas.length) + (k < quantidade % temas.length ? 1 : 0)
+      questoes.push(...questoesSobre(sessaoId, materiaId, t.tema, parte, tipo, questoes.length))
     })
+    const topico = `Revisão: ${temas.map((t) => t.tema).join(', ')}`
     return { status: 'ok', mensagem: null, sessaoId, materiaId, topico, questoes }
   },
 
@@ -346,6 +398,7 @@ export const apiMock: Backend = {
       const letra = pedido.resposta.trim().toUpperCase()
       const acertou = letra === correta
       registrarAcerto(materiaId, questao.assunto, acertou)
+      registrarTema(materiaId, item.tema, acertou)
       const certa = questao.alternativas?.find((a) => a.letra === correta)
       const c: Correcao = {
         estado: 'corrigida',
@@ -375,6 +428,7 @@ export const apiMock: Backend = {
     }
     const acertou = pedido.autoavaliacao === 'acertou'
     registrarAcerto(materiaId, questao.assunto, acertou)
+    registrarTema(materiaId, item.tema, acertou)
     return {
       estado: 'corrigida',
       questaoId,

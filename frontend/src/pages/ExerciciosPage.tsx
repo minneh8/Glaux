@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, BookOpen, SearchX } from 'lucide-react'
-import { gerarQuestoes, getMaterias, peekMaterias } from '../services/api'
-import type { Correcao, Questao, SessaoExercicios } from '../services/tipos'
+import { gerarQuestoes, gerarRevisao, getMaterias, peekMaterias } from '../services/api'
+import type { Correcao, OpcoesTarefa, PedidoRevisao, Questao, SessaoExercicios } from '../services/tipos'
 import { useAsync } from '../hooks/useAsync'
 import { useTarefa } from '../hooks/useTarefa'
 import { growBar, useMotionPresets } from '../lib/motion'
@@ -42,9 +42,19 @@ export function ExerciciosPage() {
   /** Muda a cada rodada: os cartões começam limpos ao refazer. */
   const [rodada, setRodada] = useState(0)
 
-  const comecar = async (p: PedidoSessao) => {
+  const comecar = (p: PedidoSessao) => {
     setPedido(p)
-    const s = await geracao.iniciar((op) => gerarQuestoes(p, op))
+    return iniciarSessao((op) => gerarQuestoes(p, op))
+  }
+
+  /** Simulado de revisão: mesmos campos do formulário, temas vindos do desempenho. */
+  const comecarRevisao = (p: PedidoRevisao) => {
+    setPedido((atual) => ({ ...atual, ...p }))
+    return iniciarSessao((op) => gerarRevisao(p, op))
+  }
+
+  const iniciarSessao = async (gerar: (op: OpcoesTarefa) => Promise<SessaoExercicios>) => {
+    const s = await geracao.iniciar(gerar)
     if (!s) return
     setSessao(s)
     if (s.status !== 'ok') return
@@ -133,7 +143,7 @@ export function ExerciciosPage() {
     conteudo = (
       <Vazio
         icone={SearchX}
-        titulo="Não encontrei material para esse tópico"
+        titulo={sessao.topico.startsWith('Revisão') ? 'Não consegui montar a revisão' : 'Não encontrei material para esse tópico'}
         texto={sessao.mensagem ?? 'Tente outro tópico ou sincronize o Canvas.'}
         acao={
           <button type="button" onClick={novaRodada} className={botaoSecundario}>
@@ -147,6 +157,11 @@ export function ExerciciosPage() {
     chave = `sessao-${rodada}`
     conteudo = (
       <div className="mx-auto w-full max-w-3xl">
+        {sessao?.mensagem && (
+          <p role="status" className="mb-3 rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-800 dark:text-amber-200">
+            {sessao.mensagem}
+          </p>
+        )}
         <div className="mb-4 flex items-center gap-3">
           <div
             className="h-2 flex-1 overflow-hidden rounded-full bg-slate-900/[0.06] dark:bg-white/10"
@@ -199,6 +214,7 @@ export function ExerciciosPage() {
         inicial={pedido}
         erro={geracao.estado.fase === 'erro' ? geracao.estado.erro : null}
         onComecar={comecar}
+        onRevisao={comecarRevisao}
       />
     )
   }

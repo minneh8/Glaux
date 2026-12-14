@@ -8,6 +8,24 @@ export interface ResumoDaMateria extends Resumo {
 }
 
 export type TipoExercicio = 'multipla_escolha' | 'dissertativa' | 'misto'
+export type Dificuldade = 'facil' | 'medio' | 'dificil'
+
+export interface PedidoQuestoes {
+  materiaId: string
+  topico: string
+  quantidade: 5 | 10
+  tipo: TipoExercicio
+  dificuldade?: Dificuldade
+}
+
+/** Simulado de revisão: os temas vêm do desempenho, não do formulário. */
+export type PedidoRevisao = Omit<PedidoQuestoes, 'topico'>
+
+/** Tema fraco que a revisão vai cobrir (média de 0 a 10 nos simulados). */
+export interface TemaRevisao {
+  tema: string
+  media: number
+}
 
 export interface Referencia {
   arquivo: string | null

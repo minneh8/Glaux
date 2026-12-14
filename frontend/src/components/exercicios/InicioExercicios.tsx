@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AlertCircle, ChevronDown, PencilLine, Sparkles } from 'lucide-react'
+import { AlertCircle, ChevronDown, PencilLine, RotateCcw, Sparkles } from 'lucide-react'
 import type { Materia } from '../../data/mock'
-import type { TipoExercicio } from '../../services/tipos'
-import { textoDoErro } from '../../services/api'
+import type { Dificuldade, PedidoRevisao, TipoExercicio } from '../../services/tipos'
+import { getRevisao, textoDoErro } from '../../services/api'
+import { useAsync } from '../../hooks/useAsync'
 import { topicosPorAcerto } from '../../lib/materias'
 import { sugestoesDeTema } from '../../lib/sugestoes'
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { Segmented } from '../ui/Segmented'
-import { botaoPrincipal, cardSolido } from '../ui/estilos'
+import { botaoPrincipal, botaoSecundario, cardSolido } from '../ui/estilos'
 import { campoSelect, campoTexto, chip, rotuloCampo } from '../ui/campos'
 
 export interface PedidoSessao {
@@ -15,11 +16,18 @@ export interface PedidoSessao {
   topico: string
   quantidade: 5 | 10
   tipo: TipoExercicio
+  dificuldade: Dificuldade
 }
 
 const QUANTIDADES = [
   { id: '5' as const, label: '5 questões' },
   { id: '10' as const, label: '10 questões' },
+]
+
+const DIFICULDADES: { id: Dificuldade; label: string }[] = [
+  { id: 'facil', label: 'Fácil' },
+  { id: 'medio', label: 'Médio' },
+  { id: 'dificil', label: 'Difícil' },
 ]
 
 const TIPOS: { id: TipoExercicio; label: string }[] = [
@@ -28,18 +36,21 @@ const TIPOS: { id: TipoExercicio; label: string }[] = [
   { id: 'misto', label: 'Misto' },
 ]
 
-/** Escolher matéria → tópico (o pior vem sugerido) → quantidade → tipo. */
+/** Escolher matéria → tópico (o pior vem sugerido) → quantidade → tipo → dificuldade.
+ *  O simulado de revisão usa os mesmos campos, menos o tópico (os temas vêm do desempenho). */
 export function InicioExercicios({
   materias,
   inicial,
   erro,
   onComecar,
+  onRevisao,
 }: {
   materias: Materia[]
   inicial: Partial<PedidoSessao>
   /** Erro da última tentativa de gerar (mostrado no topo do formulário). */
   erro: unknown
   onComecar: (p: PedidoSessao) => void
+  onRevisao: (p: PedidoRevisao) => void
 }) {
   const [materiaId, setMateriaId] = useState(() =>
     inicial.materiaId && materias.some((m) => m.id === inicial.materiaId) ? inicial.materiaId : materias[0]?.id ?? '',
@@ -51,6 +62,10 @@ export function InicioExercicios({
   const [editado, setEditado] = useState(!!inicial.topico)
   const [quantidade, setQuantidade] = useState<'5' | '10'>(inicial.quantidade === 10 ? '10' : '5')
   const [tipo, setTipo] = useState<TipoExercicio>(inicial.tipo ?? 'multipla_escolha')
+  const [dificuldade, setDificuldade] = useState<Dificuldade>(inicial.dificuldade ?? 'medio')
+  /** Temas fracos da matéria (até 3, média abaixo de 8): o que a revisão vai cobrir. */
+  const revisao = useAsync(() => (materiaId ? getRevisao(materiaId) : Promise.resolve([])), [materiaId])
+  const temasRevisao = revisao.data ?? []
 
   // Trocar de matéria sugere o pior tópico dela (se o aluno ainda não escolheu outro).
   useEffect(() => {
@@ -70,7 +85,12 @@ export function InicioExercicios({
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     if (!valido) return
-    onComecar({ materiaId, topico: topico.trim(), quantidade: quantidade === '10' ? 10 : 5, tipo })
+    onComecar({ materiaId, topico: topico.trim(), quantidade: quantidade === '10' ? 10 : 5, tipo, dificuldade })
+  }
+
+  const revisar = () => {
+    if (!materia || temasRevisao.length === 0) return
+    onRevisao({ materiaId, quantidade: quantidade === '10' ? 10 : 5, tipo, dificuldade })
   }
 
   return (
@@ -152,11 +172,37 @@ export function InicioExercicios({
             <Segmented options={TIPOS} value={tipo} onChange={setTipo} ariaLabel="Tipo de questão" layoutId="ex-tipo-indicador" />
           </div>
         </div>
+
+        <div>
+          <span id="ex-dificuldade" className={rotuloCampo}>
+            5. Dificuldade
+          </span>
+          <Segmented options={DIFICULDADES} value={dificuldade} onChange={setDificuldade} ariaLabel="Dificuldade das questões" layoutId="ex-dificuldade-indicador" />
+        </div>
       </div>
 
       <button type="submit" disabled={!valido} className={`${botaoPrincipal} mt-8 w-full justify-center disabled:opacity-50`}>
         <PencilLine className="h-4 w-4" aria-hidden="true" /> Começar
       </button>
+
+      <div className="mt-6 border-t border-slate-900/[0.06] pt-5 dark:border-white/10">
+        <button
+          type="button"
+          onClick={revisar}
+          disabled={temasRevisao.length === 0}
+          aria-describedby="ex-revisao-temas"
+          className={`${botaoSecundario} w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" /> Simulado de revisão
+        </button>
+        <p id="ex-revisao-temas" className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
+          {revisao.loading && temasRevisao.length === 0
+            ? 'Procurando seus temas fracos…'
+            : temasRevisao.length > 0
+              ? `Revisar: ${temasRevisao.map((t) => t.tema).join(', ')}. Usa a quantidade, o tipo e a dificuldade acima.`
+              : 'Faça um simulado e erre algum tema para liberar a revisão.'}
+        </p>
+      </div>
     </form>
   )
 }
