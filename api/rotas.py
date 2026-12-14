@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from api import calendario, config, contas, dados, mock_dados, resumo_estruturado, seguranca
 from api.auth import usuario_atual
@@ -419,9 +419,22 @@ TIPOS = {
 }
 
 
+# Tópico em branco: o gerador sorteia trechos de todas as aulas (ver gerar_questoes do
+# Agente Gerador); a sessão fica com este nome.
+TOPICO_TODOS = "Todos os temas"
+MENSAGEM_PARCIAL = "Só foi possível gerar {geradas} de {pedidas} questões."
+
+
 class PedidoQuestoes(BaseModel):
     materia_id: str
-    topico: str = Field(min_length=2, max_length=200)
+    topico: str = Field("", max_length=200)  # vazio = todos os temas da matéria
+
+    @field_validator("topico")
+    @classmethod
+    def _topico_vazio_ou_2_letras(cls, valor: str) -> str:
+        if len(valor.strip()) == 1:
+            raise ValueError("o tópico precisa de pelo menos 2 caracteres (ou vazio)")
+        return valor
     quantidade: int = Field(5, ge=1, le=10)  # o gerador faz no máximo 10 por chamada
     tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
     dificuldade: Literal["facil", "medio", "dificil"] = "medio"
@@ -480,7 +493,9 @@ def gerar_questoes(pedido: PedidoQuestoes, request: Request):
         if resultado.status != "ok":
             return {"status": resultado.status, "mensagem": resultado.mensagem, "sessao_id": None,
                     "questoes": []}
-        return _criar_sessao(banco, cid, topico, pedido.tipo, resultado.questoes)
+        # Com status "ok", a mensagem (se houver) avisa que vieram menos questões.
+        return _criar_sessao(banco, cid, topico or TOPICO_TODOS, pedido.tipo,
+                             resultado.questoes, mensagem=resultado.mensagem)
 
     return {"job_id": _jobs(request).criar("questoes", tarefa, dono=_uid(request)).id}
 
@@ -547,8 +562,13 @@ def gerar_revisao(pedido: PedidoRevisao, request: Request):
             return {"status": "sem_material", "sessao_id": None, "questoes": [],
                     "mensagem": "Não consegui gerar questões para os temas da revisão "
                                 f"({', '.join(falhas)}). Tente de novo em alguns minutos."}
-        aviso = (f"Sem questões de: {', '.join(falhas)}. Veio só o resto da revisão."
-                 if falhas else None)
+        avisos = []
+        if falhas:
+            avisos.append(f"Sem questões de: {', '.join(falhas)}. Veio só o resto da revisão.")
+        if len(geradas) < pedido.quantidade:
+            avisos.append(MENSAGEM_PARCIAL.format(geradas=len(geradas),
+                                                  pedidas=pedido.quantidade))
+        aviso = " ".join(avisos) or None
         return _criar_sessao(banco, cid, topico, pedido.tipo, geradas, mensagem=aviso)
 
     return {"job_id": _jobs(request).criar("questoes", tarefa, dono=_uid(request)).id}

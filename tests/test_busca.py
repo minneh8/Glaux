@@ -90,3 +90,36 @@ def test_k_limita_depois_do_filtro(colecao):
 def test_categorias_invalidas(colecao, categorias):
     with pytest.raises(ValueError):
         busca.buscar("pergunta", CURSO, k=3, categorias=categorias)
+
+
+# --------------------------------------------------------------------------
+# Trechos sem busca por significado (gerador sem tema / tema = nome do PDF)
+# --------------------------------------------------------------------------
+
+
+def test_trechos_da_materia_traz_so_categorias_do_gerador(colecao):
+    trechos = busca.trechos_da_materia(CURSO)
+    assert [t["arquivo"] for t in trechos] == [
+        "aula03.pdf", "aula04.pdf", "lista_exercicios_01.pdf"]
+    assert all(t["score"] == 1.0 and t["caracteres"] == 10 for t in trechos)
+
+
+def test_trechos_da_materia_de_um_arquivo(colecao):
+    trechos = busca.trechos_da_materia(CURSO, arquivo="aula04.pdf")
+    assert [(t["arquivo"], t["texto"]) for t in trechos] == [("aula04.pdf", "texto s2")]
+
+
+def test_trechos_da_materia_nao_vaza_outro_curso(colecao):
+    assert busca.trechos_da_materia(CURSO, arquivo="pmbok.pdf") == []
+
+
+def test_arquivos_da_materia(colecao):
+    assert busca.arquivos_da_materia(CURSO) == [
+        "aula03.pdf", "aula04.pdf", "lista_exercicios_01.pdf"]
+    assert busca.arquivos_da_materia(OUTRO_CURSO) == ["pmbok.pdf"]
+
+
+def test_trechos_da_materia_sem_colecao(monkeypatch):
+    monkeypatch.setattr(busca, "obter_colecao", lambda nome: None)
+    assert busca.trechos_da_materia(CURSO) == []
+    assert busca.arquivos_da_materia(CURSO) == []

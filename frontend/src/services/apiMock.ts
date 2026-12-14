@@ -363,8 +363,10 @@ export const apiMock: Backend = {
     materiaOuErro(materiaId)
     await esperarGeracao(opcoes)
     const sessaoId = `mock-s-${Date.now()}`
-    const questoes = questoesSobre(sessaoId, materiaId, topico, quantidade, tipo)
-    return { status: 'ok', mensagem: null, sessaoId, materiaId, topico, questoes }
+    // Tópico em branco = todos os temas (como a API real).
+    const tema = topico.trim() || 'Todos os temas'
+    const questoes = questoesSobre(sessaoId, materiaId, tema, quantidade, tipo)
+    return { status: 'ok', mensagem: null, sessaoId, materiaId, topico: tema, questoes }
   },
 
   async getRevisao(materiaId) {

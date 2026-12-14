@@ -19,6 +19,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from src import cota_groq
 from src.performance_store import registrar_desempenho_simulado
+from src.rag.busca import arquivos_da_materia, trechos_da_materia
 from src.rag.busca import buscar_para_gerador as buscar_no_rag
 
 from .checagem import Embutir, checar, palavras_de_conteudo
@@ -95,6 +96,14 @@ MENSAGEM_LLM_RECUSOU = (
     "Tente um tema mais específico ou peça menos questões."
 )
 MENSAGEM_ERRO = "Não consegui gerar as questões agora. Tente de novo em alguns minutos."
+MENSAGEM_PARCIAL = "Só foi possível gerar {geradas} de {pedidas} questões."
+# Sem tema: o simulado cobre todas as aulas da disciplina (trechos sorteados de todos
+# os PDFs). ROTULO_TODOS é o nome do simulado; TEMA_PROMPT_TODOS vai no <tema>.
+ROTULO_TODOS = "Todos os temas"
+TEMA_PROMPT_TODOS = "vários assuntos da disciplina (os dos trechos abaixo)"
+# Trechos sorteados (sem tema ou tema = nome do PDF): os com menos caracteres que isto
+# costumam ser capa, agenda ou título de capítulo, e ficam de fora.
+MIN_CARACTERES_TRECHO = 200
 MENSAGEM_SEM_COTA = (
     "A cota diária do Groq para gerar questões acabou (ou está perto de acabar). "
     "Tente de novo amanhã."
@@ -121,6 +130,8 @@ class RespostaLLM:
 
 ChamarLLM = Callable[[list[dict]], RespostaLLM]
 Buscar = Callable[..., list[dict]]
+ListarTrechos = Callable[..., list[dict]]
+ListarArquivos = Callable[[int], list[str]]
 
 
 class SaidaInvalida(Exception):
@@ -161,6 +172,50 @@ def selecionar_trechos(
         palavras_escolhidas.append(palavras)
         escolhidos.append(trecho)
     return escolhidos
+
+
+def chave_arquivo(nome: str) -> str:
+    """Nome do PDF sem extensão, sem acento e sem caixa, com "_" valendo espaço."""
+    return normalizar(Path(nome).stem.replace("_", " "))
+
+
+def arquivo_do_tema(tema: str, arquivos: Sequence[str]) -> str | None:
+    """O PDF cujo nome (sem extensão) é o tema, como nos chips de aula ("Aula04",
+    "aula08_api_fetch"); None se o tema não for nome de nenhum PDF."""
+    chave = normalizar(tema.replace("_", " "))
+    if not chave:
+        return None
+    return next((a for a in arquivos if chave_arquivo(a) == chave), None)
+
+
+def aula_do_arquivo(nome: str) -> str:
+    """Rótulo da aula de um PDF: o nome sem extensão."""
+    return Path(nome).stem.strip() or nome
+
+
+def escolher_trechos_espalhados(
+    trechos: Sequence[dict], maximo: int, rng: random.Random
+) -> list[dict]:
+    """Até `maximo` trechos sorteados em rodízio entre os arquivos (uma aula de cada
+    vez, em ordem sorteada), sem os curtos (capa, agenda) nem os repetidos."""
+    longos = [
+        t for t in trechos
+        if t.get("caracteres", len(str(t["texto"]))) >= MIN_CARACTERES_TRECHO
+    ] or list(trechos)
+    por_arquivo: dict[str, list[dict]] = {}
+    for trecho in longos:
+        por_arquivo.setdefault(trecho["arquivo"], []).append(trecho)
+    for lista in por_arquivo.values():
+        rng.shuffle(lista)
+    arquivos = list(por_arquivo)
+    rng.shuffle(arquivos)
+    ordem: list[dict] = []
+    while any(por_arquivo.values()):
+        for arquivo in arquivos:
+            if por_arquivo[arquivo]:
+                ordem.append(por_arquivo[arquivo].pop())
+    # Todos têm score 1.0 e a ordenação de selecionar_trechos é estável: o rodízio fica.
+    return selecionar_trechos(ordem, maximo=maximo)
 
 
 def palavras_do_tema_ausentes(tema: str, trechos: Sequence[dict]) -> list[str]:
@@ -458,8 +513,18 @@ def gerar_questoes(
     dificuldade: str = DIFICULDADE_PADRAO,
     anteriores: Sequence[Mapping[str, Any]] = (),
     foco: Sequence[str] = (),
+    listar_trechos: ListarTrechos | None = None,
+    listar_arquivos: ListarArquivos | None = None,
 ) -> ResultadoGeracao:
-    """Gera `quantidade` questões sobre `tema` com o material do curso.
+    """Gera até `quantidade` questões sobre `tema` com o material do curso.
+
+    Tema vazio: trechos sorteados de todas as aulas; cada questão leva no campo tema a
+    aula (PDF) de onde saiu. Tema igual ao nome de um PDF da disciplina: só trechos
+    desse PDF. Nesses dois casos não há a barreira de palavras do tema.
+    Se depois das tentativas vierem menos questões que o pedido (mas pelo menos uma),
+    devolve "ok" com as que vieram e a mensagem MENSAGEM_PARCIAL.
+    listar_trechos / listar_arquivos: trechos_da_materia / arquivos_da_materia do RAG
+    (com `buscar` trocado nos testes, o padrão é não achar nada).
 
     anteriores: questões de simulados anteriores do mesmo tema ({"enunciado",
     "arquivo", "pagina"}, ver historico.questoes_anteriores). Vão para <ja_feitas>,
@@ -468,16 +533,35 @@ def gerar_questoes(
     """
     tipos = _validar_entrada(tema, course_id, quantidade, tipos, dificuldade)
     tema = tema.strip()
+    rng = rng or random.Random()
+    rag_real = buscar is buscar_no_rag
+    if listar_trechos is None:
+        listar_trechos = trechos_da_materia if rag_real else (lambda *a, **k: [])
+    if listar_arquivos is None:
+        listar_arquivos = arquivos_da_materia if rag_real else (lambda *a, **k: [])
 
-    recuperados = buscar(tema, course_id, k=max(K_BUSCA, 2 * quantidade))
-    if not recuperados:
-        return ResultadoGeracao(status="sem_material", mensagem=MENSAGEM_RAG_VAZIO)
-    trechos = selecionar_trechos(recuperados, maximo=max(MAX_TRECHOS, quantidade))
+    rotulo = tema or ROTULO_TODOS
+    arquivo = arquivo_do_tema(tema, listar_arquivos(course_id)) if tema else None
+    if not tema or arquivo:
+        todos = listar_trechos(course_id, arquivo=arquivo)
+        if not todos:
+            return ResultadoGeracao(status="sem_material", mensagem=MENSAGEM_RAG_VAZIO)
+        trechos = escolher_trechos_espalhados(todos, max(MAX_TRECHOS, quantidade), rng)
+        tema_prompt = (
+            f"o conteúdo do material {aula_do_arquivo(arquivo)}" if arquivo
+            else TEMA_PROMPT_TODOS
+        )
+    else:
+        recuperados = buscar(tema, course_id, k=max(K_BUSCA, 2 * quantidade))
+        if not recuperados:
+            return ResultadoGeracao(status="sem_material", mensagem=MENSAGEM_RAG_VAZIO)
+        trechos = selecionar_trechos(recuperados, maximo=max(MAX_TRECHOS, quantidade))
+        tema_prompt = tema
     if not trechos:
         return ResultadoGeracao(
-            status="sem_material", mensagem=MENSAGEM_SEM_MATERIAL.format(tema=tema)
+            status="sem_material", mensagem=MENSAGEM_SEM_MATERIAL.format(tema=rotulo)
         )
-    faltam = palavras_do_tema_ausentes(tema, trechos)
+    faltam = palavras_do_tema_ausentes(tema, trechos) if tema and not arquivo else []
     if faltam:
         # O E5 dá score parecido a temas de fora ("gestão da qualidade" ~ "gerência
         # de redes"); sem as palavras do tema nos trechos, nem chama o LLM.
@@ -492,11 +576,12 @@ def gerar_questoes(
     # Cortar e completar: questões a mais são cortadas; se faltar alguma, a próxima
     # tentativa pede só as que faltam, mostrando as já aceitas para não repetir.
     aceitas: list[Questao] = []
+    sem_cota = False
     for tentativa in range(1, TENTATIVAS + 1):
         faltam = quantidade - len(aceitas)
         da_vez = trechos_para_completar(trechos, aceitas) if aceitas else trechos
         mensagens = montar_mensagens(
-            tema, faltam, tipos, da_vez, [*anteriores, *aceitas], dificuldade, foco
+            tema_prompt, faltam, tipos, da_vez, [*anteriores, *aceitas], dificuldade, foco
         )
         try:
             lote = validar_saida(chamar_llm(mensagens), tipos, da_vez)
@@ -505,14 +590,16 @@ def gerar_questoes(
                 "Gerador de questões: tentativa %d de %d falhou: %s", tentativa, TENTATIVAS, erro
             )
             if isinstance(erro, groq.GroqError) and cota_groq.eh_limite_diario(erro):
-                # Acabou a cota do dia: tentar de novo só gastaria tempo.
-                return ResultadoGeracao(status="erro", mensagem=MENSAGEM_SEM_COTA)
+                # Acabou a cota do dia: tentar de novo só gastaria tempo. As que já
+                # vieram são entregues (parcial).
+                sem_cota = True
+                break
             continue
         if lote is None:
             if not aceitas:
                 return ResultadoGeracao(
                     status="sem_material",
-                    mensagem=MENSAGEM_LLM_RECUSOU.format(tema=tema, quantidade=quantidade),
+                    mensagem=MENSAGEM_LLM_RECUSOU.format(tema=rotulo, quantidade=quantidade),
                 )
             logger.warning(
                 "Gerador de questões: tentativa %d de %d falhou: o LLM recusou completar",
@@ -543,14 +630,23 @@ def gerar_questoes(
             "mas o pedido era %d",
             tentativa, TENTATIVAS, len(checagem.aprovadas), faltam,
         )
-    if len(aceitas) < quantidade:
-        return ResultadoGeracao(status="erro", mensagem=MENSAGEM_ERRO)
+    if not aceitas:
+        return ResultadoGeracao(
+            status="erro", mensagem=MENSAGEM_SEM_COTA if sem_cota else MENSAGEM_ERRO
+        )
     numeradas = [
-        q.model_copy(update={"id": f"q{n}", "dificuldade": dificuldade, "tema": tema})
+        q.model_copy(update={
+            "id": f"q{n}",
+            "dificuldade": dificuldade,
+            "tema": rotulo if tema else aula_do_arquivo(q.trecho_referencia.arquivo),
+        })
         for n, q in enumerate(aceitas, start=1)
     ]
-    questoes = embaralhar_alternativas(numeradas, rng or random.Random())
-    return ResultadoGeracao(status="ok", questoes=questoes)
+    questoes = embaralhar_alternativas(numeradas, rng)
+    mensagem = None
+    if len(questoes) < quantidade:
+        mensagem = MENSAGEM_PARCIAL.format(geradas=len(questoes), pedidas=quantidade)
+    return ResultadoGeracao(status="ok", questoes=questoes, mensagem=mensagem)
 
 
 def trechos_novos_primeiro(
@@ -569,8 +665,8 @@ def trechos_novos_primeiro(
 def _validar_entrada(
     tema: str, course_id: int, quantidade: int, tipos: Sequence[str], dificuldade: str
 ) -> tuple[str, ...]:
-    if not isinstance(tema, str) or not tema.strip():
-        raise ValueError("O tema não pode ser vazio.")
+    if not isinstance(tema, str):
+        raise ValueError("O tema deve ser texto (vazio = todos os temas).")
     if isinstance(course_id, bool) or not isinstance(course_id, int):
         raise ValueError("course_id deve ser um número inteiro.")
     if isinstance(quantidade, bool) or not isinstance(quantidade, int):

@@ -434,3 +434,32 @@ def test_quantidade_livre_de_1_a_10(cliente, servicos):
         assert r.status_code == 422, invalida
     r = cliente.post("/api/questoes/revisao", json={"materia_id": MID, "quantidade": 11})
     assert r.status_code == 422
+
+
+def test_topico_vazio_vira_todos_os_temas(cliente, servicos):
+    for corpo in ({"materia_id": MID, "topico": ""}, {"materia_id": MID, "topico": "  "},
+                  {"materia_id": MID}):
+        s = _resultado_job(cliente, cliente.post("/api/questoes", json=corpo))["resultado"]
+        assert s["status"] == "ok" and s["topico"] == "Todos os temas"
+        assert servicos.geracoes[-1]["tema"] == ""  # o gerador recebe vazio
+    r = cliente.post("/api/questoes", json={"materia_id": MID, "topico": "x"})
+    assert r.status_code == 422
+
+
+def test_geracao_parcial_chega_como_mensagem_da_sessao(cliente, servicos):
+    servicos.resultado_questoes = servicos.resultado_questoes.model_copy(
+        update={"mensagem": "Só foi possível gerar 3 de 7 questões."})
+    s = _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "quantidade": 7}))["resultado"]
+    assert s["status"] == "ok" and len(s["questoes"]) == 3
+    assert s["mensagem"] == "Só foi possível gerar 3 de 7 questões."
+
+
+def test_revisao_parcial_avisa_quantas_vieram(cliente, servicos):
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, ["B-tree"])})
+    servicos.temas_que_falham = {"Índices"}
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={
+        "materia_id": MID, "quantidade": 10}))["resultado"]
+    assert s["status"] == "ok" and len(s["questoes"]) == 3
+    assert s["mensagem"] == ("Sem questões de: Índices. Veio só o resto da revisão. "
+                             "Só foi possível gerar 3 de 10 questões.")

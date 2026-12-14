@@ -351,6 +351,8 @@ def aba_questoes(curso_id: int, curso_nome: str | None) -> None:
                 # valor do campo do tema (depois do widget criado, o Streamlit recusa).
                 st.button(f"Usar: {sugestao}", key=f"btn_sugestao_{n}",
                           on_click=st.session_state.update, kwargs={"tema_quest": sugestao})
+        elif gerador.get("mensagem"):
+            st.warning(gerador["mensagem"])  # vieram menos questões que o pedido
         trocar_simulado(curso_id, gerador.get("questoes", []), tema.strip(), dificuldade)
         rodape_execucao(res)
 

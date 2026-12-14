@@ -4,6 +4,7 @@ O RAG e o LLM são falsos (dubles_gerador.py): nada usa rede nem .env.
 """
 
 import json
+import random
 import logging
 from types import SimpleNamespace
 
@@ -278,13 +279,14 @@ def test_questao_invalida_e_reposta_na_segunda_chamada(buscar, caplog):
     assert "vieram 1 questões válidas, mas o pedido era 2" in caplog.text
 
 
-def test_se_ainda_faltar_depois_da_ultima_chamada_vira_erro(buscar):
+def test_se_ainda_faltar_depois_da_ultima_chamada_entrega_parcial(buscar):
     so_uma = resposta(questao_multipla(1))
     vazia = resposta()
     llm = LLMFalso(so_uma, vazia, vazia)
     resultado = gerar(buscar, llm, quantidade=2)
-    assert resultado.status == "erro"
-    assert resultado.questoes == []  # nem a questão boa é devolvida (decisão: sem parcial)
+    assert resultado.status == "ok"
+    assert len(resultado.questoes) == 1  # o máximo possível, sem mínimo
+    assert resultado.mensagem == "Só foi possível gerar 1 de 2 questões."
     assert len(llm.chamadas) == 3
 
 
@@ -296,10 +298,30 @@ def test_terceira_chamada_completa_o_que_faltou(buscar):
     assert len(llm.chamadas) == 3
 
 
-def test_llm_recusar_completar_vira_erro_e_nao_sem_material(buscar):
+def test_llm_recusar_completar_entrega_parcial(buscar):
     llm = LLMFalso(resposta(questao_multipla(1)), sem_material_do_llm(), sem_material_do_llm())
     resultado = gerar(buscar, llm, quantidade=2)
-    assert resultado.status == "erro"
+    assert resultado.status == "ok" and len(resultado.questoes) == 1
+    assert resultado.mensagem == "Só foi possível gerar 1 de 2 questões."
+
+
+def test_pedido_completo_nao_tem_mensagem(buscar):
+    llm = LLMFalso(resposta(questao_multipla(1), questao_dissertativa(2)))
+    resultado = gerar(buscar, llm)
+    assert resultado.status == "ok" and resultado.mensagem is None
+
+
+def test_cota_acabar_no_meio_entrega_parcial(buscar):
+    pedido = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    por_dia = groq.RateLimitError(
+        "Error code: 429 - Rate limit reached ... tokens per day (TPD): Limit 200000",
+        response=httpx.Response(429, request=pedido), body=None,
+    )
+    llm = LLMFalso(resposta(questao_multipla(1)), por_dia)
+    resultado = gerar(buscar, llm, quantidade=3)
+    assert resultado.status == "ok" and len(resultado.questoes) == 1
+    assert resultado.mensagem == "Só foi possível gerar 1 de 3 questões."
+    assert len(llm.chamadas) == 2  # sem cota: não tenta a 3ª
 
 
 def test_falha_inteira_na_primeira_repete_o_pedido_completo(buscar):
@@ -485,8 +507,7 @@ def test_k_do_rag_acompanha_a_quantidade(quantidade, k):
 @pytest.mark.parametrize(
     "mudanca",
     [
-        {"tema": ""},
-        {"tema": "   "},
+        {"tema": None},
         {"quantidade": 0},
         {"quantidade": 11},
         {"quantidade": 2.5},
@@ -806,3 +827,119 @@ def test_chamada_de_completar_manda_so_trechos_nao_usados(buscar):
 def test_completar_usa_no_maximo_max_trechos_completar():
     trechos = [{"arquivo": "a.pdf", "pagina": n} for n in range(25)]
     assert len(service.trechos_para_completar(trechos, [])) == service.MAX_TRECHOS_COMPLETAR
+
+
+# --------------------------------------------------------------------------
+# Tema vazio (todos os temas) e tema = nome de um PDF (chips de aula)
+# --------------------------------------------------------------------------
+
+def _texto_unico(aula: str, pagina: int) -> str:
+    # Palavras diferentes em cada trecho, para o filtro de quase iguais não juntar.
+    return " ".join(f"conceito{aula[:6]}{pagina}x{n}" for n in range(30))
+
+
+MATERIA = [
+    {"texto": _texto_unico(a, i), "arquivo": f"{a}.pdf", "pagina": i,
+     "pagina_fim": i, "caracteres": 300, "score": 1.0}
+    for a in ("Aula04", "aula08_api_fetch", "Aula11_Autenticação") for i in range(1, 9)
+] + [{"texto": "Capa", "arquivo": "Aula04.pdf", "pagina": 99, "pagina_fim": 99,
+      "caracteres": 4, "score": 1.0}]
+
+
+class ListarFalso:
+    def __init__(self, trechos):
+        self.trechos = trechos
+        self.chamadas = []
+
+    def __call__(self, course_id, arquivo=None):
+        self.chamadas.append(arquivo)
+        return [dict(t) for t in self.trechos if arquivo in (None, t["arquivo"])]
+
+
+def _arquivos(course_id):
+    return sorted({t["arquivo"] for t in MATERIA})
+
+
+def gerar_materia(llm, tema, quantidade=3, buscar=None):
+    return gerar_questoes(
+        tema, 42, quantidade, ("multipla_escolha",),
+        buscar=buscar or BuscarFalso(TRECHOS), chamar_llm=llm, rng=random.Random(7),
+        listar_trechos=(listar := ListarFalso(MATERIA)), listar_arquivos=_arquivos,
+    ), listar
+
+
+def test_arquivo_do_tema_casa_chips_de_aula():
+    from src.agente_gerador.service import arquivo_do_tema
+
+    arquivos = _arquivos(42)
+    assert arquivo_do_tema("Aula04", arquivos) == "Aula04.pdf"
+    assert arquivo_do_tema("aula08_api_fetch", arquivos) == "aula08_api_fetch.pdf"
+    assert arquivo_do_tema("aula08 api fetch", arquivos) == "aula08_api_fetch.pdf"
+    assert arquivo_do_tema("Aula11_Autenticacao", arquivos) == "Aula11_Autenticação.pdf"
+    assert arquivo_do_tema("autenticação", arquivos) is None
+
+
+def test_espalhados_cobrem_todas_as_aulas_sem_capa():
+    from src.agente_gerador.service import escolher_trechos_espalhados
+
+    escolhidos = escolher_trechos_espalhados(MATERIA, 6, random.Random(1))
+    assert len(escolhidos) == 6
+    assert {t["arquivo"] for t in escolhidos} == {t["arquivo"] for t in MATERIA}
+    assert all(t["texto"] != "Capa" for t in escolhidos)
+
+
+def _questao_de(numero, arquivo, pagina):
+    trecho = next(t for t in MATERIA if t["arquivo"] == arquivo and t["pagina"] == pagina)
+    return questao_multipla(numero, trecho, enunciado=f"Pergunta sobre {arquivo} {pagina}?")
+
+
+def test_tema_vazio_manda_trechos_de_todas_as_aulas_sem_busca():
+    buscar = BuscarFalso(TRECHOS)
+    llm = LLMFalso(resposta(), resposta(), resposta())
+    _, listar = gerar_materia(llm, "", buscar=buscar)
+    enviados = llm.chamadas[0][1]["content"]
+    assert buscar.chamadas == []  # sem busca por significado
+    assert listar.chamadas == [None]
+    for arquivo in ("Aula04.pdf", "aula08_api_fetch.pdf", "Aula11_Autenticação.pdf"):
+        assert arquivo in enviados
+    assert "<tema>" + service.TEMA_PROMPT_TODOS + "</tema>" in enviados
+
+
+def test_tema_vazio_cada_questao_tem_a_aula_do_trecho(monkeypatch):
+    escolhidos = [t for t in MATERIA if t["pagina"] == 1]
+    monkeypatch.setattr(service, "escolher_trechos_espalhados", lambda *a, **k: escolhidos)
+    llm = LLMFalso(resposta(
+        _questao_de(1, "Aula04.pdf", 1), _questao_de(2, "aula08_api_fetch.pdf", 1),
+    ))
+    resultado, _ = gerar_materia(llm, "   ", quantidade=2)
+    assert resultado.status == "ok"
+    assert sorted(q.tema for q in resultado.questoes) == ["Aula04", "aula08_api_fetch"]
+
+
+def test_tema_nome_do_pdf_usa_so_esse_pdf_e_nao_e_barrado():
+    buscar = BuscarFalso(TRECHOS)
+    llm = LLMFalso(resposta(_questao_de(1, "aula08_api_fetch.pdf", 2)))
+    resultado, listar = gerar_materia(llm, "aula08_api_fetch", quantidade=1, buscar=buscar)
+    assert buscar.chamadas == []
+    assert listar.chamadas == ["aula08_api_fetch.pdf"]
+    enviados = llm.chamadas[0][1]["content"]
+    assert "Aula04.pdf" not in enviados and "aula08_api_fetch.pdf" in enviados
+    assert resultado.status == "ok"
+    assert resultado.questoes[0].tema == "aula08_api_fetch"
+
+
+def test_tema_livre_continua_com_busca_e_barreira():
+    buscar = BuscarFalso(TRECHOS)
+    resultado, listar = gerar_materia(LLMFalso(), "gestão da qualidade", buscar=buscar)
+    assert listar.chamadas == []
+    assert len(buscar.chamadas) == 1
+    assert resultado.status == "sem_material"
+
+
+def test_tema_vazio_sem_material_indexado():
+    resultado = gerar_questoes(
+        "", 42, 2, ("multipla_escolha",), buscar=BuscarFalso(TRECHOS), chamar_llm=LLMFalso(),
+        listar_trechos=lambda *a, **k: [], listar_arquivos=lambda c: [],
+    )
+    assert resultado.status == "sem_material"
+    assert resultado.mensagem == service.MENSAGEM_RAG_VAZIO

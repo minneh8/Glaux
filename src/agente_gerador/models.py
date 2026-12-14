@@ -120,7 +120,8 @@ Questao = Annotated[QuestaoMultiplaEscolha | QuestaoDissertativa, Field(discrimi
 class ResultadoGeracao(BaseModel):
     """O que gerar_questoes devolve.
 
-    status "ok": questoes traz as questões validadas.
+    status "ok": questoes traz as questões validadas; mensagem, se houver, avisa que
+    vieram menos questões que o pedido (ver service.MENSAGEM_PARCIAL).
     status "sem_material" ou "erro": questoes vazia e mensagem para o aluno.
     """
 
