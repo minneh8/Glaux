@@ -217,7 +217,7 @@ lendo a resposta inteira, sem calcular nota, com estas definições:
 | parcialmente incorreta | Tem algo certo, mas a ideia central falta ou está errada. |
 | incorreta | Nada do que foi pedido está certo (em branco, fora do tema, conceitos trocados). |
 
-Limitação: os 72 rótulos holísticos são de um único rotulador (Claude), que já
+Limitação: os 72 rótulos holísticos são de um único rotulador automático (um modelo de linguagem), que já
 conhecia os vereditos por critério. A independência é parcial.
 
 ### Método

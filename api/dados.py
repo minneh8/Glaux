@@ -5,6 +5,7 @@ Nada aqui chama rede ou LLM: só lê o que os agentes já gravaram
 (curso.json, notas.json, avisos.json), e junta com o SQLite da API.
 """
 
+import json
 import logging
 import re
 import unicodedata
@@ -359,14 +360,28 @@ def turmas_irmas(raw: Path, ids: list[int] | None = None) -> dict[int, int]:
             if _eh_pratica(c, raw) and _base_turma(c, raw) in teoricas}
 
 
+# Matérias que existiam quando o aluno escolheu as acompanhadas (kv, JSON de ids). As que
+# chegam depois (sincronizadas mais tarde) aparecem sozinhas; só some o que ele desmarcou.
+KV_MATERIAS_CONHECIDAS = "materias_conhecidas"
+
+
+def registrar_materias_conhecidas(raw: Path, banco: Banco) -> None:
+    """Chamar ao salvar as matérias acompanhadas: as que ele viu e não marcou ficam ocultas."""
+    banco.kv_set(KV_MATERIAS_CONHECIDAS, json.dumps(cursos(raw, banco)))
+
+
 def cursos_visiveis(raw: Path, banco: Banco | None) -> list[int]:
-    """As matérias que o aluno acompanha (todas, enquanto ele não escolheu)."""
+    """As matérias que o aluno acompanha (todas, enquanto ele não escolheu), mais as que
+    chegaram depois da escolha. Perfil salvo antes de existir o registro das conhecidas:
+    só as marcadas contam como vistas, então as outras aparecem."""
     ids = cursos(raw, banco)
     escolhidas = banco.perfil()["materias"] if banco else None
     if escolhidas is None:
         return ids
     marcadas = {int(x) for x in escolhidas}
-    return [c for c in ids if c in marcadas]
+    texto = banco.kv_get(KV_MATERIAS_CONHECIDAS)
+    conhecidas = {int(x) for x in json.loads(texto)} if texto else marcadas
+    return [c for c in ids if c in marcadas or c not in conhecidas]
 
 
 def sugestao_curso(raw: Path, banco: Banco | None = None) -> str | None:
@@ -395,6 +410,7 @@ def candidatas_materias(raw: Path, banco: Banco) -> list[dict]:
     irmas = turmas_irmas(raw, cursos(raw, banco))
     principal = _turma_principal(raw, banco)
     escolhidas = banco.perfil()["materias"]
+    visiveis = {str(c) for c in cursos_visiveis(raw, banco)}
     saida = []
     for m in todas:
         cid = int(m["id"])
@@ -419,7 +435,7 @@ def candidatas_materias(raw: Path, banco: Banco) -> list[dict]:
             "id": m["id"], "nome": m["nome"], "sigla": m["sigla"], "cor": m["cor"],
             "materiais": n_mat, "tarefas": n_tar, "sugerida": sugerida, "motivo": motivo,
             "aviso": aviso, "etiqueta": etiqueta,
-            "acompanhada": (m["id"] in {str(x) for x in escolhidas}) if escolhidas is not None else sugerida,
+            "acompanhada": (m["id"] in visiveis) if escolhidas is not None else sugerida,
         })
     return saida
 
@@ -733,10 +749,14 @@ def base_desempenho(raw: Path, banco: Banco) -> dict:
 
     # Acertos do Glaux por semana e matéria, das respostas salvas.
     soma: dict[tuple[str, str], list[float]] = {}
+    # Questões respondidas por dia e matéria (dado real: sequência de estudo e contagem).
+    por_dia: dict[tuple[str, str], int] = {}
     for r in banco.respostas_desde(lista_semanas[0]):
         quando = para_datetime(r["respondido_em"]).astimezone()
         semana = inicio_da_semana(quando).date().isoformat()
         soma.setdefault((semana, str(r["course_id"])), []).append(float(r["nota"]))
+        chave = (quando.date().isoformat(), str(r["course_id"]))
+        por_dia[chave] = por_dia.get(chave, 0) + 1
     pontos = [
         {"semana": s, "materiaId": mid, "acertosGlaux": round(sum(v) / len(v) * 100)}
         for (s, mid), v in sorted(soma.items())
@@ -753,6 +773,8 @@ def base_desempenho(raw: Path, banco: Banco) -> dict:
         "pesosFonte": fontes_pesos,
         "mediaAprovacao": banco.perfil()["media_aprovacao"],
         "horasDiarias": mock_dados.horas_diarias([m["id"] for m in materias_], hoje),
+        "atividadeDiaria": [{"dia": d, "materiaId": mid, "questoes": n}
+                            for (d, mid), n in sorted(por_dia.items())],
         # Só usado se um item do plano vier sem peso (não acontece com dados do Canvas).
         "pesos": mock_dados.PESOS,
         "fontes": {
@@ -762,6 +784,7 @@ def base_desempenho(raw: Path, banco: Banco) -> dict:
             "horas": "mock",
             "plano": "canvas",
             "horasDiarias": "mock",
+            "atividadeDiaria": "glaux",
             "pesos": "canvas",
         },
     }

@@ -102,7 +102,8 @@ def test_questoes_de_varios_topicos_dividem_a_quantidade(cliente, servicos):
         "materia_id": MID, "topicos": ["Junções", "Índices", " junções "], "quantidade": 5}))
     assert job["estado"] == "ok", job
     s = job["resultado"]
-    assert servicos.chamadas_questoes == [("Junções", 3), ("Índices", 2)]  # repetido sai
+    # Repetido sai; vieram 4 de 5, então há uma rodada extra (o fake repete e nada entra).
+    assert servicos.chamadas_questoes[:2] == [("Junções", 3), ("Índices", 2)]
     assert s["topico"] == "Junções e Índices"
     ids = [q["id"] for q in s["questoes"]]
     assert len(ids) == 4 and len(set(ids)) == 4
@@ -129,10 +130,25 @@ def test_questoes_com_um_topico_continuam_iguais(cliente, servicos):
 
 
 @pytest.mark.parametrize("corpo", [
-    {"topicos": []}, {"topicos": ["a"]}, {"topicos": ["A1", "B1", "C1", "D1", "E1"]}, {},
+    {"topicos": ["a"]}, {"topico": "a"}, {"topicos": ["A1", "B1", "C1", "D1", "E1"]},
 ])
 def test_topicos_invalidos(cliente, corpo):
     assert cliente.post("/api/questoes", json={"materia_id": MID, **corpo}).status_code == 422
+
+
+@pytest.mark.parametrize("corpo", [{}, {"topicos": []}, {"topico": ""}, {"topico": "  "}])
+def test_sem_topico_vale_todos_os_temas(cliente, servicos, corpo):
+    s = _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "quantidade": 3, **corpo}))["resultado"]
+    assert servicos.chamadas_questoes == [("", 3)] and s["topico"] == "Todos os temas"
+
+
+def test_varios_topicos_levam_a_dificuldade_e_pulam_parte_zero(cliente, servicos):
+    _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topicos": ["Grafos", "Junções", "Índices"], "quantidade": 2,
+        "dificuldade": "dificil"}))
+    assert servicos.chamadas_questoes == [("Grafos", 1), ("Junções", 1)]
+    assert servicos.dificuldades == ["dificil", "dificil"]
 
 
 def test_resumo_de_varios_temas(cliente, servicos):
@@ -145,3 +161,75 @@ def test_resumo_de_varios_temas(cliente, servicos):
 def test_resumo_sem_tema(cliente):
     assert cliente.post("/api/resumos", json={"materia_id": MID}).status_code == 422
     assert cliente.post("/api/resumos", json={"materia_id": MID, "temas": ["x"]}).status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Resumo de vários temas (ex.: "Ver resumo" depois do simulado de revisão)
+# ---------------------------------------------------------------------------
+def test_resumo_de_varios_temas_busca_cada_tema(cliente, servicos):
+    _resultado_job(cliente, cliente.post("/api/resumos", json={
+        "materia_id": MID, "temas": ["OracleDB", "Aula11 Autenticação, poolMin"]}))
+    # Cada tema vai separado para o Tutor (uma busca por tema), não só a frase juntada.
+    assert servicos.temas_resumo == ["OracleDB", "Aula11 Autenticação, poolMin"]
+
+
+def test_resumo_que_so_recusa_nao_e_salvo(cliente, servicos):
+    servicos.resumo_texto = (
+        "## Visão Geral da Aula\nO material não cobre este ponto.\n\n"
+        "## Conceitos-Chave\n- O material não cobre este ponto.\n\n"
+        "## Fontes\n- Aula 01 - SQL.pdf, p. 3\n"
+    )
+    job = _resultado_job(cliente, cliente.post("/api/resumos", json={"materia_id": MID, "tema": "VPN"}))
+    assert job["estado"] == "erro", job
+    assert cliente.get("/api/resumos").json() == []
+
+
+def test_so_recusa_aceita_resumo_com_conteudo():
+    from api.rotas import so_recusa
+
+    recusa = "O material não cobre este ponto."
+    assert so_recusa("## Visão geral\nO material não cobre este ponto.", recusa)
+    assert not so_recusa("## Visão geral\nJunções ligam tabelas [1].\n## Conceitos\n"
+                         "O material não cobre este ponto.", recusa)
+
+
+# ---------------------------------------------------------------------------
+# Atividade real (questões respondidas por dia) no desempenho
+# ---------------------------------------------------------------------------
+def test_atividade_diaria_conta_as_respostas_reais(cliente, servicos):
+    assert cliente.get("/api/desempenho/base").json()["atividadeDiaria"] == []
+    servicos.resultado_questoes = ResultadoGeracao(
+        status="ok", questoes=[questao_me("q1"), questao_me("q2")])
+    s = _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "SQL", "quantidade": 2}))["resultado"]
+    for q in s["questoes"]:
+        assert cliente.post(f"/api/questoes/{q['id']}/resposta", json={"resposta": "B"}).status_code == 200
+    b = cliente.get("/api/desempenho/base").json()
+    assert [(a["materiaId"], a["questoes"]) for a in b["atividadeDiaria"]] == [(MID, 2)]
+    assert b["fontes"]["atividadeDiaria"] == "glaux"
+
+
+def test_conceito_que_so_repete_o_termo_sai_do_resumo():
+    from api.resumo_estruturado import explica_algo
+
+    assert not explica_algo("LAN sem fio", "LAN sem fio.")
+    assert not explica_algo("Protocolos", "Protocolos de enlace.")
+    assert not explica_algo("Conexão lógica", "Conexão lógica entre processos.")
+    assert explica_algo("ALOHA", "ALOHA e Ethernet como exemplos de protocolos de acesso.")
+    assert explica_algo("PPP", "requisitos de projeto, incluindo enquadramento de pacote e detecção de erros.")
+
+
+def test_revisao_completa_com_os_temas_que_deram_certo(cliente, servicos):
+    from .test_api import _gravar_desempenho
+
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, ["B-tree"])})
+    servicos.temas_que_falham = {"Índices"}
+    contador = iter(range(100))
+    servicos.resultado_questoes = lambda tema: ResultadoGeracao(status="ok", questoes=[
+        questao_me(f"q{next(contador)}", assunto=tema) for _ in range(3)])
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={
+        "materia_id": MID, "quantidade": 5}))["resultado"]
+    # 3 de Junções na 1ª rodada; Índices falhou; a rodada extra pede 2 a Junções.
+    assert len(s["questoes"]) == 5
+    assert servicos.chamadas_questoes == [("Junções", 3), ("Índices", 2), ("Junções", 2)]
+    assert s["mensagem"] == "Sem questões de: Índices. Os outros temas completam a revisão."

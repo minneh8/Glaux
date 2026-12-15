@@ -55,7 +55,9 @@ Respostas no formato dos tipos TypeScript do front (`Materia`, `Perfil`, `StudyE
 | `GET /api/resumos` | — | resumos de todas as matérias (`Resumo` + `materiaId`) |
 | `GET /api/materias/{id}/resumos` | — | `Resumo[]` |
 | `POST /api/resumos` | `{materia_id, tema}` | `202 {job_id}` → `Resumo` + `materiaId` |
-| `POST /api/questoes` | `{materia_id, topico, quantidade: 5\|10, tipo: multipla_escolha\|dissertativa\|misto}` | `202 {job_id}` → `{status: ok\|sem_material, mensagem, sessao_id, questoes}`. As questões **não** trazem a alternativa correta nem o trecho |
+| `POST /api/questoes` | `{materia_id, topico?, quantidade: 1 a 10, tipo: multipla_escolha\|dissertativa\|misto, dificuldade?: facil\|medio\|dificil}` (padrão `medio`) | `202 {job_id}` → `{status: ok\|sem_material, mensagem, sessao_id, questoes}`. As questões **não** trazem a alternativa correta nem o trecho. `topico` vazio (ou ausente) = todos os temas: trechos sorteados de todas as aulas, sessão com `topico: "Todos os temas"`. `topico` igual ao nome de um PDF da matéria (ex.: `Aula04`) usa só aquele PDF. Se vierem menos questões que o pedido, `status: ok` com as que vieram e `mensagem: "Só foi possível gerar X de N questões."` |
+| `GET /api/materias/{id}/revisao` | — | `{temas: [{tema, media}]}`: até 3 temas com média abaixo de 8 nos simulados do usuário, do pior para o melhor |
+| `POST /api/questoes/revisao` | `{materia_id, quantidade: 1 a 10, tipo, dificuldade?}` | `202 {job_id}` → mesma resposta de `POST /api/questoes`, com `topico: "Revisão: ..."`. Uma geração por tema fraco (quantidade dividida, assuntos errados como foco); tema que falha fica de fora e vai na `mensagem`, assim como o aviso de parcial; sem tema fraco → `sem_material` |
 | `POST /api/questoes/{id}/resposta` | `{resposta, autoavaliacao?: acertou\|errou}` | múltipla escolha: correção na hora. Dissertativa: `202 {job_id}` → correção (com `classificacao`, `nota`, `baixa_confianca` e `aviso`); se o juiz falhar, o job devolve `{estado: "autoavaliar", referencia}` e o aluno reenvia com `autoavaliacao` |
 | `GET /api/sessoes/{id}/resultado` | — | acertos, por tópico e ids das erradas |
 

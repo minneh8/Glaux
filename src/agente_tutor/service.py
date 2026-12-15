@@ -26,6 +26,41 @@ from src.state import CanvasCourse
 
 MAX_CARACTERES_CONSULTA = 300
 K_BUSCA = 3
+# Saída do LLM do Tutor (ver _obter_llm).
+TUTOR_ESFORCO_RACIOCINIO = "low"
+TUTOR_LIMITE_TOKENS = 4096
+# Tema = nome de um PDF: quantos trechos desse PDF entram no resumo.
+K_ARQUIVO = 6
+
+
+def _arquivos_da_materia(course_id: int) -> List[str]:
+    """PDFs indexados da matéria (todas as categorias do gerador); [] se o índice falhar."""
+    try:
+        from src.rag.busca import arquivos_da_materia
+
+        return arquivos_da_materia(course_id)
+    except Exception:  # noqa: BLE001 - sem a lista, o tema vai para a busca normal
+        return []
+
+
+def _arquivo_do_tema(tema: str, arquivos: List[str]) -> Optional[str]:
+    from src.agente_gerador.service import arquivo_do_tema
+
+    return arquivo_do_tema(tema, arquivos) if arquivos else None
+
+
+def _trechos_espalhados(course_id: int, arquivo: str, k: int) -> List[Dict[str, Any]]:
+    """Até k trechos do PDF, espalhados do começo ao fim (visão da aula inteira)."""
+    from src.rag.busca import trechos_da_materia
+
+    try:
+        todos = trechos_da_materia(course_id, arquivo=arquivo)
+    except Exception:  # noqa: BLE001
+        return []
+    if len(todos) <= k:
+        return todos
+    passo = (len(todos) - 1) / (k - 1)
+    return [todos[round(i * passo)] for i in range(k)]
 CATEGORIAS_TUTOR = ["slides"]
 
 _TAGS_HTML = re.compile(r"<[^>]+>")
@@ -101,10 +136,15 @@ class TutorService:
         if self._llm is None:
             if not self._api_key:
                 print(" AVISO: GROQ_API_KEY não encontrada no .env. A chamada de LLM pode falhar.")
+            # Sem teto e com raciocínio "médio", o gpt-oss gastava os 2048 tokens padrão
+            # pensando e devolvia o resumo vazio (finish_reason "length"), mais ainda com
+            # vários temas. Raciocínio baixo e 4096 tokens deixam espaço para o texto.
             self._llm = ChatGroq(
                 model_name=self.model_name,
                 temperature=self.temperature,
                 groq_api_key=self._api_key,
+                reasoning_effort=TUTOR_ESFORCO_RACIOCINIO,
+                model_kwargs={"max_completion_tokens": TUTOR_LIMITE_TOKENS},
             )
         return self._llm
 
@@ -182,13 +222,22 @@ class TutorService:
 
     def _recuperar_trechos(self, course_id: int, consultas: List[str]) -> List[Dict[str, Any]]:
         por_pagina: Dict[tuple, Dict[str, Any]] = {}
+        arquivos: Optional[List[str]] = None
         for consulta in consultas:
             if not consulta or not consulta.strip():
                 continue
-            try:
-                resultados = buscar(consulta, course_id, k=K_BUSCA, categorias=CATEGORIAS_TUTOR)
-            except ValueError:
-                continue
+            if arquivos is None:
+                arquivos = _arquivos_da_materia(course_id)
+            arquivo = _arquivo_do_tema(consulta, arquivos)
+            if arquivo:
+                # Tema que é o nome de um PDF (ex.: tema fraco vindo do gerador, que usa
+                # livros e outros PDFs além dos slides): trechos espalhados desse PDF.
+                resultados = _trechos_espalhados(course_id, arquivo, K_ARQUIVO)
+            else:
+                try:
+                    resultados = buscar(consulta, course_id, k=K_BUSCA, categorias=CATEGORIAS_TUTOR)
+                except ValueError:
+                    continue
             for r in resultados:
                 chave = (r["arquivo"], r["pagina"])
                 if chave not in por_pagina or r["score"] > por_pagina[chave]["score"]:
@@ -204,11 +253,19 @@ class TutorService:
         course_name: str,
         tarefas: Optional[List[TaskPriorityItem]] = None,
         tema: Optional[str] = None,
+        temas: Optional[List[str]] = None,
     ) -> CourseSummary:
+        """`temas`: vários temas num resumo só; cada um vira uma busca no RAG (juntos numa
+        frase só, a busca acha trechos que não falam bem de nenhum deles)."""
         tarefas = tarefas or []
         nome_limpo = _limpar_nome_curso(course_name) or course_name
+        temas = [t.strip() for t in (temas or []) if t and t.strip()]
 
-        if tema and tema.strip():
+        if len(temas) > 1:
+            consultas = temas
+            foco = (tema or "").strip() or "; ".join(temas)
+            topic_title = f"Tema: {foco}"
+        elif tema and tema.strip():
             consultas = [tema.strip()]
             foco = tema.strip()
             topic_title = f"Tema: {tema.strip()}"

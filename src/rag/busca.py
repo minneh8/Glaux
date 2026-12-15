@@ -120,4 +120,51 @@ def buscar(pergunta: str, course_id: int, k: int = 5,
 
 def buscar_para_gerador(pergunta: str, course_id: int, k: int = 5) -> list[dict]:
     """Recupera listas de exercícios e material de estudo da disciplina."""
-    return buscar(pergunta, course_id, k=k, categorias=["listas", "slides", "livros"])
+    return buscar(pergunta, course_id, k=k, categorias=CATEGORIAS_GERADOR)
+
+CATEGORIAS_GERADOR = ["listas", "slides", "livros"]
+
+
+def trechos_da_materia(course_id: int, arquivo: str | None = None,
+                       categorias: list[str] | None = None,
+                       colecao: str = COLECAO_PADRAO) -> list[dict]:
+    """Todos os trechos da disciplina (ou só do PDF `arquivo`), sem busca por significado.
+
+    Para o gerador sem tema (sorteia trechos de todas as aulas) e para o tema que é o
+    nome de um PDF. Mesmo formato de buscar(), mais "caracteres"; score = 1.0, porque
+    não há pergunta para comparar. Ordem: arquivo e página.
+    """
+    categorias = CATEGORIAS_GERADOR if categorias is None else categorias
+    col = obter_colecao(colecao)
+    if col is None:
+        return []
+    where = filtro_where(course_id, categorias)
+    if arquivo is not None:
+        condicoes = where["$and"] if "$and" in where else [where]
+        where = {"$and": [*condicoes, {"arquivo": arquivo}]}
+    resultado = col.get(where=where, include=["documents", "metadatas"])
+    trechos = [
+        {
+            "texto": texto,
+            "arquivo": meta["arquivo"],
+            "pagina": meta["pagina"],
+            "pagina_fim": meta["pagina_fim"],
+            "caracteres": meta.get("caracteres", len(texto or "")),
+            "score": 1.0,
+        }
+        for texto, meta in zip(resultado["documents"], resultado["metadatas"])
+    ]
+    trechos.sort(key=lambda t: (t["arquivo"], t["pagina"]))
+    return trechos
+
+
+def arquivos_da_materia(course_id: int, categorias: list[str] | None = None,
+                        colecao: str = COLECAO_PADRAO) -> list[str]:
+    """Os nomes dos PDFs indexados da disciplina (nas categorias do gerador), em ordem."""
+    categorias = CATEGORIAS_GERADOR if categorias is None else categorias
+    col = obter_colecao(colecao)
+    if col is None:
+        return []
+    resultado = col.get(where=filtro_where(course_id, categorias), include=["metadatas"])
+    return sorted({meta["arquivo"] for meta in resultado["metadatas"]})
+

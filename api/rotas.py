@@ -24,6 +24,10 @@ MSG_SEM_INDICE = (
     "Esta matéria ainda não tem material indexado. Sincronize o Canvas e tente de novo."
 )
 MSG_SEM_RESUMO = "Não encontrei material suficiente sobre esse tema. Tente outro tema ou aula."
+MSG_SEM_TEMAS_FRACOS = (
+    "Ainda não há tema fraco nesta matéria. Faça um simulado; os temas com média abaixo "
+    "de 8 entram na revisão."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -87,7 +91,9 @@ def _perfil_aluno(banco: Banco) -> dict:
         "curso": p["curso"],
         "semestre": p["semestre"],
         "mediaAprovacao": p["media_aprovacao"],
-        "materiasAcompanhadas": [str(x) for x in p["materias"]] if p["materias"] is not None else None,
+        # Inclui as matérias que chegaram depois da escolha (ver dados.cursos_visiveis).
+        "materiasAcompanhadas": ([str(x) for x in dados.cursos_visiveis(raw, banco)]
+                                 if p["materias"] is not None else None),
         "temRotina": tem_rotina,
         # Completo: curso, semestre e matérias escolhidas (horários são opcionais).
         "perfilCompleto": bool(p["curso"] and p["semestre"] and p["materias"] is not None
@@ -120,6 +126,7 @@ def salvar_perfil(pedido: PedidoPerfil, request: Request):
         if invalidas:
             raise ErroAPI(422, "Matéria desconhecida.", f"Não há dados locais para: {', '.join(invalidas)}.")
         campos["materias"] = [int(m) for m in pedido.materiasAcompanhadas]
+        dados.registrar_materias_conhecidas(config.dir_raw(), banco)
     if pedido.assistenteConcluido is not None:
         campos["assistente_concluido"] = pedido.assistenteConcluido
     banco.salvar_perfil(**campos)
@@ -418,6 +425,26 @@ class PedidoResumo(BaseModel):
         return self
 
 
+def so_recusa(texto: str, recusa: str) -> bool:
+    """True se toda seção do resumo diz só que o material não cobre o tema.
+
+    O Tutor às vezes devolve os títulos das seções com a recusa em cada uma; sem
+    esta checagem, um resumo vazio seria salvo como se fosse um resumo de verdade.
+    """
+    marca = recusa.rstrip(".").lower()
+    linhas, na_fonte = [], False
+    for linha in texto.splitlines():
+        s = linha.strip()
+        if not s:
+            continue
+        if s.startswith("#"):
+            na_fonte = "fonte" in s.lower()
+            continue
+        if not na_fonte:
+            linhas.append(s.lower())
+    return all(marca in l for l in linhas)
+
+
 @router.get("/resumos")
 def todos_resumos(request: Request):
     return [resumo_estruturado.resumo_json(r, com_materia=True) for r in _banco(request).resumos()]
@@ -443,11 +470,11 @@ def gerar_resumo(pedido: PedidoResumo, request: Request):
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando o material da aula")
         resumo = servicos.gerar_resumo(cid, nome_canvas, tema, pessoal_dir=banco.pasta_raw_pessoal,
-                                       processed_dir=processed)
+                                       processed_dir=processed, temas=pedido.lista)
         if resumo.topic_title == "Matéria não indexada":
             raise ErroAPI(422, "Material ainda não indexado.", MSG_SEM_INDICE)
         texto = (resumo.summary_text or "").strip()
-        if not texto or texto in (MSG_RECUSA, MSG_TUTOR_SEM_RESUMO):
+        if not texto or texto in (MSG_RECUSA, MSG_TUTOR_SEM_RESUMO) or so_recusa(texto, MSG_RECUSA):
             raise ErroAPI(422, "Não foi possível gerar o resumo.", MSG_SEM_RESUMO)
         conteudo = dados.formatar_resumo(texto, resumo.sources_used)
         job.informar(etapa="Organizando o resumo")
@@ -475,17 +502,30 @@ TIPOS = {
 }
 
 
+# Tópico em branco: o gerador sorteia trechos de todas as aulas (ver gerar_questoes do
+# Agente Gerador); a sessão fica com este nome.
+TOPICO_TODOS = "Todos os temas"
+MENSAGEM_PARCIAL = "Só foi possível gerar {geradas} de {pedidas} questões."
+
+
 class PedidoQuestoes(BaseModel):
     materia_id: str
-    topico: Optional[str] = Field(default=None, max_length=200)
-    # Vários tópicos: a quantidade é dividida entre eles (o campo `topico` vale para um só).
+    # Um tópico (campo antigo) ou vários (a quantidade é dividida entre eles).
+    # Os dois vazios = todos os temas da matéria.
+    topico: Optional[str] = Field(default="", max_length=200)
     topicos: Optional[list[str]] = Field(default=None, max_length=MAX_TEMAS * 2)
-    quantidade: Literal[5, 10] = 5
+    quantidade: int = Field(5, ge=1, le=10)  # o gerador faz no máximo 10 por chamada
     tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
+    dificuldade: Literal["facil", "medio", "dificil"] = "medio"
     lista: list[str] = Field(default_factory=list, exclude=True)
 
     @model_validator(mode="after")
     def _normalizar(self):
+        informados = [t for t in (self.topicos or [self.topico]) if (t or "").strip()]
+        if not informados:
+            self.lista = []  # tópico em branco: todos os temas
+            return self
+        # Um tópico de 1 letra só (sem outro válido) é recusado aqui.
         self.lista = _lista_de_temas(self.topico, self.topicos, "tópico")
         if any(len(t) > 200 for t in self.lista):
             raise ValueError("Cada tópico pode ter até 200 caracteres.")
@@ -496,6 +536,13 @@ def dividir_quantidade(total: int, partes: int) -> list[int]:
     """10 questões em 3 tópicos → [4, 3, 3]."""
     base, resto = divmod(total, partes)
     return [base + (1 if i < resto else 0) for i in range(partes)]
+
+
+class PedidoRevisao(BaseModel):
+    materia_id: str
+    quantidade: int = Field(5, ge=1, le=10)  # o gerador faz no máximo 10 por chamada
+    tipo: Literal["multipla_escolha", "dissertativa", "misto"] = "multipla_escolha"
+    dificuldade: Literal["facil", "medio", "dificil"] = "medio"
 
 
 class PedidoResposta(BaseModel):
@@ -534,42 +581,159 @@ def gerar_questoes(pedido: PedidoQuestoes, request: Request):
     cid = _materia_ou_404(request, pedido.materia_id)
     servicos, banco = _servicos(request), _banco(request)
     topicos = pedido.lista
-    topico = juntar_temas(topicos)
+    topico = juntar_temas(topicos) if topicos else TOPICO_TODOS
 
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando trechos do material")
-        geradas, sem_resultado = [], None
-        for t, qtd in zip(topicos, dividir_quantidade(pedido.quantidade, len(topicos))):
+        if len(topicos) <= 1:
+            resultado = servicos.gerar_questoes(topicos[0] if topicos else "", cid,
+                                                pedido.quantidade, TIPOS[pedido.tipo],
+                                                dificuldade=pedido.dificuldade)
+            if resultado.status == "erro":
+                raise ErroAPI(502, "Não foi possível gerar as questões.", resultado.mensagem)
+            if resultado.status != "ok":
+                return {"status": resultado.status, "mensagem": resultado.mensagem,
+                        "sessao_id": None, "questoes": []}
+            # Com status "ok", a mensagem (se houver) avisa que vieram menos questões.
+            return _criar_sessao(banco, cid, topico, pedido.tipo,
+                                 resultado.questoes, mensagem=resultado.mensagem)
+
+        # Vários tópicos: uma geração por tópico, numa sessão só. Com menos questões
+        # que tópicos, os últimos ficam sem parte e não são gerados.
+        partes = [(t, q) for t, q in zip(topicos, dividir_quantidade(pedido.quantidade, len(topicos)))
+                  if q > 0]
+        servicos.conferir_cota_geracoes(len(partes))
+        geradas, falhas, sem_resultado = [], [], None
+        for t, qtd in partes:
             if job.cancelado:
                 break
-            if len(topicos) > 1:
-                job.informar(etapa=f"Gerando questões sobre {t}")
-            resultado = servicos.gerar_questoes(t, cid, qtd, TIPOS[pedido.tipo])
+            job.informar(etapa=f"Gerando questões sobre {t}")
+            resultado = servicos.gerar_questoes(t, cid, qtd, TIPOS[pedido.tipo],
+                                                dificuldade=pedido.dificuldade)
             if resultado.status == "ok":
                 geradas += list(resultado.questoes)
-            elif resultado.status == "erro" and len(topicos) == 1:
-                raise ErroAPI(502, "Não foi possível gerar as questões.", resultado.mensagem)
             else:
-                # Com vários tópicos, um que não rende questões não derruba os outros.
+                # Um tópico que não rende questões não derruba os outros.
+                falhas.append(t)
                 sem_resultado = sem_resultado or resultado
+        if geradas and not job.cancelado:
+            geradas = _completar(servicos, job, cid, [t for t, _ in partes if t not in falhas],
+                                 pedido.quantidade - len(geradas), TIPOS[pedido.tipo],
+                                 pedido.dificuldade, geradas)
         if not geradas:
             if sem_resultado is not None and sem_resultado.status == "erro":
                 raise ErroAPI(502, "Não foi possível gerar as questões.", sem_resultado.mensagem)
             return {"status": sem_resultado.status if sem_resultado else "sem_material",
-                    "mensagem": sem_resultado.mensagem if sem_resultado else None, "sessao_id": None,
-                    "questoes": []}
-        sessao_id = f"s-{uuid.uuid4().hex[:10]}"
-        questoes = []
-        for i, q in enumerate(geradas, start=1):
-            d = q.model_dump() if hasattr(q, "model_dump") else dict(q)
-            d["id_original"] = d["id"]
-            # Cada tópico numera do q1: o índice garante ids únicos na sessão.
-            d["id"] = f"{sessao_id}-{i}-{d['id']}" if len(topicos) > 1 else f"{sessao_id}-{d['id']}"
-            questoes.append(d)
-        banco.criar_sessao(sessao_id, cid, topico, pedido.tipo, questoes)
-        return {"status": "ok", "mensagem": None, "sessao_id": sessao_id,
-                "materiaId": str(cid), "topico": topico,
-                "questoes": [questao_publica(q) for q in questoes]}
+                    "mensagem": sem_resultado.mensagem if sem_resultado else None,
+                    "sessao_id": None, "questoes": []}
+        avisos = []
+        if falhas:
+            avisos.append(f"Sem questões de: {', '.join(falhas)}. As outras completam a rodada.")
+        if len(geradas) < pedido.quantidade:
+            avisos.append(MENSAGEM_PARCIAL.format(geradas=len(geradas), pedidas=pedido.quantidade))
+        return _criar_sessao(banco, cid, topico, pedido.tipo, geradas,
+                             mensagem=" ".join(avisos) or None)
+
+    return {"job_id": _jobs(request).criar("questoes", tarefa, dono=_uid(request)).id}
+
+
+def _completar(servicos, job: Job, cid: int, temas_ok: list[str], faltam: int, tipos, dificuldade: str,
+               geradas: list, foco_por_tema: Optional[dict] = None) -> list:
+    """Uma rodada extra quando um tema falhou (ex.: limite por minuto do Groq): pede o que
+    faltou aos temas que deram certo, um de cada vez, sem repetir enunciado."""
+    if faltam <= 0 or not temas_ok:
+        return geradas
+    vistos = {" ".join(str(getattr(q, "enunciado", "") or "").lower().split()) for q in geradas}
+    for tema in temas_ok:
+        if faltam <= 0 or job.cancelado:
+            break
+        job.informar(etapa=f"Completando com questões de {tema}")
+        resultado = servicos.gerar_questoes(tema, cid, faltam, tipos, dificuldade=dificuldade,
+                                            foco=(foco_por_tema or {}).get(tema, ()))
+        if resultado.status != "ok":
+            continue
+        for q in resultado.questoes:
+            chave = " ".join(str(getattr(q, "enunciado", "") or "").lower().split())
+            if faltam > 0 and chave not in vistos:
+                vistos.add(chave)
+                geradas.append(q)
+                faltam -= 1
+    return geradas
+
+
+def _criar_sessao(banco: Banco, cid: int, topico: str, tipo: str, questoes_geradas,
+                  mensagem: Optional[str] = None) -> dict:
+    """Grava a sessão (ids únicos: <sessão>-q1, q2...) e devolve o corpo do job."""
+    sessao_id = f"s-{uuid.uuid4().hex[:10]}"
+    questoes = []
+    for numero, q in enumerate(questoes_geradas, start=1):
+        d = q.model_dump() if hasattr(q, "model_dump") else dict(q)
+        d["id_original"] = d["id"]
+        d["id"] = f"{sessao_id}-q{numero}"
+        questoes.append(d)
+    banco.criar_sessao(sessao_id, cid, topico, tipo, questoes)
+    return {"status": "ok", "mensagem": mensagem, "sessao_id": sessao_id,
+            "materiaId": str(cid), "topico": topico,
+            "questoes": [questao_publica(q) for q in questoes]}
+
+
+def _temas_para_revisao(request: Request, cid: int) -> list[dict]:
+    from src.performance_store import temas_para_revisao
+
+    return temas_para_revisao(cid, str(contas.processed_usuario(_uid(request))))
+
+
+@router.get("/materias/{materia_id}/revisao")
+def temas_da_revisao(materia_id: str, request: Request):
+    """Os até 3 temas de pior média (abaixo de 8) que o simulado de revisão vai cobrir."""
+    cid = _materia_ou_404(request, materia_id)
+    return {"temas": [{"tema": t["tema"], "media": t["media"]}
+                      for t in _temas_para_revisao(request, cid)]}
+
+
+@router.post("/questoes/revisao", status_code=202)
+def gerar_revisao(pedido: PedidoRevisao, request: Request):
+    """Simulado com os temas fracos: uma geração por tema, numa sessão só."""
+    cid = _materia_ou_404(request, pedido.materia_id)
+    servicos, banco = _servicos(request), _banco(request)
+    temas = _temas_para_revisao(request, cid)[: pedido.quantidade]
+
+    def tarefa(job: Job) -> dict:
+        if not temas:
+            return {"status": "sem_material", "mensagem": MSG_SEM_TEMAS_FRACOS,
+                    "sessao_id": None, "questoes": []}
+        servicos.conferir_cota_geracoes(len(temas))
+        geradas, falhas = [], []
+        for i, (tema, parte) in enumerate(
+            zip(temas, dividir_quantidade(pedido.quantidade, len(temas))), start=1
+        ):
+            job.informar(etapa=f"Gerando questões de {tema['tema']} ({i} de {len(temas)})")
+            resultado = servicos.gerar_questoes(
+                tema["tema"], cid, parte, TIPOS[pedido.tipo],
+                dificuldade=pedido.dificuldade, foco=tema["assuntos_errados"],
+            )
+            if resultado.status == "ok":
+                geradas += resultado.questoes
+            else:
+                falhas.append(tema["tema"])
+        if geradas and not job.cancelado:
+            geradas = _completar(servicos, job, cid, [t["tema"] for t in temas if t["tema"] not in falhas],
+                                 pedido.quantidade - len(geradas), TIPOS[pedido.tipo],
+                                 pedido.dificuldade, list(geradas),
+                                 {t["tema"]: t["assuntos_errados"] for t in temas})
+        topico = "Revisão: " + ", ".join(t["tema"] for t in temas)
+        if not geradas:
+            return {"status": "sem_material", "sessao_id": None, "questoes": [],
+                    "mensagem": "Não consegui gerar questões para os temas da revisão "
+                                f"({', '.join(falhas)}). Tente de novo em alguns minutos."}
+        avisos = []
+        if falhas:
+            avisos.append(f"Sem questões de: {', '.join(falhas)}. Os outros temas completam a revisão.")
+        if len(geradas) < pedido.quantidade:
+            avisos.append(MENSAGEM_PARCIAL.format(geradas=len(geradas),
+                                                  pedidas=pedido.quantidade))
+        aviso = " ".join(avisos) or None
+        return _criar_sessao(banco, cid, topico, pedido.tipo, geradas, mensagem=aviso)
 
     return {"job_id": _jobs(request).criar("questoes", tarefa, dono=_uid(request)).id}
 
@@ -608,8 +772,9 @@ def _registrar_se_terminou(request: Request, sessao_id: str, cid: int) -> None:
     mapa = {}
     for q in questoes:
         r = respostas[q["id"]]
+        # Dissertativa vale a nota da correção (parcial conta parcialmente no Tutor).
         mapa[q["id"]] = r["resposta"] if q["tipo"] == "multipla_escolha" \
-            else ("ACERTOU" if r["acertou"] else "ERROU")
+            else {"nota": r["nota"], "classificacao": r["classificacao"]}
     try:
         _servicos(request).registrar_simulado(cid, questoes, mapa,
                                               processed_dir=contas.processed_usuario(_uid(request)))

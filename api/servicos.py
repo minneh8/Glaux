@@ -74,7 +74,8 @@ class Servicos:
         return classificar_llm(atividade, grupo)
 
     # --- Tutor ----------------------------------------------------------------
-    def gerar_resumo(self, course_id: int, nome: str, tema: str, pessoal_dir=None, processed_dir=None):
+    def gerar_resumo(self, course_id: int, nome: str, tema: str, pessoal_dir=None, processed_dir=None,
+                     temas: Sequence[str] = ()):
         """CourseSummary do Agente Tutor (RAG + LLM).
 
         `pessoal_dir`: tarefas do usuário; `processed_dir`: os simulados dele (sem ela, data/processed).
@@ -84,7 +85,7 @@ class Servicos:
         service = TutorService(raw_dir=str(config.dir_raw()),
                                processed_dir=str(processed_dir or config.dir_processed()),
                                pessoal_dir=str(pessoal_dir) if pessoal_dir else None)
-        return service.generate_summary_for_course(course_id, nome, tema=tema)
+        return service.generate_summary_for_course(course_id, nome, tema=tema, temas=list(temas))
 
     def estruturar_resumo(self, texto: str, fontes: list[dict]) -> str:
         """Resposta do LLM convertendo o texto do Tutor no JSON do resumo estruturado."""
@@ -98,11 +99,23 @@ class Servicos:
                                HumanMessage(content=mensagem_estruturar(texto, fontes))])
         return str(resposta.content or "")
     # --- Gerador --------------------------------------------------------------
-    def gerar_questoes(self, tema: str, course_id: int, quantidade: int, tipos: Sequence[str]):
-        """ResultadoGeracao do Agente Gerador (RAG + LLM)."""
+    def gerar_questoes(self, tema: str, course_id: int, quantidade: int, tipos: Sequence[str],
+                       dificuldade: str = "medio", foco: Sequence[str] = ()):
+        """ResultadoGeracao do Agente Gerador (RAG + LLM). foco: assuntos a priorizar."""
         from src.agente_gerador.service import gerar_questoes
 
-        return gerar_questoes(tema, course_id, quantidade, tipos)
+        return gerar_questoes(tema, course_id, quantidade, tipos, dificuldade=dificuldade,
+                              foco=foco)
+
+    def conferir_cota_geracoes(self, geracoes: int) -> None:
+        """Erro 429 antes de começar se a cota de hoje não cobre todas as gerações."""
+        from src import cota_groq
+        from src.agente_gerador.service import CUSTO_GERACAO_ESTIMADO, MENSAGEM_SEM_COTA, MODELO
+
+        if not cota_groq.tem_saldo(MODELO, CUSTO_GERACAO_ESTIMADO * geracoes):
+            from api.erros import ErroAPI
+
+            raise ErroAPI(429, "Cota diária do gerador esgotada.", MENSAGEM_SEM_COTA)
 
     def corretor_dissertativa(self) -> Callable[[dict, str], Any] | None:
         """corrigir() do Agente Gerador; None se o módulo não existir (aí vale a autoavaliação)."""

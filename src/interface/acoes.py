@@ -42,11 +42,38 @@ MSG_ERRO_CANVAS_OFF = (
     "O Canvas está indisponível no momento (rede ou servidor fora do ar). "
     "Tente sincronizar de novo mais tarde."
 )
+MSG_DICA_SSL = (
+    " O Python não confiou no certificado HTTPS desta rede (comum em redes de"
+    " universidade). Rode `pip install pip-system-certs` e reinicie o app."
+)
+MAX_CAUSA = 160
 MSG_ERRO_SEM_INDICE = (
     "Esta disciplina ainda não foi indexada no RAG. "
     "Sincronize o Canvas para baixar e indexar o material primeiro."
 )
 MSG_ERRO_GENERICO = "Não foi possível concluir a ação: {detalhe}"
+
+
+def causa_canvas(e: BaseException) -> str:
+    """Erro original por trás de um CanvasUnavailableError, em uma linha curta.
+
+    Ex.: "SSLError: certificate verify failed". Usa a exceção encadeada
+    (raise ... from e) e não inclui cabeçalhos da requisição, logo nem o token.
+    """
+    original = e.__cause__ or e
+    texto = " ".join(str(original).split())
+    causa = f"{type(original).__name__}: {texto}" if texto else type(original).__name__
+    return causa if len(causa) <= MAX_CAUSA else causa[: MAX_CAUSA - 1] + "…"
+
+
+def mensagem_canvas_off(e: BaseException) -> str:
+    """MSG_ERRO_CANVAS_OFF com a causa técnica e, se for certificado, a solução."""
+    causa = causa_canvas(e)
+    msg = f"{MSG_ERRO_CANVAS_OFF} Causa: {causa}."
+    tipos = {type(c).__name__ for c in (e, e.__cause__) if c is not None}
+    if "SSLError" in tipos or "CERTIFICATE_VERIFY_FAILED" in causa.upper():
+        msg += MSG_DICA_SSL
+    return msg
 
 
 # --------------------------------------------------------------------------
@@ -191,6 +218,7 @@ def _agente_gerador(state: GlauxState) -> Dict[str, Any]:
             "questoes": updates.get("generated_questions", []),
             "status": updates.get("generation_status"),
             "mensagem": updates.get("generation_message"),
+            "sugestoes": updates.get("generation_suggestions") or [],
         },
     }
 
@@ -211,6 +239,8 @@ def executar_acao(
     tema: Optional[str] = None,
     quantidade: Optional[int] = None,
     forcar: bool = False,
+    dificuldade: Optional[str] = None,
+    foco: Optional[List[str]] = None,
     *,
     course_name: Optional[str] = None,
     available_minutes: int = 120,
@@ -231,6 +261,8 @@ def executar_acao(
         curso_alvo=course_id,
         force_sync=forcar,
         quantidade_questoes=quantidade,
+        dificuldade=dificuldade,
+        foco_assuntos=list(foco or []),
         available_minutes=available_minutes,
     )
 
@@ -275,8 +307,8 @@ def executar_acao(
         erro = str(e)
     except CanvasAuthError as e:
         erro = str(e)
-    except CanvasUnavailableError:
-        erro = MSG_ERRO_CANVAS_OFF
+    except CanvasUnavailableError as e:
+        erro = mensagem_canvas_off(e)
     except Exception as e:
         if _eh_erro_groq(e):
             erro = MSG_ERRO_GROQ
@@ -340,6 +372,10 @@ ROTULOS_CLASSIFICACAO = {
 }
 MSG_QUESTAO_INVALIDA = "Não foi possível corrigir: a questão está incompleta."
 MSG_LETRA_INVALIDA = "Escolha uma das alternativas (A a D) antes de corrigir."
+MSG_SEM_COTA_CORRETOR = (
+    "A cota diária do Groq para corrigir dissertativas acabou (nos dois modelos). "
+    "Compare sua resposta com a fonte da questão ou tente de novo amanhã."
+)
 
 
 def corrigir_resposta(questao: Dict[str, Any], resposta: str, **opcoes) -> Dict[str, Any]:
@@ -355,10 +391,16 @@ def corrigir_resposta(questao: Dict[str, Any], resposta: str, **opcoes) -> Dict[
     from src.agente_gerador.correcao import corrigir
     from src.agente_gerador.models import Questao
 
+    from src.agente_gerador.correcao import escolher_juiz
+    from src.agente_gerador.models import QuestaoDissertativa
+
     try:
         modelo = TypeAdapter(Questao).validate_python(questao)
     except ValidationError:
         return {"erro": MSG_QUESTAO_INVALIDA, "correcao": None}
+    sem_juiz = "chamar_llm" not in opcoes and escolher_juiz() is None
+    if isinstance(modelo, QuestaoDissertativa) and sem_juiz:
+        return {"erro": MSG_SEM_COTA_CORRETOR, "correcao": None}
     try:
         resultado = corrigir(modelo, resposta, **opcoes)
     except ValueError:  # letra fora de A a D na múltipla escolha
@@ -438,8 +480,88 @@ def carregar_prazos(
     return prazos
 
 
+MSG_SEM_TEMAS_FRACOS = (
+    "Ainda não há temas fracos neste curso: salve o desempenho de algum simulado "
+    "para o Tutor primeiro (temas com média abaixo de 8 entram na revisão)."
+)
+
+
+def dividir_quantidade(quantidade: int, partes: int) -> List[int]:
+    """Divide as questões entre os temas, as sobras nos primeiros: 5 em 3 = [2, 2, 1]."""
+    base, sobra = divmod(quantidade, partes)
+    return [base + (1 if i < sobra else 0) for i in range(partes)]
+
+
+def gerar_simulado_revisao(
+    curso_id: int,
+    quantidade: int,
+    dificuldade: Optional[str] = None,
+    *,
+    course_name: Optional[str] = None,
+    processed_dir: str = "data/processed",
+    executar: Optional[Callable[..., Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Simulado com os até 3 temas fracos de pior média, uma geração por tema.
+
+    A quantidade é dividida entre os temas (quantidade menor que o número de temas
+    usa só os primeiros). Os assuntos errados de cada tema vão como foco. As
+    questões dos temas que deram certo são juntas e renumeradas; os temas que
+    falharam vêm em "falhas", com a mensagem do gerador.
+
+    Devolve {"temas": [...], "questoes": [...], "falhas": [{"tema", "mensagem"}],
+    "erro": mensagem ou None}.
+    """
+    from src.performance_store import temas_para_revisao
+
+    executar = executar or executar_acao
+    temas = temas_para_revisao(curso_id, processed_dir)
+    if not temas:
+        return {"temas": [], "questoes": [], "falhas": [], "erro": MSG_SEM_TEMAS_FRACOS}
+    temas = temas[:quantidade]
+    from src import cota_groq
+    from src.agente_gerador.service import CUSTO_GERACAO_ESTIMADO, MENSAGEM_SEM_COTA, MODELO
+
+    # Confere a cota das gerações todas antes da 1ª, para não gastar metade e parar.
+    if not cota_groq.tem_saldo(MODELO, CUSTO_GERACAO_ESTIMADO * len(temas)):
+        return {"temas": [t["tema"] for t in temas], "questoes": [], "falhas": [],
+                "erro": MENSAGEM_SEM_COTA}
+    questoes: List[Dict[str, Any]] = []
+    falhas: List[Dict[str, Any]] = []
+    for tema, parte in zip(temas, dividir_quantidade(quantidade, len(temas))):
+        res = executar(
+            "GERAR_QUESTOES", curso_id, tema=tema["tema"], quantidade=parte,
+            dificuldade=dificuldade, foco=tema["assuntos_errados"], course_name=course_name,
+        )
+        gerador = (res.get("resultados") or {}).get("gerador") or {}
+        if res.get("erro") or gerador.get("status") != "ok":
+            falhas.append({"tema": tema["tema"],
+                           "mensagem": res.get("erro") or gerador.get("mensagem")})
+            continue
+        questoes += gerador.get("questoes", [])
+    for numero, questao in enumerate(questoes, start=1):
+        questao["id"] = f"q{numero}"
+    return {"temas": [t["tema"] for t in temas], "questoes": questoes, "falhas": falhas,
+            "erro": None}
+
+
+def saldo_cota_groq() -> Dict[str, Dict[str, int]]:
+    """Gasto e saldo de hoje (estimativa local) do gerador e dos juízes, para a interface."""
+    from src import cota_groq
+    from src.agente_gerador.correcao import MODELO_JUIZ, MODELO_RESERVA
+    from src.agente_gerador.service import MODELO
+
+    return {
+        modelo: {
+            "gasto": cota_groq.gasto_hoje(modelo),
+            "saldo": cota_groq.saldo(modelo),
+            "limite": cota_groq.limite_diario(modelo),
+        }
+        for modelo in dict.fromkeys((MODELO, MODELO_JUIZ, MODELO_RESERVA))
+    }
+
+
 def corrigir_simulado(
-    curso_id: int, questoes: list[dict], respostas: dict[str, str]
+    curso_id: int, questoes: list[dict], respostas: dict[str, Any]
 ) -> dict:
     """Corrige o simulado respondido no Streamlit e atualiza student_performance.json."""
     return avaliar_respostas_e_registrar(
@@ -448,25 +570,21 @@ def corrigir_simulado(
         respostas_aluno=respostas,
     )
 
-# Classes que contam como acerto no desempenho do Tutor, que só conhece acerto e erro.
-CLASSES_ACERTO_TUTOR = ("correta", "parcialmente_correta")
-
-
 def respostas_para_o_tutor(
     curso_id: int,
     questoes: list[dict],
     correcoes: Dict[str, Dict[str, Any]],
     respostas_dadas: Any,
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """Converte as correções da aba Questões no formato de corrigir_simulado.
 
     correcoes usa a chave "{curso_id}_{i}" (i começa em 1) e respostas_dadas a
     chave "resp_{curso_id}_{i}", como no Streamlit (st.session_state serve).
-    Múltipla escolha manda a letra marcada; dissertativa manda ACERTOU (correta ou
-    parcialmente correta) ou ERROU. Questão sem correção, ou com erro na correção,
+    Múltipla escolha manda a letra marcada; dissertativa manda a nota de 0 a 1 e
+    a classificação da correção. Questão sem correção, ou com erro na correção,
     fica de fora.
     """
-    respostas: dict[str, str] = {}
+    respostas: dict[str, Any] = {}
     for i, questao in enumerate(questoes, start=1):
         resultado = correcoes.get(f"{curso_id}_{i}")
         if not resultado or resultado.get("erro"):
@@ -478,6 +596,8 @@ def respostas_para_o_tutor(
         if questao.get("tipo") == "multipla_escolha":
             respostas[qid] = str(respostas_dadas.get(f"resp_{curso_id}_{i}") or "")
         else:
-            acertou = correcao["classificacao"] in CLASSES_ACERTO_TUTOR
-            respostas[qid] = "ACERTOU" if acertou else "ERROU"
+            respostas[qid] = {
+                "nota": correcao.get("nota"),
+                "classificacao": correcao["classificacao"],
+            }
     return respostas

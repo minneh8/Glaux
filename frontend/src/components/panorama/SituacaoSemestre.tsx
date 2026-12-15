@@ -11,7 +11,7 @@ export function SituacaoSemestre({ situacao }: { situacao: Panorama['situacao'] 
   const media = useContagem(situacao.mediaGeral ?? 0)
   const risco = useContagem(situacao.emRisco)
   const proximas = useContagem(situacao.avaliacoesProximas)
-  const sequencia = useContagem(situacao.sequencia)
+  const questoes = useContagem(situacao.questoes)
   const emRisco = situacao.emRisco > 0
 
   return (
@@ -51,9 +51,17 @@ export function SituacaoSemestre({ situacao }: { situacao: Panorama['situacao'] 
         />
         <Numero
           icone={<Flame className="h-4 w-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />}
-          rotulo="Sequência de estudo"
-          valor={`${Math.round(sequencia)} ${situacao.sequencia === 1 ? 'dia' : 'dias'}`}
-          rodape={<span className="text-slate-600 dark:text-slate-400">{situacao.sequencia === 1 ? 'Estudou hoje' : 'Seguidos'}</span>}
+          rotulo="Questões respondidas"
+          valor={String(Math.round(questoes))}
+          rodape={
+            <span className="text-slate-600 dark:text-slate-400">
+              {situacao.sequencia === 0
+                ? situacao.questoes === 0
+                  ? 'Nenhuma no período'
+                  : 'No período · sem sequência ativa'
+                : `No período · ${situacao.sequencia} ${situacao.sequencia === 1 ? 'dia' : 'dias seguidos'} de estudo`}
+            </span>
+          }
         />
       </dl>
     </GlassPanel>

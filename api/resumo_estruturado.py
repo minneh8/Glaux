@@ -271,6 +271,22 @@ def mensagem_estruturar(texto: str, fontes_base: list[dict]) -> str:
 _OBJETO = re.compile(r"\{.*\}", re.DOTALL)
 
 
+_PALAVRA = re.compile(r"[a-zà-ÿ0-9]+")
+_VAZIAS = frozenset("""a o as os de da do das dos e em no na nos nas um uma uns umas ao aos à às por para
+com sem que se como entre sobre seu sua seus suas ou é são pelo pela pelos pelas""".split())
+
+
+def explica_algo(termo: str, explicacao: str) -> bool:
+    """False quando a explicação só repete o termo ("LAN sem fio: LAN sem fio.").
+
+    O Tutor às vezes lista um termo do slide sem dizer nada sobre ele; o conceito sai.
+    """
+    do_termo = set(_PALAVRA.findall(termo.lower()))
+    novas = [w for w in _PALAVRA.findall(explicacao.lower())
+             if w not in do_termo and w not in _VAZIAS and len(w) > 2]
+    return len(novas) >= 3
+
+
 def validar_json(resposta: str, texto: str, fontes_base: list[dict], tema: str) -> Estrutura | None:
     """JSON do LLM → Estrutura validada (fontes conferidas). None se não der para confiar."""
     m = _OBJETO.search(resposta or "")
@@ -300,6 +316,7 @@ def validar_json(resposta: str, texto: str, fontes_base: list[dict], tema: str) 
             else:
                 item.texto = fontes.tirar_citacoes(item.texto)[0]
     e.visao_geral = fontes.tirar_citacoes(e.visao_geral)[0]
+    e.conceitos = [c for c in e.conceitos if explica_algo(c.termo, c.explicacao)]
     if not e.conceitos and not e.aplicacoes and not e.pontos_atencao and not e.cai_em_prova:
         return None
     return e

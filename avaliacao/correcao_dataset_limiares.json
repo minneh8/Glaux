@@ -1,5 +1,5 @@
 {
-  "descricao": "Conjunto de desempate dos limiares da correção de dissertativas. Seis questões novas das listas de exercícios do curso 94256 no Canvas (nenhuma repete o teste ou o dev), com respostas concentradas nas notas intermediárias, onde os trios de limiares candidatos discordam. Rótulo holístico escrito antes dos vereditos por critério, por um único rotulador (Claude); holistico_2, quando presente, é de um segundo rotulador que não viu notas nem vereditos. Serve só para comparar limiares (scripts/comparar_limiares.py), não para ajustar o juiz.",
+  "descricao": "Conjunto de desempate dos limiares da correção de dissertativas. Seis questões novas das listas de exercícios do curso 94256 no Canvas (nenhuma repete o teste ou o dev), com respostas concentradas nas notas intermediárias, onde os trios de limiares candidatos discordam. Rótulo holístico escrito antes dos vereditos por critério, por um único rotulador automático (um modelo de linguagem); holistico_2, quando presente, é de um segundo rotulador que não viu notas nem vereditos. Serve só para comparar limiares (scripts/comparar_limiares.py), não para ajustar o juiz.",
   "curso": 94256,
   "questoes": [
     {

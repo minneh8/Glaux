@@ -1,29 +1,39 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AlertCircle, ChevronDown, PencilLine, Sparkles } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { AlertCircle, ChevronDown, PencilLine, RotateCcw, Sparkles } from 'lucide-react'
 import type { Materia } from '../../data/mock'
-import type { TipoExercicio } from '../../services/tipos'
-import { textoDoErro } from '../../services/api'
+import type { Dificuldade, PedidoRevisao, TipoExercicio } from '../../services/tipos'
+import { getRevisao, textoDoErro } from '../../services/api'
+import { useAsync } from '../../hooks/useAsync'
 import { topicosPorAcerto } from '../../lib/materias'
 import { sugestoesDeTema } from '../../lib/sugestoes'
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { Segmented } from '../ui/Segmented'
-import { botaoPrincipal, cardSolido } from '../ui/estilos'
-import { campoSelect, rotuloCampo } from '../ui/campos'
+import { botaoPrincipal, botaoSecundario, cardSolido } from '../ui/estilos'
+import { campoSelect, campoTexto, chip, rotuloCampo } from '../ui/campos'
 import { SeletorTemas, juntarTemas } from '../ui/SeletorTemas'
 
 export interface PedidoSessao {
   materiaId: string
   /** Os tópicos juntos ("A, B e C"), para títulos e links. */
   topico: string
-  /** Um ou mais tópicos (até 4): a quantidade é dividida entre eles. */
+  /** Um ou mais tópicos (até 4): a quantidade é dividida entre eles. Vazio = todos os temas. */
   topicos?: string[]
-  quantidade: 5 | 10
+  quantidade: number
   tipo: TipoExercicio
+  dificuldade: Dificuldade
 }
 
 const QUANTIDADES = [
   { id: '5' as const, label: '5 questões' },
   { id: '10' as const, label: '10 questões' },
+]
+const QTD_MIN = 1
+const QTD_MAX = 10
+
+const DIFICULDADES: { id: Dificuldade; label: string }[] = [
+  { id: 'facil', label: 'Fácil' },
+  { id: 'medio', label: 'Médio' },
+  { id: 'dificil', label: 'Difícil' },
 ]
 
 const TIPOS: { id: TipoExercicio; label: string }[] = [
@@ -32,49 +42,56 @@ const TIPOS: { id: TipoExercicio; label: string }[] = [
   { id: 'misto', label: 'Misto' },
 ]
 
-/** Escolher matéria → tópico (o pior vem sugerido) → quantidade → tipo. */
+/** Escolher matéria → tópico (o pior vem sugerido) → quantidade → tipo → dificuldade.
+ *  O simulado de revisão usa os mesmos campos, menos o tópico (os temas vêm do desempenho). */
 export function InicioExercicios({
   materias,
   inicial,
   erro,
   onComecar,
+  onRevisao,
 }: {
   materias: Materia[]
   inicial: Partial<PedidoSessao>
   /** Erro da última tentativa de gerar (mostrado no topo do formulário). */
   erro: unknown
   onComecar: (p: PedidoSessao) => void
+  /** `temas`: os temas fracos que a revisão cobre (o resumo do fim usa um por um). */
+  onRevisao: (p: PedidoRevisao, temas: string[]) => void
 }) {
   const [materiaId, setMateriaId] = useState(() =>
     inicial.materiaId && materias.some((m) => m.id === inicial.materiaId) ? inicial.materiaId : materias[0]?.id ?? '',
   )
   const materia = materias.find((m) => m.id === materiaId)
   const pior = materia ? topicosPorAcerto(materia)[0] : undefined
-  const [topicos, setTopicos] = useState<string[]>(() => inicial.topicos ?? (inicial.topico ? [inicial.topico] : pior ? [pior.nome] : []))
-  /** true depois que o aluno digita ou escolhe um tópico: trocar de matéria não apaga a escolha. */
-  const [editado, setEditado] = useState(!!inicial.topico)
-  const [quantidade, setQuantidade] = useState<'5' | '10'>(inicial.quantidade === 10 ? '10' : '5')
+  /** Vazio = todos os temas da matéria (o gerador sorteia trechos de todas as aulas). */
+  const [topicos, setTopicos] = useState<string[]>(() => inicial.topicos ?? (inicial.topico ? [inicial.topico] : []))
+  /** Texto do campo: os atalhos 5 e 10 ou um número digitado de 1 a 10. */
+  const [quantidade, setQuantidade] = useState(String(inicial.quantidade ?? 5))
+  const qtd = Number(quantidade)
+  const qtdValida = Number.isInteger(qtd) && qtd >= QTD_MIN && qtd <= QTD_MAX
   const [tipo, setTipo] = useState<TipoExercicio>(inicial.tipo ?? 'multipla_escolha')
+  const [dificuldade, setDificuldade] = useState<Dificuldade>(inicial.dificuldade ?? 'medio')
+  /** Temas fracos da matéria (até 3, média abaixo de 8): o que a revisão vai cobrir. */
+  const revisao = useAsync(() => (materiaId ? getRevisao(materiaId) : Promise.resolve([])), [materiaId])
+  const temasRevisao = revisao.data ?? []
 
-  // Trocar de matéria sugere o pior tópico dela (se o aluno ainda não escolheu outro).
-  useEffect(() => {
-    if (!editado) setTopicos(pior ? [pior.nome] : [])
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [materiaId])
-
-  const escolherTopicos = (t: string[]) => {
-    setTopicos(t)
-    setEditado(true)
-  }
+  const escolherTopicos = (t: string[]) => setTopicos(t)
 
   const opcoes = useMemo(() => sugestoesDeTema(materia), [materia])
-  const valido = !!materia && topicos.length > 0
+  const todos = topicos.length === 0
+  const valido = !!materia && qtdValida
   const textoErro = erro ? textoDoErro(erro) : null
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     if (!valido) return
-    onComecar({ materiaId, topico: juntarTemas(topicos), topicos, quantidade: quantidade === '10' ? 10 : 5, tipo })
+    onComecar({ materiaId, topico: juntarTemas(topicos), topicos, quantidade: qtd, tipo, dificuldade })
+  }
+
+  const revisar = () => {
+    if (!materia || !qtdValida || temasRevisao.length === 0) return
+    onRevisao({ materiaId, quantidade: qtd, tipo, dificuldade }, temasRevisao.map((t) => t.tema))
   }
 
   return (
@@ -124,7 +141,7 @@ export function InicioExercicios({
             value={topicos}
             onChange={escolherTopicos}
             sugestoes={opcoes}
-            placeholder="Ex.: normalização, junções, grafos"
+            placeholder="Em branco = todos os temas"
             rotuloSugestoes="Sugestões de tópico"
             extraSugestao={(s) =>
               pior && s === pior.nome ? (
@@ -132,20 +149,66 @@ export function InicioExercicios({
               ) : null
             }
           />
+          {materia && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => escolherTopicos([])} className={chip(todos)} aria-pressed={todos}>
+                <span className="truncate">Todos os temas</span>
+              </button>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {todos ? 'Sem tópico escolhido: questões de todas as aulas.' : 'Limpar a escolha volta para todas as aulas.'}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <span id="ex-qtd" className={rotuloCampo}>
+            3. Quantidade
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              options={QUANTIDADES}
+              value={quantidade as '5' | '10'}
+              onChange={setQuantidade}
+              ariaLabel="Quantidade de questões"
+              layoutId="ex-qtd-indicador"
+            />
+            <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+              ou
+              <input
+                type="number"
+                inputMode="numeric"
+                min={QTD_MIN}
+                max={QTD_MAX}
+                step={1}
+                value={quantidade}
+                onChange={(e) => setQuantidade(e.target.value)}
+                aria-label={`Quantidade de questões (${QTD_MIN} a ${QTD_MAX})`}
+                aria-invalid={!qtdValida}
+                className={`${campoTexto} !w-20 text-center`}
+              />
+              questões
+            </label>
+          </div>
+          {!qtdValida && (
+            <p role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">
+              Digite um número inteiro de {QTD_MIN} a {QTD_MAX}.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-12">
-          <div className="sm:col-span-5">
-            <span id="ex-qtd" className={rotuloCampo}>
-              3. Quantidade
-            </span>
-            <Segmented options={QUANTIDADES} value={quantidade} onChange={setQuantidade} ariaLabel="Quantidade de questões" layoutId="ex-qtd-indicador" />
-          </div>
           <div className="sm:col-span-7">
             <span id="ex-tipo" className={rotuloCampo}>
               4. Tipo
             </span>
             <Segmented options={TIPOS} value={tipo} onChange={setTipo} ariaLabel="Tipo de questão" layoutId="ex-tipo-indicador" />
+          </div>
+          <div className="sm:col-span-5">
+            <span id="ex-dificuldade" className={rotuloCampo}>
+              5. Dificuldade
+            </span>
+            <Segmented options={DIFICULDADES} value={dificuldade} onChange={setDificuldade} ariaLabel="Dificuldade das questões" layoutId="ex-dificuldade-indicador" />
           </div>
         </div>
       </div>
@@ -153,6 +216,25 @@ export function InicioExercicios({
       <button type="submit" disabled={!valido} className={`${botaoPrincipal} mt-8 w-full justify-center disabled:opacity-50`}>
         <PencilLine className="h-4 w-4" aria-hidden="true" /> Começar
       </button>
+
+      <div className="mt-6 border-t border-slate-900/[0.06] pt-5 dark:border-white/10">
+        <button
+          type="button"
+          onClick={revisar}
+          disabled={temasRevisao.length === 0 || !qtdValida}
+          aria-describedby="ex-revisao-temas"
+          className={`${botaoSecundario} w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" /> Simulado de revisão
+        </button>
+        <p id="ex-revisao-temas" className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
+          {revisao.loading && temasRevisao.length === 0
+            ? 'Procurando seus temas fracos…'
+            : temasRevisao.length > 0
+              ? `Revisar: ${temasRevisao.map((t) => t.tema).join(', ')}. Usa a quantidade, o tipo e a dificuldade acima.`
+              : 'Faça um simulado e erre algum tema para liberar a revisão.'}
+        </p>
+      </div>
     </form>
   )
 }

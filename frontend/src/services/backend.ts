@@ -3,11 +3,13 @@ import type { AulaRotina, AvisoProfessor, CandidataMateria, CategoriaAtividade, 
 import type { DadosPanorama } from '../utils/panorama'
 import type {
   OpcoesTarefa,
+  PedidoQuestoes,
   PedidoResposta,
+  PedidoRevisao,
   RespostaQuestao,
   ResumoDaMateria,
   SessaoExercicios,
-  TipoExercicio,
+  TemaRevisao,
 } from './tipos'
 
 /** Dados do formulário de evento (criar ou editar). */
@@ -73,9 +75,10 @@ export interface Backend {
   listarResumos(): Promise<ResumoDaMateria[]>
   gerarResumo(pedido: { materiaId: string; tema: string; temas?: string[] }, opcoes?: OpcoesTarefa): Promise<ResumoDaMateria>
 
-  gerarQuestoes(
-    pedido: { materiaId: string; topico: string; topicos?: string[]; quantidade: 5 | 10; tipo: TipoExercicio },
-    opcoes?: OpcoesTarefa,
-  ): Promise<SessaoExercicios>
+  gerarQuestoes(pedido: PedidoQuestoes, opcoes?: OpcoesTarefa): Promise<SessaoExercicios>
+  /** Até 3 temas de pior média (abaixo de 8) da matéria, para o simulado de revisão. */
+  getRevisao(materiaId: string): Promise<TemaRevisao[]>
+  /** Simulado com os temas fracos (a quantidade é dividida entre eles). */
+  gerarRevisao(pedido: PedidoRevisao, opcoes?: OpcoesTarefa): Promise<SessaoExercicios>
   responderQuestao(questaoId: string, pedido: PedidoResposta, opcoes?: OpcoesTarefa): Promise<RespostaQuestao>
 }
