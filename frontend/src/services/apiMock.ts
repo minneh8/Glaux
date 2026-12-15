@@ -17,6 +17,7 @@ import type { Backend } from './backend'
 import type { StudyEvent } from '../types'
 import { ErroApi } from './http'
 import type { Correcao, Questao, RespostaQuestao, ResumoDaMateria } from './tipos'
+import { reprogramadoPara } from '../lib/reprogramacao'
 import { chaveLocal } from '../lib/usuarioLocal'
 
 // Implementação fictícia (VITE_USE_MOCK=true): funciona sem backend.
@@ -80,8 +81,11 @@ function registrarAcerto(materiaId: string, assunto: string, acertou: boolean) {
 export const apiMock: Backend = {
   async getEventos() {
     await delay()
-    // Os de exemplo (somente leitura) + os criados no calendário, com as mudanças feitas.
-    const base = (eventosBase ??= buildEventos().map((e) => ({ ...e, editavel: e.type === 'aula' || e.type === 'estudo' })))
+    // Os de exemplo + os criados no calendário, com as mudanças feitas.
+    const base = (eventosBase ??= buildEventos().map((e) => {
+      const editavel = e.type === 'aula' || e.type === 'estudo'
+      return { ...e, editavel, ...(!editavel && { fonte: e.type === 'revisao' ? 'glaux' : 'canvas' }) }
+    }))
     return [...base, ...eventosAluno].filter((e) => !excluidos.has(e.id)).map((e) => ({ ...e, ...mudancas.get(e.id) }))
   },
 
@@ -118,6 +122,23 @@ export const apiMock: Backend = {
       ...(descricao !== undefined && { description: descricao ?? '' }),
     })
     return { desfazer: guardarDesfazer(() => (antes ? mudancas.set(id, antes) : mudancas.delete(id))) }
+  },
+
+  async reprogramarEvento(id, inicio, fim) {
+    await delay(200)
+    const ev = eventosBase?.find((e) => e.id === id)
+    if (!ev) throw new ErroApi('Evento não encontrado.', undefined, 404)
+    const antes = mudancas.get(id)
+    const novo = reprogramadoPara(ev, inicio, fim)
+    mudancas.set(id, { ...novo, prazoReal: ev.fonte === 'canvas' ? ev.start : undefined })
+    return { desfazer: guardarDesfazer(() => (antes ? mudancas.set(id, antes) : mudancas.delete(id))) }
+  },
+
+  async restaurarEvento(id) {
+    await delay(200)
+    const antes = mudancas.get(id)
+    mudancas.delete(id)
+    return { desfazer: guardarDesfazer(() => antes && mudancas.set(id, antes)) }
   },
 
   async excluirEvento(id) {

@@ -542,20 +542,30 @@ def _hora(texto: str) -> tuple[int, int]:
 
 
 def listar_eventos(materias_: list[dict], inicio: datetime, fim: datetime,
-                   editaveis: list[dict] | None = None) -> list[dict]:
+                   editaveis: list[dict] | None = None,
+                   reprogramados: dict[str, dict] | None = None) -> list[dict]:
     """Aulas da rotina cadastrada; entregas e avaliações do Canvas; revisão na véspera da avaliação.
 
     Sem eventos de exemplo: sem rotina, não há aulas. Blocos de estudo só quando o
     Tutor gerar de verdade (ainda não gera).
+
+    `reprogramados` (calendario.reprogramacoes): cards que o aluno arrastou. `start`/`end` são o
+    novo horário; `inicioReal`/`fimReal` e `prazoReal` guardam o original, que é o que vale.
     """
     eventos: list[dict] = []
+    reprogramados = reprogramados or {}
     por_id = {m["id"]: m for m in materias_}
 
     def add(m: dict, tipo: str, titulo: str, comeco: datetime, fim_: datetime, chave: str, fonte: str,
-            descricao: str | None = None, **extra):
+            descricao: str | None = None, prazo: str | None = None, **extra):
+        id_ = f"{m['id']}-{tipo}-{chave}"
+        novo = reprogramados.get(extra.get("atividadeId") or id_)
+        if novo:
+            extra.update(reprogramado=True, inicioReal=iso(comeco), fimReal=iso(fim_), prazoReal=prazo)
+            comeco, fim_ = para_datetime(novo["inicio"]), para_datetime(novo["fim"])
         eventos.append({
             **{k: v for k, v in extra.items() if v is not None},
-            "id": f"{m['id']}-{tipo}-{chave}",
+            "id": id_,
             "title": titulo,
             "subject": m["sigla"],
             "subjectName": m["nome"],
@@ -581,18 +591,24 @@ def listar_eventos(materias_: list[dict], inicio: datetime, fim: datetime,
                         p["id"], "glaux")
                     continue
                 add(m, "prova", f"{p['titulo']} de {m['nome']}", comeco, comeco + timedelta(hours=2),
-                    p["id"], "canvas", atividadeId=p["id"], canvasUrl=p.get("canvasUrl"))
+                    p["id"], "canvas", prazo=p["data"], atividadeId=p["id"], canvasUrl=p.get("canvasUrl"))
                 vespera = (data - timedelta(days=1)).replace(hour=16, minute=0, second=0, microsecond=0)
                 add(m, "revisao", f"Revisão para {p['titulo']}", vespera, vespera + timedelta(hours=1.5),
                     p["id"], "glaux")
             else:
                 add(m, "entrega", p["titulo"], data - timedelta(minutes=MINUTOS_ENTREGA), data, p["id"], "canvas",
-                    atividadeId=p["id"], entregue=bool(p.get("entregue")), canvasUrl=p.get("canvasUrl"))
+                    prazo=p["data"], atividadeId=p["id"], entregue=bool(p.get("entregue")),
+                    canvasUrl=p.get("canvasUrl"))
 
     # Aulas da rotina e eventos do aluno (api/calendario.py), já no formato do front.
     eventos += editaveis or []
-    eventos = [e for e in eventos
-               if para_datetime(e["end"]) >= inicio and para_datetime(e["start"]) <= fim]
+
+    def no_periodo(comeco: str, termino: str) -> bool:
+        return para_datetime(termino) >= inicio and para_datetime(comeco) <= fim
+
+    # O reprogramado entra pelo horário novo ou pelo real: avisos e agenda precisam dos dois.
+    eventos = [e for e in eventos if no_periodo(e["start"], e["end"])
+               or (e.get("reprogramado") and no_periodo(e["inicioReal"], e["fimReal"]))]
     eventos.sort(key=lambda e: e["start"])
     return eventos
 

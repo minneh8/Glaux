@@ -1,9 +1,9 @@
 import { memo, useCallback, useRef, useState } from 'react'
 import { AbrirNoCanvas } from './ui/AbrirNoCanvas'
-import { BookOpenText, CalendarClock, CheckCircle2, Circle, Lock, MapPin, Pencil, PencilLine, Sparkles, Tag, Trash2 } from 'lucide-react'
+import { BookOpenText, CalendarClock, CheckCircle2, Circle, History, MapPin, Pencil, PencilLine, Sparkles, Tag, Trash2 } from 'lucide-react'
 import type { StudyEvent } from '../types'
 import type { CategoriaAtividade } from '../data/mock'
-import { corrigirCategoria, textoDoErro } from '../services/api'
+import { corrigirCategoria, desfazerEvento, restaurarEvento, textoDoErro } from '../services/api'
 import { useToast } from './Toast'
 import { EVENT_TYPES } from '../lib/eventTypes'
 import { MATERIA_CORES } from '../lib/materiaColors'
@@ -141,7 +141,7 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
       footer={
         podeEditar || evento.materiaId ? (
           <div className="grid grid-cols-2 gap-2">
-            {/* Linha 1: Editar e Excluir (só eventos do aluno; os do Canvas são somente leitura). */}
+            {/* Linha 1: Editar e Excluir (só eventos do aluno; os do Canvas só mudam de lugar, arrastando). */}
             {podeEditar && (
               <>
                 <button type="button" onClick={() => onEditar?.(evento)} className={botaoAcao}>
@@ -198,6 +198,8 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
       }
     >
       <div className="space-y-5">
+        {evento.reprogramado && <AvisoReprogramado key={evento.id} evento={evento} onRestaurado={store.fechar} />}
+
         <dl className="space-y-4 text-sm">
           <div className="flex gap-3">
             <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
@@ -233,11 +235,7 @@ export const EventModal = memo(function EventModal({ store, onEditar, onExcluir 
         )}
 
         {evento.fonte === 'canvas' && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Vem do Canvas e não pode ser alterado aqui.
-            </p>
+          <div className="flex justify-end">
             <AbrirNoCanvas url={evento.canvasUrl} alvo={`a atividade ${evento.title}`} variante="botao" />
           </div>
         )}
@@ -259,6 +257,41 @@ const botaoBase =
   'flex h-11 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500'
 const botaoAcao = `${botaoBase} border-slate-300 bg-white/60 text-slate-800 hover:bg-white dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10`
 const botaoPerigo = `${botaoBase} border-red-200 bg-white/60 text-red-700 hover:border-red-300 hover:bg-red-50 dark:border-red-500/30 dark:bg-white/5 dark:text-red-400 dark:hover:bg-red-500/15`
+
+/** Card arrastado pelo aluno: o prazo que vale, em destaque, e o caminho de volta. */
+function AvisoReprogramado({ evento, onRestaurado }: { evento: StudyEvent; onRestaurado: () => void }) {
+  const [salvando, setSalvando] = useState(false)
+  const toast = useToast()
+  const real = evento.prazoReal ?? evento.inicioReal
+  const falhou = (e: unknown) => toast(`Não foi possível salvar. ${textoDoErro(e).titulo}`)
+
+  const restaurar = async () => {
+    setSalvando(true)
+    try {
+      const { desfazer } = await restaurarEvento(evento.id)
+      toast('Evento de volta à data original', { acao: { rotulo: 'Desfazer', fn: () => desfazerEvento(desfazer).catch(falhou) } })
+      onRestaurado()
+    } catch (e) {
+      falhou(e)
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-400/30 dark:bg-amber-500/10">
+      {real && (
+        <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
+          {evento.fonte === 'canvas' ? 'Prazo real no Canvas' : 'Data original'}: {fmtPt(real, "EEEE, d 'de' MMMM 'às' HH:mm")}
+        </p>
+      )}
+      <p className="mt-1 text-xs text-amber-900 dark:text-amber-200/90">Você mudou este card só no seu calendário.</p>
+      <button type="button" onClick={restaurar} disabled={salvando} className={`${botaoAcao} mt-3 disabled:opacity-60`}>
+        <History className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>Voltar para a data original</span>
+      </button>
+    </div>
+  )
+}
 
 const LOCAIS_GENERICOS = new Set(['', '-', '—', '?', 'sala', 'local', 'a definir', 'indefinido', 'n/a', 'na', 'nenhum', 'sem local'])
 /** Local da aula, ou null quando vazio ou genérico ("sala", "a definir"). */

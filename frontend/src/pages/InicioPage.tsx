@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getAvisosProfessor, getEventos, getMaterias, getPerfil } from '../services/api'
 import { useAsync } from '../hooks/useAsync'
 import { useNow } from '../hooks/useNow'
@@ -6,6 +6,7 @@ import { useSincronizacao } from '../hooks/useSincronizacao'
 import { consumirPrimeiraSync } from '../lib/primeiraSync'
 import { abrirAssistente } from '../hooks/useAssistente'
 import { fmtPt, saudacao } from '../lib/time'
+import { naDataReal } from '../lib/reprogramacao'
 import { PageHeader } from '../components/PageHeader'
 import { EventModal, useEventoModal } from '../components/EventModal'
 import { useDadosAlterados } from '../hooks/useDadosAlterados'
@@ -27,6 +28,8 @@ export function InicioPage() {
   const perfil = perfilQ.data
   const materias = materiasQ.data
   const eventos = eventosQ.data
+  // Os avisos contam o dia pela data do Canvas, mesmo que o aluno tenha arrastado o card.
+  const eventosReais = useMemo(() => eventos?.map(naDataReal) ?? [], [eventos])
   const avisosProfessor = avisosQ.data
   const erro = [perfilQ, materiasQ, eventosQ, avisosQ].find((q) => q.error && !q.data)?.error
 
@@ -90,7 +93,7 @@ export function InicioPage() {
             </div>
 
             <div className="order-2 min-w-0 lg:col-span-5">
-              <AvisosCard eventos={eventos} materias={materias} avisosProfessor={avisosProfessor} agora={agora} />
+              <AvisosCard eventos={eventosReais} materias={materias} avisosProfessor={avisosProfessor} agora={agora} />
             </div>
 
             {/* No desktop, o Hoje estica até a altura da linha (fim do card Matérias) e rola por dentro. */}

@@ -169,6 +169,14 @@ CREATE TABLE IF NOT EXISTS eventos_excecao (
     descricao TEXT,
     PRIMARY KEY (serie, data)
 );
+CREATE TABLE IF NOT EXISTS reprogramacao_canvas (
+    usuario_id INTEGER NOT NULL,
+    course_id INTEGER NOT NULL,
+    assignment_id INTEGER NOT NULL,
+    inicio TEXT NOT NULL,
+    fim TEXT NOT NULL,
+    PRIMARY KEY (usuario_id, course_id, assignment_id)
+);
 CREATE TABLE IF NOT EXISTS eventos_desfazer (
     token TEXT PRIMARY KEY,
     usuario_id INTEGER NOT NULL DEFAULT 0,
@@ -196,7 +204,7 @@ _RECRIADAS = {
     "classificacao_manual": "course_id, assignment_id, categoria, atualizado_em",
 }
 # Tudo que é do aluno (para migrar e para excluir a conta).
-TABELAS_DO_ALUNO = (*_COM_COLUNA, *_RECRIADAS, "matriculas", "avisos_lidos")
+TABELAS_DO_ALUNO = (*_COM_COLUNA, *_RECRIADAS, "matriculas", "avisos_lidos", "reprogramacao_canvas")
 # Valores soltos que eram do único aluno de antes do login.
 _KV_DO_ALUNO = ("perfil_nome", "perfil_avatar", "canvas_ok", "ultima_sync")
 
@@ -555,6 +563,20 @@ class Banco:
         for l in linhas:
             self.salvar_excecao(serie, l["data"], **{k: l[k] for k in ("excluida", "inicio", "fim", "titulo",
                                                                        "descricao")})
+
+    # --- itens do Canvas reprogramados no calendário (o Canvas não muda) -------------
+    def reprogramacoes_canvas(self) -> dict[str, dict]:
+        """{"curso-assignment": {"inicio", "fim"}} do usuário."""
+        return {f"{l['course_id']}-{l['assignment_id']}": {"inicio": l["inicio"], "fim": l["fim"]}
+                for l in self._exec("SELECT * FROM reprogramacao_canvas WHERE usuario_id = ?", (self.uid,))}
+
+    def salvar_reprogramacao_canvas(self, course_id: int, assignment_id: int, inicio: str, fim: str) -> None:
+        self._exec("INSERT OR REPLACE INTO reprogramacao_canvas(usuario_id, course_id, assignment_id, inicio, fim) "
+                   "VALUES(?,?,?,?,?)", (self.uid, course_id, assignment_id, inicio, fim))
+
+    def excluir_reprogramacao_canvas(self, course_id: int, assignment_id: int) -> None:
+        self._exec("DELETE FROM reprogramacao_canvas WHERE usuario_id = ? AND course_id = ? AND assignment_id = ?",
+                   (self.uid, course_id, assignment_id))
 
     def salvar_desfazer(self, token: str, estado: dict) -> None:
         # Guarda só as últimas 50 ações de cada aluno: o "Desfazer" vale por poucos segundos.

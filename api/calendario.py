@@ -262,6 +262,8 @@ def desfazer(banco: Banco, token: str) -> None:
     estado = banco.pegar_desfazer(token)
     if estado is None:
         raise ErroEvento(404, "Não dá mais para desfazer.", "A ação já foi desfeita ou é antiga demais.")
+    if estado.get("reprogramacao"):
+        _gravar_reprogramacao(banco, *estado["reprogramacao"])
     for tabela, id_, chave in estado["criadas"]:
         banco.excluir(tabela, id_)
         banco.excluir_excecoes(chave)
@@ -396,3 +398,56 @@ def excluir(banco: Banco, evento_id: str, escopo: Escopo) -> str:
             banco.atualizar(s.tabela, s.id, {"recorrencia": json.dumps({**rec, "ate": antes})})
         banco.excluir_excecoes(chave, d.isoformat())
     return reg.salvar()
+
+
+# ---------------------------------------------------------------------------
+# Reprogramar o que não é do aluno: itens do Canvas e revisões do Glaux
+# ---------------------------------------------------------------------------
+# Só o card muda de lugar no calendário. Nada vai para o Canvas, e prazos, avisos, "Sua semana"
+# e Desempenho continuam saindo da data real (dados.prazos não lê estas tabelas).
+_KV_REVISOES = "revisoes_reprogramadas"
+
+
+def _revisoes(banco: Banco) -> dict[str, dict]:
+    return json.loads(banco.kv_get(_KV_REVISOES) or "{}")
+
+
+def reprogramacoes(banco: Banco) -> dict[str, dict]:
+    """{chave: {"inicio", "fim"}}: "curso-assignment" (Canvas) ou o id do evento (revisão)."""
+    return {**_revisoes(banco), **banco.reprogramacoes_canvas()}
+
+
+def _gravar_reprogramacao(banco: Banco, chave: str, horario: Optional[dict]) -> None:
+    """Grava o horário do card; None volta para a data original."""
+    if "-revisao-" in chave:
+        revisoes = _revisoes(banco)
+        revisoes.pop(chave, None)
+        if horario:
+            revisoes[chave] = horario
+        banco.kv_set(_KV_REVISOES, json.dumps(revisoes))
+        return
+    curso, assignment = (int(x) for x in chave.split("-"))
+    if horario:
+        banco.salvar_reprogramacao_canvas(curso, assignment, horario["inicio"], horario["fim"])
+    else:
+        banco.excluir_reprogramacao_canvas(curso, assignment)
+
+
+def reprogramar(banco: Banco, evento: dict, inicio: Optional[datetime], fim: Optional[datetime]) -> str:
+    """Muda só o horário do card no calendário (sem inicio e fim: volta para a data original).
+
+    `evento`: o evento na data original (dados.listar_eventos sem reprogramações).
+    """
+    chave = evento.get("atividadeId") or evento["id"]
+    horario = None
+    if inicio and fim:
+        inicio, fim = _local(inicio), _local(fim)
+        if fim <= inicio:
+            raise ErroEvento(422, "Horário inválido.", "O fim precisa ser depois do início.")
+        if (inicio, fim) != (_dt(evento["start"]), _dt(evento["end"])):  # arrastou de volta: não é reprogramação
+            horario = {"inicio": inicio.isoformat(), "fim": fim.isoformat()}
+    antes = reprogramacoes(banco).get(chave)
+    _gravar_reprogramacao(banco, chave, horario)
+    token = uuid.uuid4().hex
+    banco.salvar_desfazer(token, {"series": {}, "criadas": [], "reprogramacao": [chave, antes]})
+    return token

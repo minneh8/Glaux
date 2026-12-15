@@ -12,11 +12,12 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core'
 import { addDays, differenceInCalendarDays, format, isSameDay, isSameMonth, isToday, startOfMonth } from 'date-fns'
-import { Lock } from 'lucide-react'
+import { History } from 'lucide-react'
 import type { StudyEvent } from '../../types'
 import { EVENT_TYPES } from '../../lib/eventTypes'
 import { capitalize, fmtPt, fmtTime, pluralAtividades, weekStart } from '../../lib/time'
-import { DICA_CANVAS } from './GradeTempo'
+import { podeArrastar } from '../../lib/reprogramacao'
+import { DICA_REPROGRAMADO } from './GradeTempo'
 
 const MAX_CHIPS = 3
 /** Avaliações e prazos primeiro; depois por horário. */
@@ -162,7 +163,7 @@ function CelulaDia({ dia, doMes, events, arrastandoId, onDia, onNovoDia, onSelec
 }
 
 function ChipArrastavel({ event, escondido, onSelect }: { event: StudyEvent; escondido: boolean; onSelect: (e: StudyEvent) => void }) {
-  const { setNodeRef, listeners, attributes } = useDraggable({ id: event.id, data: { event }, disabled: !event.editavel })
+  const { setNodeRef, listeners, attributes } = useDraggable({ id: event.id, data: { event }, disabled: !podeArrastar(event) })
   return (
     <div ref={setNodeRef} className={escondido ? 'opacity-30' : ''}>
       <Chip
@@ -184,19 +185,18 @@ function ChipArrastavel({ event, escondido, onSelect }: { event: StudyEvent; esc
 
 function Chip({ event, flutuante = false, botao }: { event: StudyEvent; flutuante?: boolean; botao?: Record<string, unknown> }) {
   const cfg = EVENT_TYPES[event.type]
-  const doCanvas = event.fonte === 'canvas'
   return (
     <button
       type="button"
       {...botao}
       data-evento-id={event.id}
-      title={`${event.title} · ${fmtTime(event.start)}${doCanvas ? `\n${DICA_CANVAS}` : ''}`}
-      aria-label={`${cfg.label}: ${event.title}, ${fmtTime(event.start)}`}
+      title={`${event.title} · ${fmtTime(event.start)}${event.reprogramado ? `\n${DICA_REPROGRAMADO}` : ''}`}
+      aria-label={`${cfg.label}: ${event.title}, ${fmtTime(event.start)}${event.reprogramado ? ' (reprogramado)' : ''}`}
       className={`flex w-full min-w-0 items-center gap-1 truncate rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${cfg.card} ${
         flutuante ? 'scale-[1.03] shadow-lg' : ''
-      } ${event.editavel ? 'cursor-grab' : ''}`}
+      } ${podeArrastar(event) ? 'cursor-grab' : ''}`}
     >
-      {doCanvas && <Lock className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" />}
+      {event.reprogramado && <History className="h-2.5 w-2.5 shrink-0 opacity-80" aria-hidden="true" />}
       <span className="shrink-0 tabular-nums opacity-80">{fmtTime(event.start)}</span>
       <span className="min-w-0 truncate">{event.title}</span>
     </button>

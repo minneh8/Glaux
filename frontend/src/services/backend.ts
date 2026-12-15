@@ -45,6 +45,10 @@ export interface Backend {
   alterarEvento(id: string, mudanca: AlteracaoEvento): Promise<{ desfazer: string }>
   excluirEvento(id: string, escopo: EscopoEvento): Promise<{ desfazer: string }>
   desfazerEvento(token: string): Promise<void>
+  /** Item do Canvas (ou revisão): muda o card de lugar só no calendário; o Canvas não muda. */
+  reprogramarEvento(id: string, inicio: Date, fim: Date): Promise<{ desfazer: string }>
+  /** Volta o card reprogramado para a data original. */
+  restaurarEvento(id: string): Promise<{ desfazer: string }>
   getMaterias(): Promise<Materia[]>
   getMateria(id: string): Promise<Materia | undefined>
   /** O aluno abriu a matéria: o badge de novidades dela some. */

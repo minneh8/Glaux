@@ -46,6 +46,8 @@ Respostas no formato dos tipos TypeScript do front (`Materia`, `Perfil`, `StudyE
 | `GET /api/materias` | — | `Materia[]` de todas as pastas em `data/raw` |
 | `GET /api/materias/{id}` | — | `Materia` (404 se não existir) |
 | `GET /api/eventos?inicio&fim` | datas ISO (padrão: −14 a +35 dias) | `StudyEvent[]`, cada um com `fonte` |
+| `PUT /api/eventos/{id}/reprogramacao` | `{inicio, fim}` | `{desfazer}`: muda o card do Canvas (ou a revisão) só no calendário; o evento ganha `reprogramado`, `inicioReal`, `fimReal` e `prazoReal` |
+| `DELETE /api/eventos/{id}/reprogramacao` | — | `{desfazer}`: volta para a data original |
 | `GET /api/avisos` | — | `AvisoProfessor[]` (anúncios do Canvas, últimos 120 dias) |
 | `GET /api/desempenho/base` | — | `{materias, semanas, pontos, avaliacoes, horas, plano, horasDiarias, pesos, fontes}`: dados brutos de `getDesempenho` e `getPanorama` (as contas ficam em `frontend/src/utils/`) |
 | `POST /api/sync` | `{completo?}` | `202 {job_id}` (se já houver uma rodando, devolve a mesma) |

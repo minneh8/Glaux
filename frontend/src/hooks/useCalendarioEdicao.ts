@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { EscopoEvento, StudyEvent } from '../types'
-import { alterarEvento, criarEvento, desfazerEvento, excluirEvento, textoDoErro, type DadosEvento } from '../services/api'
+import { alterarEvento, criarEvento, desfazerEvento, excluirEvento, reprogramarEvento, textoDoErro, type DadosEvento } from '../services/api'
+import { ehFixo, reprogramadoPara } from '../lib/reprogramacao'
 import { opcoesEscopo, perguntarEscopo } from '../components/calendario/PerguntaEscopo'
 import { useToast } from '../components/Toast'
 
@@ -51,11 +52,14 @@ export function useCalendarioEdicao(servidor: StudyEvent[] | undefined) {
   const mover = useCallback(
     async (ev: StudyEvent, inicio: Date, fim: Date, redimensionou = false) => {
       if (inicio.getTime() === ev.start.getTime() && fim.getTime() === ev.end.getTime()) return
-      aplicar((l) => l.map((e) => (e.id === ev.id ? { ...e, start: inicio, end: fim } : e)))
+      const fixo = ehFixo(ev)
+      aplicar((l) => l.map((e) => (e.id !== ev.id ? e : fixo ? reprogramadoPara(e, inicio, fim) : { ...e, start: inicio, end: fim })))
       const escopo = await escopoDe(ev, 'mover')
       if (!escopo) return voltar()
       try {
-        const { desfazer } = await alterarEvento(ev.id, redimensionou ? { escopo, fim } : { escopo, inicio, fim })
+        const { desfazer } = fixo
+          ? await reprogramarEvento(ev.id, inicio, fim)
+          : await alterarEvento(ev.id, redimensionou ? { escopo, fim } : { escopo, inicio, fim })
         avisar(redimensionou ? 'Duração alterada' : 'Evento movido', desfazer)
       } catch (e) {
         falhou(e)

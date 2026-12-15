@@ -51,6 +51,18 @@ export async function excluirEvento(id: string, escopo: EscopoEvento) {
   return r
 }
 
+export async function reprogramarEvento(id: string, inicio: Date, fim: Date) {
+  const r = await backend.reprogramarEvento(id, inicio, fim)
+  avisarAlteracao()
+  return r
+}
+
+export async function restaurarEvento(id: string) {
+  const r = await backend.restaurarEvento(id)
+  avisarAlteracao()
+  return r
+}
+
 export async function desfazerEvento(token: string) {
   await backend.desfazerEvento(token)
   avisarAlteracao()

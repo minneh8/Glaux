@@ -40,15 +40,18 @@ export const ResumoDia = memo(function ResumoDia({ dia, events, now, onSelect }:
       </Secao>
 
       <Secao titulo="Entregas do dia" icone={Upload}>
-        {entregas.length ? entregas.map((e) => <Linha key={e.id} event={e} onSelect={onSelect} detalhe={e.entregue ? 'entregue' : `até ${fmtTime(e.end)}`} />) : <Vazio texto="Nenhuma entrega." />}
+        {entregas.length ? entregas.map((e) => <Linha key={e.id} event={e} onSelect={onSelect} detalhe={e.entregue ? 'entregue' : (prazoReal(e) ?? `até ${fmtTime(e.end)}`)} />) : <Vazio texto="Nenhuma entrega." />}
       </Secao>
 
       <Secao titulo="Avaliações" icone={PencilLine}>
-        {avaliacoes.length ? avaliacoes.map((e) => <Linha key={e.id} event={e} onSelect={onSelect} detalhe={fmtRange(e.start, e.end)} />) : <Vazio texto="Nenhuma avaliação." />}
+        {avaliacoes.length ? avaliacoes.map((e) => <Linha key={e.id} event={e} onSelect={onSelect} detalhe={prazoReal(e) ?? fmtRange(e.start, e.end)} />) : <Vazio texto="Nenhuma avaliação." />}
       </Secao>
     </GlassPanel>
   )
 })
+
+/** Reprogramado: o resumo mostra o prazo que vale, não o horário do card. */
+const prazoReal = (e: StudyEvent) => (e.reprogramado && e.prazoReal ? `prazo ${fmtPt(e.prazoReal, 'd/MM HH:mm')}` : null)
 
 function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: typeof Upload; children: ReactNode }) {
   return (

@@ -2,7 +2,7 @@
 
 import logging
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -189,7 +189,8 @@ def eventos(request: Request, inicio: Optional[datetime] = None, fim: Optional[d
         raise ErroAPI(422, "Período inválido.", "A data de fim é anterior à de início.")
     banco = _banco(request)
     materias_ = dados.listar_materias(config.dir_raw(), banco)
-    return dados.listar_eventos(materias_, inicio, fim, calendario.ocorrencias(banco, materias_, inicio, fim))
+    return dados.listar_eventos(materias_, inicio, fim, calendario.ocorrencias(banco, materias_, inicio, fim),
+                                calendario.reprogramacoes(banco))
 
 
 @router.get("/avisos")
@@ -783,6 +784,35 @@ def alterar_evento(evento_id: str, pedido: PedidoAlterarEvento, request: Request
 @router.delete("/eventos/{evento_id}")
 def excluir_evento(evento_id: str, request: Request, escopo: EscopoEvento = "ocorrencia"):
     return {"desfazer": _evento(calendario.excluir, _banco(request), evento_id, escopo)}
+
+
+class PedidoReprogramar(BaseModel):
+    inicio: datetime
+    fim: datetime
+
+
+def _evento_fixo(request: Request, evento_id: str) -> dict:
+    """Item do Canvas (ou revisão do Glaux) do usuário, na data original; 404 se não existir."""
+    sempre = datetime(1971, 1, 1, tzinfo=timezone.utc), datetime(9000, 1, 1, tzinfo=timezone.utc)
+    materias_ = dados.listar_materias(config.dir_raw(), _banco(request))
+    for e in dados.listar_eventos(materias_, *sempre):
+        if e["id"] == evento_id:
+            return e
+    raise ErroAPI(404, "Evento não encontrado.", f"Não há item do Canvas com o id {evento_id}.")
+
+
+@router.put("/eventos/{evento_id}/reprogramacao")
+def reprogramar_evento(evento_id: str, pedido: PedidoReprogramar, request: Request):
+    """Muda o card de lugar só no calendário do aluno. O Canvas e os prazos não mudam."""
+    evento = _evento_fixo(request, evento_id)
+    return {"desfazer": _evento(calendario.reprogramar, _banco(request), evento, pedido.inicio, pedido.fim)}
+
+
+@router.delete("/eventos/{evento_id}/reprogramacao")
+def restaurar_evento(evento_id: str, request: Request):
+    """Volta o card para a data original."""
+    evento = _evento_fixo(request, evento_id)
+    return {"desfazer": _evento(calendario.reprogramar, _banco(request), evento, None, None)}
 
 
 @router.post("/eventos/desfazer/{token}", status_code=204)

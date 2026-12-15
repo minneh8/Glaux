@@ -7,7 +7,16 @@ import type { Correcao, PedidoAutoavaliacao, Questao, Referencia, RespostaQuesta
 
 // Implementação real: chama a API do Glaux (api/ no repositório).
 
-type EventoJson = Omit<StudyEvent, 'start' | 'end' | 'materiaId'> & { start: string; end: string; materiaId: string | null }
+type EventoJson = Omit<StudyEvent, 'start' | 'end' | 'materiaId' | 'inicioReal' | 'fimReal' | 'prazoReal'> & {
+  start: string
+  end: string
+  materiaId: string | null
+  inicioReal?: string
+  fimReal?: string
+  prazoReal?: string
+}
+
+const dataOpcional = (iso?: string) => (iso ? new Date(iso) : undefined)
 
 /** Só os campos presentes (undefined fica de fora: o PATCH muda só o que veio). */
 function corpoEvento(d: Partial<DadosEvento>) {
@@ -78,7 +87,15 @@ export const apiReal: Backend = {
   async getEventos(periodo) {
     const qs = periodo ? `?inicio=${encodeURIComponent(periodo.inicio.toISOString())}&fim=${encodeURIComponent(periodo.fim.toISOString())}` : ''
     const eventos = await get<EventoJson[]>(`/eventos${qs}`)
-    return eventos.map((e) => ({ ...e, materiaId: e.materiaId ?? '', start: new Date(e.start), end: new Date(e.end) }))
+    return eventos.map((e) => ({
+      ...e,
+      materiaId: e.materiaId ?? '',
+      start: new Date(e.start),
+      end: new Date(e.end),
+      inicioReal: dataOpcional(e.inicioReal),
+      fimReal: dataOpcional(e.fimReal),
+      prazoReal: dataOpcional(e.prazoReal),
+    }))
   },
 
   criarEvento: (d) => post<{ id: string; desfazer: string }>('/eventos', corpoEvento(d)),
@@ -87,6 +104,10 @@ export const apiReal: Backend = {
     patch<{ desfazer: string }>(`/eventos/${encodeURIComponent(id)}`, { escopo, ...corpoEvento(mudanca) }),
 
   excluirEvento: (id, escopo) => del<{ desfazer: string }>(`/eventos/${encodeURIComponent(id)}?escopo=${escopo}`),
+
+  reprogramarEvento: (id, inicio, fim) =>
+    put<{ desfazer: string }>(`/eventos/${encodeURIComponent(id)}/reprogramacao`, { inicio: inicio.toISOString(), fim: fim.toISOString() }),
+  restaurarEvento: (id) => del<{ desfazer: string }>(`/eventos/${encodeURIComponent(id)}/reprogramacao`),
 
   async desfazerEvento(token) {
     await post(`/eventos/desfazer/${encodeURIComponent(token)}`)

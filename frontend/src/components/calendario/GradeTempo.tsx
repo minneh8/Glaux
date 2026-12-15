@@ -14,11 +14,12 @@ import {
 } from '@dnd-kit/core'
 import { motion } from 'motion/react'
 import { addDays, addMinutes, isSameDay, isToday, startOfDay } from 'date-fns'
-import { CalendarCheck2, Lock } from 'lucide-react'
+import { CalendarCheck2, History } from 'lucide-react'
 import type { StudyEvent } from '../../types'
 import { EVENT_TYPES } from '../../lib/eventTypes'
 import { layoutDay, type Cluster } from '../../lib/layout'
 import { MATERIA_CORES } from '../../lib/materiaColors'
+import { podeArrastar } from '../../lib/reprogramacao'
 import { END_HOUR, HOUR_HEIGHT, START_HOUR, capitalize, fmtPt, fmtRange, fmtTime, pluralAtividades, timeToPx } from '../../lib/time'
 import { HourLabels } from '../WeekView'
 
@@ -29,7 +30,7 @@ const PASSO_MIN = 15
 const PASSO_PX = (HOUR_HEIGHT * PASSO_MIN) / 60
 const CHIP_HEIGHT = 24
 const SUFIXO_FIM = '::fim'
-export const DICA_CANVAS = 'Vem do Canvas e não pode ser alterado aqui'
+export const DICA_REPROGRAMADO = 'Reprogramado por você (a data original não mudou)'
 
 interface Props {
   dias: Date[]
@@ -45,7 +46,14 @@ interface Props {
 
 type Arraste = { event: StudyEvent; modo: 'mover' | 'fim'; diaIndice: number }
 
-const minutosDoPx = (px: number) => Math.round(px / PASSO_PX) * PASSO_MIN
+/**
+ * Minutos que `base` anda com o arraste, parando nos quartos de hora mesmo que o evento comece
+ * fora deles (prazos do Canvas às 23:59). Sem movimento vertical, o horário fica como está.
+ */
+const minutosDoPx = (px: number, base: number) => {
+  const passos = Math.round(px / PASSO_PX)
+  return passos === 0 ? 0 : (Math.round(base / PASSO_MIN + passos) * PASSO_MIN) - base
+}
 const rotuloDia = (d: Date) => capitalize(fmtPt(d, 'EEE').replace('.', ''))
 
 /** Converte o deslocamento do arraste (px) em dias e minutos, já encaixados e dentro da grade. */
@@ -53,17 +61,17 @@ function encaixar(a: Arraste, dx: number, dy: number, larguraColuna: number, tot
   const { event, modo, diaIndice } = a
   const dias = modo === 'mover' && totalDias > 1 && larguraColuna > 0 ? Math.round(dx / larguraColuna) : 0
   const diasOk = Math.max(-diaIndice, Math.min(totalDias - 1 - diaIndice, dias))
-  let minutos = minutosDoPx(dy)
   const topoMin = (event.start.getHours() - START_HOUR) * 60 + event.start.getMinutes()
   const fimMin = (event.end.getHours() - START_HOUR) * 60 + event.end.getMinutes()
   const limite = (END_HOUR - START_HOUR) * 60
   if (modo === 'mover') {
-    minutos = Math.max(-topoMin, Math.min(limite - fimMin, minutos))
+    // O que já está fora da grade (prazo às 23:59) não é empurrado para dentro ao trocar só o dia.
+    const minutos = Math.max(Math.min(0, -topoMin), Math.min(Math.max(0, limite - fimMin), minutosDoPx(dy, topoMin)))
     return { dias: diasOk, minutos, inicio: addMinutes(addDays(event.start, diasOk), minutos), fim: addMinutes(addDays(event.end, diasOk), minutos) }
   }
   // Redimensionar: só o fim anda, com no mínimo 15 min de duração.
   const duracao = fimMin - topoMin
-  minutos = Math.max(PASSO_MIN - duracao, Math.min(limite - fimMin, minutos))
+  const minutos = Math.max(Math.min(0, PASSO_MIN - duracao), Math.min(Math.max(0, limite - fimMin), minutosDoPx(dy, fimMin)))
   return { dias: 0, minutos, inicio: event.start, fim: addMinutes(event.end, minutos) }
 }
 
@@ -359,7 +367,7 @@ interface CartaoProps {
 }
 
 function Cartao({ event, top, height, lane, lanes, modo, onSelect }: CartaoProps) {
-  const editavel = !!event.editavel
+  const editavel = podeArrastar(event)
   const mover = useDraggable({ id: event.id, data: { event, modo: 'mover' }, disabled: !editavel })
   const fim = useDraggable({ id: event.id + SUFIXO_FIM, data: { event, modo: 'fim' }, disabled: !editavel })
   const estilo = {
@@ -412,7 +420,6 @@ const VisualCartao = memo(function VisualCartao({
   const Icon = cfg.icon
   const range = fmtRange(event.start, event.end)
   const compacto = height < 72
-  const doCanvas = event.fonte === 'canvas'
   return (
     <button
       type="button"
@@ -424,8 +431,8 @@ const VisualCartao = memo(function VisualCartao({
       aria-roledescription={editavel ? 'evento arrastável' : undefined}
       data-evento-id={event.id}
       onClick={onClick}
-      title={`${event.title}${event.subjectName ? `\n${event.subjectName}` : ''}\n${range}${doCanvas ? `\n${DICA_CANVAS}` : ''}`}
-      aria-label={`${cfg.label}: ${event.title}${event.subjectName ? `, ${event.subjectName}` : ''}, ${range}${doCanvas ? ' (somente leitura)' : ''}`}
+      title={`${event.title}${event.subjectName ? `\n${event.subjectName}` : ''}\n${range}${event.reprogramado ? `\n${DICA_REPROGRAMADO}` : ''}`}
+      aria-label={`${cfg.label}: ${event.title}${event.subjectName ? `, ${event.subjectName}` : ''}, ${range}${event.reprogramado ? ' (reprogramado)' : ''}`}
       aria-haspopup="dialog"
       className={`flex h-full w-full flex-col overflow-hidden rounded-xl border border-l-4 px-2 py-1.5 text-left shadow-sm transition-[box-shadow,background-color,border-color,color] duration-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 ${cfg.card} ${
         editavel ? 'cursor-grab active:cursor-grabbing' : ''
@@ -435,7 +442,7 @@ const VisualCartao = memo(function VisualCartao({
         <Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {compacto && <p className="min-w-0 flex-1 truncate text-xs font-semibold leading-tight">{event.title}</p>}
         <span className="flex shrink-0 items-center gap-1">
-          {doCanvas && <Lock className="h-3 w-3 opacity-70" aria-hidden="true" />}
+          {event.reprogramado && <History className="h-3 w-3 opacity-80" aria-hidden="true" />}
           {event.cor && (
             <span className={`rounded-md px-1.5 py-px text-[10px] font-bold leading-tight tracking-wide ${MATERIA_CORES[event.cor].badge}`}>{event.subject}</span>
           )}

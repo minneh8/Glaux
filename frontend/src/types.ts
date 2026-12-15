@@ -37,6 +37,13 @@ export interface StudyEvent {
   recorrente?: boolean
   /** Chave da série ("r-3", "u-ab12"). */
   serie?: string
+  /** Arrastado pelo aluno só no calendário: `start`/`end` são o novo horário (lib/reprogramacao.ts). */
+  reprogramado?: boolean
+  /** Horário original do card reprogramado. */
+  inicioReal?: Date
+  fimReal?: Date
+  /** Prazo no Canvas do item reprogramado: é o que vale para avisos, semana e desempenho. */
+  prazoReal?: Date
 }
 
 export type PageId =

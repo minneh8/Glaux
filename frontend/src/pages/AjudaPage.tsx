@@ -60,12 +60,13 @@ const PERGUNTAS: { pergunta: string; resposta: ReactNode }[] = [
     ),
   },
   {
-    pergunta: 'Por que não consigo arrastar um prazo do Canvas?',
+    pergunta: 'O que acontece quando arrasto um prazo do Canvas?',
     resposta: (
       <p>
-        Prazos e provas que vêm do Canvas são definidos pelo professor: o Glaux só mostra, não altera nada na sua conta. Por isso eles têm
-        um cadeado e ficam fixos. Aulas do seu horário, blocos de estudo, eventos pessoais e provas que você mesmo cadastrou podem ser
-        arrastados, editados e excluídos.
+        Só o card muda de lugar no seu calendário, com um ícone de reprogramado: nada é alterado no Canvas. Os avisos, o card &ldquo;Sua
+        semana&rdquo; e o Desempenho continuam usando o prazo do professor. Clique no card para ver o prazo real e voltar para a data
+        original. Aulas do seu horário, blocos de estudo, eventos pessoais e provas que você mesmo cadastrou também podem ser editados e
+        excluídos.
       </p>
     ),
   },
