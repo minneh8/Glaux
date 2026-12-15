@@ -7,6 +7,7 @@ import { Campo, CampoSenha, IndicadorForca, RE_EMAIL } from '../components/conta
 import { ConectarCanvas } from '../components/conta/ConectarCanvas'
 import { campoSelect, rotuloCampo } from '../components/ui/campos'
 import { botaoPrincipal, linkDiscreto } from '../components/ui/estilos'
+import { useCadastroAberto } from '../hooks/useCadastroAberto'
 import { useConta } from '../hooks/useConta'
 import { conta as servico } from '../services/conta'
 import { ErroApi, textoDoErro } from '../services/http'
@@ -24,8 +25,11 @@ export function CadastroPage() {
   // Já entrou e ainda não conectou o Canvas (ex.: recarregou no passo 2): continua dali.
   const [passo, setPasso] = useState<1 | 2>(() => (conta ? 2 : 1))
   const terminando = useRef(false)
+  const cadastroAberto = useCadastroAberto()
 
   if (conta?.canvasConectado && !terminando.current) return <Navigate to="/" replace />
+  // Cadastro fechado (CADASTRO_ABERTO=false): sem conta, volta para o login.
+  if (cadastroAberto === false && !conta) return <Navigate to="/entrar" replace />
 
   const concluir = (comCanvas: boolean) => {
     terminando.current = true

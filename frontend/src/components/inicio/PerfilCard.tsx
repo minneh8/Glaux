@@ -1,8 +1,9 @@
 import { motion } from 'motion/react'
-import { CheckCircle2, PencilLine, RefreshCw } from 'lucide-react'
+import { CheckCircle2, Megaphone, PencilLine, RefreshCw } from 'lucide-react'
 import type { Materia, Perfil } from '../../data/mock'
 import type { StudyEvent } from '../../types'
 import type { EstadoGeral } from '../../hooks/useSincronizacao'
+import type { EscopoSync } from '../../services/api'
 import { MATERIA_CORES } from '../../lib/materiaColors'
 import { useMotionPresets } from '../../lib/motion'
 import { resumoSemana, type LinhaSemana } from '../../lib/semana'
@@ -25,7 +26,7 @@ interface Props {
   agora: Date
   geral: EstadoGeral
   bloqueado: boolean
-  onSincronizar: () => void
+  onSincronizar: (escopo?: EscopoSync) => void
   /** Abre o modal do evento (entrega ou avaliação). */
   onAbrirEvento: (evento: StudyEvent) => void
 }
@@ -48,6 +49,7 @@ function eventoDoPrazo(l: LinhaSemana, eventos: StudyEvent[]): StudyEvent {
     end: fim,
     description: l.prazo.fonte === 'aluno' ? `Prova de ${l.materia.nome}, criada por você.` : `${prova ? 'Avaliação' : 'Entrega'} de ${l.materia.nome}, conforme o Canvas.`,
     atividadeId: l.prazo.fonte === 'aluno' ? undefined : l.prazo.id,
+    canvasUrl: l.prazo.canvasUrl,
     entregue: l.prazo.entregue,
     fonte: l.prazo.fonte === 'aluno' ? 'aluno' : 'canvas',
     editavel: false,
@@ -210,22 +212,26 @@ function LinhaPrazo({ linha, prova = false, onClick }: { linha: LinhaSemana; pro
 }
 const Bolinha = ({ cor }: { cor: string }) => <span className={`h-2 w-2 shrink-0 rounded-full ${cor}`} aria-hidden="true" />
 
-function BotaoSincronizar({ geral, bloqueado, onClick }: { geral: EstadoGeral; bloqueado: boolean; onClick: () => void }) {
+function BotaoSincronizar({ geral, bloqueado, onClick }: { geral: EstadoGeral; bloqueado: boolean; onClick: (escopo: EscopoSync) => void }) {
   const rodando = geral.fase === 'sincronizando'
   const base =
-    'mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold shadow-sm transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 disabled:cursor-not-allowed'
+    'flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold shadow-sm transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 disabled:cursor-not-allowed'
 
   if (geral.fase === 'sucesso') {
     const n = geral.novos
     return (
-      <div role="status" className={`${base} ${TONES.verde.box}`}>
+      <div role="status" className={`${base} mt-4 w-full ${TONES.verde.box}`}>
         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-        Tudo atualizado · {n === 0 ? 'nenhum material novo' : `${n} ${n === 1 ? 'novo material' : 'novos materiais'}`}
+        {geral.escopo === 'avisos'
+          ? 'Avisos atualizados'
+          : `Tudo atualizado · ${n === 0 ? 'nenhum material novo' : `${n} ${n === 1 ? 'novo material' : 'novos materiais'}`}`}
       </div>
     )
   }
 
   const progresso = geral.fase === 'sincronizando' ? geral.progresso : null
+  const soAvisos = geral.fase === 'sincronizando' && geral.escopo === 'avisos'
+  const desabilitado = rodando || bloqueado
 
   return (
     <div>
@@ -234,15 +240,28 @@ function BotaoSincronizar({ geral, bloqueado, onClick }: { geral: EstadoGeral; b
           Não foi possível sincronizar.
         </p>
       )}
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={rodando || bloqueado}
-        className={`${base} ${geral.fase === 'erro' ? 'mt-2' : ''} bg-accent text-accent-contrast hover:bg-accent-hover disabled:opacity-60 disabled:hover:bg-accent`}
-      >
-        <RefreshCw className={`h-4 w-4 ${rodando ? 'animate-spin' : ''}`} aria-hidden="true" />
-        {rodando ? 'Sincronizando…' : geral.fase === 'erro' ? 'Tentar de novo' : 'Sincronizar Canvas'}
-      </button>
+      <div className={`${geral.fase === 'erro' ? 'mt-2' : 'mt-4'} flex gap-2`} role="group" aria-label="Sincronizar com o Canvas">
+        <button
+          type="button"
+          onClick={() => onClick('tudo')}
+          disabled={desabilitado}
+          title="Materiais, tarefas, notas e avisos de todas as matérias"
+          className={`${base} flex-1 bg-accent px-3 text-accent-contrast hover:bg-accent-hover disabled:opacity-60 disabled:hover:bg-accent`}
+        >
+          <RefreshCw className={`h-4 w-4 ${rodando && !soAvisos ? 'animate-spin' : ''}`} aria-hidden="true" />
+          {rodando && !soAvisos ? 'Sincronizando…' : geral.fase === 'erro' ? 'Tentar de novo' : 'Sincronizar tudo'}
+        </button>
+        <button
+          type="button"
+          onClick={() => onClick('avisos')}
+          disabled={desabilitado}
+          title="Só os avisos dos professores: mais rápido, sem baixar materiais"
+          className={`${base} shrink-0 border border-accent/30 bg-white/70 px-3 text-accent-700 hover:bg-white disabled:opacity-60 dark:bg-white/5 dark:text-accent-300 dark:hover:bg-white/10`}
+        >
+          <Megaphone className={`h-4 w-4 ${soAvisos ? 'animate-pulse' : ''}`} aria-hidden="true" />
+          {soAvisos ? 'Atualizando…' : 'Só avisos'}
+        </button>
+      </div>
       {rodando && (
         <div className="mt-2" aria-live="polite">
           <div className="h-1 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10">
@@ -252,7 +271,9 @@ function BotaoSincronizar({ geral, bloqueado, onClick }: { geral: EstadoGeral; b
             />
           </div>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-            {progresso ? `${progresso.materia} (${progresso.indice} de ${progresso.total})` : 'Conectando ao Canvas…'}
+            {progresso
+              ? `${soAvisos ? 'Avisos de ' : ''}${progresso.materia} (${progresso.indice} de ${progresso.total})`
+              : 'Conectando ao Canvas…'}
           </p>
         </div>
       )}

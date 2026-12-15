@@ -1,6 +1,7 @@
 """Conversões da API (nomes, siglas, resumos) e a leitura de extras no CanvasService."""
 
 import json
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from api.dados import formatar_resumo, nome_bonito, sigla_de, tipo_prazo
@@ -82,6 +83,8 @@ class _Canvas:
 
     def get_announcements(self, context_codes, **kwargs):
         assert context_codes == ["course_5"] and "start_date" in kwargs
+        # Sem end_date, o Canvas só devolve 28 dias a partir de start_date.
+        assert kwargs["end_date"] >= datetime.now(timezone.utc).date().isoformat()
         return [SimpleNamespace(id=9, title="Aviso", message="<p>oi</p>", posted_at="2026-11-02T10:00:00Z",
                                 author={"display_name": "Profa. Ana"})]
 

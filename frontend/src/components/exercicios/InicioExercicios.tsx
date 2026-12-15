@@ -10,10 +10,14 @@ import { MATERIA_CORES } from '../../lib/materiaColors'
 import { Segmented } from '../ui/Segmented'
 import { botaoPrincipal, botaoSecundario, cardSolido } from '../ui/estilos'
 import { campoSelect, campoTexto, chip, rotuloCampo } from '../ui/campos'
+import { SeletorTemas, juntarTemas } from '../ui/SeletorTemas'
 
 export interface PedidoSessao {
   materiaId: string
+  /** Os tópicos juntos ("A, B e C"), para títulos e links. */
   topico: string
+  /** Um ou mais tópicos (até 4): a quantidade é dividida entre eles. Vazio = todos os temas. */
+  topicos?: string[]
   quantidade: number
   tipo: TipoExercicio
   dificuldade: Dificuldade
@@ -60,7 +64,7 @@ export function InicioExercicios({
   const materia = materias.find((m) => m.id === materiaId)
   const pior = materia ? topicosPorAcerto(materia)[0] : undefined
   /** Vazio = todos os temas da matéria (o gerador sorteia trechos de todas as aulas). */
-  const [topico, setTopico] = useState(() => inicial.topico ?? '')
+  const [topicos, setTopicos] = useState<string[]>(() => inicial.topicos ?? (inicial.topico ? [inicial.topico] : []))
   /** Texto do campo: os atalhos 5 e 10 ou um número digitado de 1 a 10. */
   const [quantidade, setQuantidade] = useState(String(inicial.quantidade ?? 5))
   const qtd = Number(quantidade)
@@ -71,19 +75,17 @@ export function InicioExercicios({
   const revisao = useAsync(() => (materiaId ? getRevisao(materiaId) : Promise.resolve([])), [materiaId])
   const temasRevisao = revisao.data ?? []
 
-  const escolherTopico = (t: string) => setTopico(t)
+  const escolherTopicos = (t: string[]) => setTopicos(t)
 
   const opcoes = useMemo(() => sugestoesDeTema(materia), [materia])
-  const tamanhoTopico = topico.trim().length
-  /** Em branco (todos os temas) ou pelo menos 2 caracteres. */
-  const topicoValido = tamanhoTopico === 0 || tamanhoTopico >= 2
-  const valido = !!materia && topicoValido && qtdValida
+  const todos = topicos.length === 0
+  const valido = !!materia && qtdValida
   const textoErro = erro ? textoDoErro(erro) : null
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     if (!valido) return
-    onComecar({ materiaId, topico: topico.trim(), quantidade: qtd, tipo, dificuldade })
+    onComecar({ materiaId, topico: juntarTemas(topicos), topicos, quantidade: qtd, tipo, dificuldade })
   }
 
   const revisar = () => {
@@ -131,36 +133,29 @@ export function InicioExercicios({
 
         <div>
           <label htmlFor="ex-topico" className={rotuloCampo}>
-            2. Tópico
+            2. Tópicos
           </label>
-          <input
+          <SeletorTemas
             id="ex-topico"
-            value={topico}
-            onChange={(e) => escolherTopico(e.target.value)}
+            value={topicos}
+            onChange={escolherTopicos}
+            sugestoes={opcoes}
             placeholder="Em branco = todos os temas"
-            aria-describedby="ex-topico-dica"
-            maxLength={200}
-            autoComplete="off"
-            className={campoTexto}
+            rotuloSugestoes="Sugestões de tópico"
+            extraSugestao={(s) =>
+              pior && s === pior.nome ? (
+                <span className="shrink-0 rounded-full bg-rose-500/15 px-1.5 text-[10px] font-semibold uppercase text-rose-700 dark:text-rose-300">{pior.acertos}%</span>
+              ) : null
+            }
           />
-          <p id="ex-topico-dica" className={`mt-1.5 text-xs ${topicoValido ? 'text-slate-500 dark:text-slate-400' : 'text-rose-700 dark:text-rose-300'}`}>
-            {topicoValido
-              ? 'Deixe em branco para questões de todas as aulas, ou escolha uma aula abaixo.'
-              : 'Digite pelo menos 2 letras ou deixe em branco para todos os temas.'}
-          </p>
           {materia && (
-            <div className="mt-3 flex flex-wrap gap-2" aria-label="Sugestões de tópico">
-              <button type="button" onClick={() => escolherTopico('')} className={chip(tamanhoTopico === 0)} aria-pressed={tamanhoTopico === 0}>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => escolherTopicos([])} className={chip(todos)} aria-pressed={todos}>
                 <span className="truncate">Todos os temas</span>
               </button>
-              {opcoes.map((s) => (
-                <button key={s} type="button" onClick={() => escolherTopico(s)} className={chip(topico === s)} title={s}>
-                  <span className="truncate">{s}</span>
-                  {pior && s === pior.nome && (
-                    <span className="shrink-0 rounded-full bg-rose-500/15 px-1.5 text-[10px] font-semibold uppercase text-rose-700 dark:text-rose-300">{pior.acertos}%</span>
-                  )}
-                </button>
-              ))}
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {todos ? 'Sem tópico escolhido: questões de todas as aulas.' : 'Limpar a escolha volta para todas as aulas.'}
+              </span>
             </div>
           )}
         </div>

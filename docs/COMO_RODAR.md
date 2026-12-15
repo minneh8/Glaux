@@ -1,6 +1,6 @@
 # Como rodar o Glaux (API + frontend)
 
-Passo a passo para subir o Glaux numa máquina nova e fazer a validação com pessoas. Os comandos são para **macOS (zsh)**; os equivalentes no Windows estão no fim.
+Passo a passo para subir o Glaux numa máquina nova e fazer a validação com pessoas. Os comandos são para **macOS (zsh)** e servem também no **Linux** (bash); os equivalentes no Windows estão no fim. A seção "Apresentação" traz os comandos dos três sistemas.
 
 São dois processos, cada um no seu terminal:
 
@@ -85,6 +85,8 @@ Variáveis (os valores vêm de quem coordena a validação ou das contas de cada
 | `CANVAS_API_KEY` | Só é usado com `PERMITIR_TOKEN_ENV=true` (desenvolvimento); na validação pode ficar como está |
 | `FRONT_ORIGIN` | `http://localhost:5173` (veja a seção 9 para acesso de outros computadores) |
 | `COOKIE_SEGURO` | `false` (o acesso é por HTTP, não HTTPS) |
+| `CADASTRO_ABERTO` | `true` (ou ausente): qualquer pessoa cria conta. `false`: só entram as contas já criadas (veja a seção 10) |
+| `DEMO_CAIO_EMAIL`, `DEMO_CAIO_SENHA`, `DEMO_LUCAS_EMAIL`, `DEMO_LUCAS_SENHA` | Só para a apresentação: as duas contas que o `scripts/criar_contas_demo.py` cria |
 
 ### Gerar `APP_SECRET_KEY` e `FERNET_KEY`
 
@@ -146,7 +148,7 @@ cd frontend
 VITE_USE_MOCK=false npm run dev -- --strictPort
 ```
 
-Abra **http://localhost:5173**. O `--strictPort` faz o Vite parar com erro se a 5173 estiver ocupada, em vez de mudar para a 5174 (o que daria 403; veja a seção 10).
+Abra **http://localhost:5173**. O `--strictPort` faz o Vite parar com erro se a 5173 estiver ocupada, em vez de mudar para a 5174 (o que daria 403; veja a seção 11).
 
 Para desligar: `Ctrl+C` em cada terminal.
 
@@ -173,7 +175,99 @@ Para testadores usarem os próprios computadores, acessando a máquina que roda 
 
 A API continua em `127.0.0.1:8000`, porque o Vite repassa as chamadas. Não abra a porta 8000 para a rede. Deixe `COOKIE_SEGURO=false`: com `true`, o cookie de sessão só vai por HTTPS e todo mundo leva 401 depois do login.
 
-## 10. Problemas comuns
+## 10. Apresentação
+
+Na apresentação o login é fixo: só duas contas (Caio Peccinato e Lucas Minneh) e o cadastro fechado. Faça tudo isso **antes** do dia, na máquina que vai rodar o Glaux, porque a sincronização demora (seção 6).
+
+### 1. Preencher o `.env`
+
+Além das variáveis da seção 5 (`APP_SECRET_KEY`, `FERNET_KEY`, `GROQ_API_KEY`, `CANVAS_API_URL`), preencha:
+
+```
+CADASTRO_ABERTO=false
+DEMO_CAIO_EMAIL=
+DEMO_CAIO_SENHA=
+DEMO_LUCAS_EMAIL=
+DEMO_LUCAS_SENHA=
+```
+
+- As senhas seguem a regra do cadastro: 8 caracteres ou mais.
+- O `.env` fica fora do Git. Não mande as senhas pelo grupo nem cole em slides.
+- Com `CADASTRO_ABERTO=false`, a tela de entrar não mostra "Criar conta" e a API recusa cadastros novos (403). O login das contas que já existem continua normal.
+
+### 2. Criar as contas
+
+Na raiz do repositório:
+
+```bash
+# Linux
+.venv/bin/python scripts/criar_contas_demo.py
+```
+
+```zsh
+# macOS
+.venv/bin/python scripts/criar_contas_demo.py
+```
+
+```powershell
+# Windows (PowerShell)
+.\.venv\Scripts\python.exe scripts\criar_contas_demo.py
+```
+
+Ele mostra só `conta Caio Peccinato (...) criada` e `conta Lucas Minneh (...) criada`, sem as senhas. As duas contas começam com média de aprovação 5,0.
+
+- Pode rodar de novo quantas vezes quiser: não duplica as contas nem apaga dados (perfil, token do Canvas, resumos, simulados).
+- Para trocar uma senha, mude no `.env` e rode de novo: a conta fica `atualizada` e as sessões abertas dela caem.
+- Se faltar alguma variável `DEMO_*`, ele diz qual e não mexe no banco.
+
+### 3. Subir a API e o frontend
+
+Igual à seção 7, em dois terminais. **Reinicie a API depois de mudar o `.env`**, porque ela só lê o arquivo ao subir.
+
+```bash
+# Linux e macOS, terminal 1 (raiz)
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+```bash
+# Linux e macOS, terminal 2
+cd frontend
+VITE_USE_MOCK=false npm run dev -- --strictPort
+```
+
+```powershell
+# Windows, terminal 1 (raiz)
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+# Windows, terminal 2
+cd frontend
+$env:VITE_USE_MOCK = "false"; npm run dev -- --strictPort
+```
+
+Para conferir se o cadastro está fechado: http://localhost:8000/api/auth/config deve responder `{"cadastroAberto":false}`.
+
+### 4. Preparar cada conta (antes do dia)
+
+Para **cada uma** das duas contas, em http://localhost:5173:
+
+1. **Entrar** com o e-mail e a senha do `.env`.
+2. Em **Configurações → Conta**, colar o **token do Canvas** do dono da conta e conectar (como gerar: seção 8, passo 2). Cada conta usa o próprio token.
+3. No Início, **Sincronizar** as matérias que vão aparecer na demonstração e esperar terminar. Uma conta de cada vez: a segunda já aproveita os PDFs e o índice das matérias em comum.
+4. Abrir as telas da demonstração (Matérias, Resumos, Exercícios, Desempenho) para conferir que há dados, e **Sair**.
+
+Para trocar de conta no mesmo navegador, use **Sair**. Para mostrar as duas lado a lado, abra a segunda numa janela anônima.
+
+### 5. No dia
+
+1. Subir a API e o frontend (passo 3) e abrir http://localhost:5173.
+2. Entrar com a conta da demonstração.
+3. Se precisar de matérias atualizadas, sincronizar com alguma folga antes de começar, não durante a apresentação.
+
+Depois da apresentação, para reabrir o cadastro, apague a linha `CADASTRO_ABERTO=false` (ou troque por `true`) e reinicie a API.
+
+## 11. Problemas comuns
 
 | Sintoma | Causa e solução |
 |---|---|
@@ -181,6 +275,8 @@ A API continua em `127.0.0.1:8000`, porque o Vite repassa as chamadas. Não abra
 | **403** "Origem não permitida" em qualquer botão (inclusive login) | O endereço no navegador não está no `FRONT_ORIGIN`. Use exatamente `http://localhost:5173`, sem trocar por `127.0.0.1` e sem a porta 5174, ou acrescente a origem usada ao `FRONT_ORIGIN` e reinicie a API. |
 | Login funciona, mas logo depois tudo dá **401** | `COOKIE_SEGURO=true` com acesso por HTTP. Volte para `false`. |
 | **Porta ocupada** (`address already in use` na 8000, ou `Port 5173 is in use`) | Veja quem está usando com `lsof -i :8000` (ou `:5173`) e encerre com `kill <PID>`, se for um Glaux antigo. |
+| **403** "O cadastro de novas contas está fechado" | `CADASTRO_ABERTO=false` no `.env`. É o esperado na apresentação; para abrir, troque por `true` e reinicie a API. |
+| Uma conta da apresentação não entra | Rode o `scripts/criar_contas_demo.py` de novo (ele avisa se falta variável ou se a senha tem menos de 8 caracteres) e entre com a senha que está no `.env`. |
 | "Conecte o Canvas para sincronizar" | A pessoa ainda não colou o token em Configurações → Conta. |
 | "Token inválido ou expirado" | O token foi revogado ou copiado pela metade, ou o `CANVAS_API_URL` aponta para outra instituição. |
 | Resumo ou exercício falha com limite da Groq | O plano gratuito da Groq limita pedidos e tokens por minuto e por dia, somados para todas as pessoas que usam a mesma chave. Espere um minuto e tente de novo. |

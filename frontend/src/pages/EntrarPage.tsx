@@ -5,6 +5,7 @@ import { Info, Loader2 } from 'lucide-react'
 import { TelaConta } from '../components/conta/TelaConta'
 import { Campo, CampoSenha } from '../components/conta/campos'
 import { botaoPrincipal, linkDiscreto } from '../components/ui/estilos'
+import { useCadastroAberto } from '../hooks/useCadastroAberto'
 import { useConta } from '../hooks/useConta'
 import { conta as servico } from '../services/conta'
 import { ErroApi, textoDoErro } from '../services/http'
@@ -21,6 +22,7 @@ export function EntrarPage() {
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [esqueci, setEsqueci] = useState(false)
+  const cadastroAberto = useCadastroAberto()
 
   if (conta) return <Navigate to="/" replace />
 
@@ -88,12 +90,14 @@ export function EntrarPage() {
         <button type="button" onClick={() => setEsqueci((v) => !v)} aria-expanded={esqueci} className={linkDiscreto}>
           Esqueci minha senha
         </button>
-        <span className="text-slate-600 dark:text-slate-400">
-          Não tem conta?{' '}
-          <Link to="/cadastro" className={linkDiscreto}>
-            Criar conta
-          </Link>
-        </span>
+        {cadastroAberto && (
+          <span className="text-slate-600 dark:text-slate-400">
+            Não tem conta?{' '}
+            <Link to="/cadastro" className={linkDiscreto}>
+              Criar conta
+            </Link>
+          </span>
+        )}
       </div>
       <AnimatePresence initial={false}>
         {esqueci && (

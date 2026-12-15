@@ -40,7 +40,7 @@ export function QuantoFalta({ linhas, media }: { linhas: LinhaFalta[]; media: nu
             className="pointer-events-none absolute left-0 top-full z-20 mt-2 hidden w-64 max-w-[70vw] rounded-xl bg-slate-900 px-3 py-2 text-xs font-medium text-white shadow-lg group-focus-within:block group-hover:block dark:bg-slate-100 dark:text-slate-900"
           >
             Usa os pesos dos grupos de tarefas do Canvas quando o professor configurou; senão, todas as atividades valem o mesmo. Notas em 0 a 10.
-            Mostra a média que você precisa no que falta para fechar com {fmtNota(media)} (média de aprovação, editável em Configurações). Médias lançadas pelo professor não entram na conta.
+            Mostra a média que você precisa no que falta para fechar com {fmtNota(media)} (média de aprovação, editável em Configurações). A média fica em aberto até o professor lançar a média final; antes disso, o número menor é só uma estimativa feita com as notas do Canvas, não a média oficial.
           </span>
         </span>
       </div>
@@ -55,7 +55,7 @@ export function QuantoFalta({ linhas, media }: { linhas: LinhaFalta[]; media: nu
         aria-hidden="true"
       >
         <span>Matéria</span>
-        <span>Média atual</span>
+        <span>Média</span>
         <span>Próxima avaliação</span>
         <span>
           Para fechar com {fmtNota(media)}
@@ -147,9 +147,23 @@ function Linha({ linha, index, media: meta }: { linha: LinhaFalta; index: number
 
       <p className="text-sm text-slate-700 dark:text-slate-300">
         <span className="text-xs text-slate-500 dark:text-slate-400 md:hidden">Média </span>
-        <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{media === null ? '—' : fmtNota(media)}</span>
-        {nota.publicada && (
-          <span className="block text-[11px] leading-tight text-slate-500 dark:text-slate-400">publicada pelo professor</span>
+        {nota.publicada ? (
+          <>
+            <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{fmtNota(nota.publicada.nota)}</span>
+            <span className="block text-[11px] leading-tight text-slate-500 dark:text-slate-400">publicada pelo professor</span>
+          </>
+        ) : (
+          <>
+            <span className="font-semibold text-slate-500 dark:text-slate-400">Em aberto</span>
+            {media !== null && (
+              <span
+                className="block text-[11px] leading-tight text-slate-500 dark:text-slate-400"
+                title="Calculada pelo Glaux com as notas lançadas no Canvas. Não é a média oficial: ela só vale quando o professor publicar."
+              >
+                estimativa {fmtNota(media)} · não oficial
+              </span>
+            )}
+          </>
         )}
       </p>
 
@@ -166,11 +180,11 @@ function Linha({ linha, index, media: meta }: { linha: LinhaFalta; index: number
         <div
           className="relative h-2 rounded-full bg-slate-900/[0.07] dark:bg-white/10"
           role="img"
-          aria-label={media === null ? 'Sem notas ainda' : `Média atual ${fmtNota(media)} de 10; a linha marca ${fmtNota(meta)}`}
+          aria-label={media === null ? 'Sem notas ainda' : `${nota.publicada ? 'Média publicada' : 'Estimativa não oficial'} ${fmtNota(media)} de 10; a linha marca ${fmtNota(meta)}`}
         >
           {media !== null && toneMedia && (
             <motion.div
-              className={`h-full rounded-full ${toneMedia.bar}`}
+              className={`h-full rounded-full ${toneMedia.bar} ${nota.publicada ? '' : 'opacity-50'}`}
               initial={{ width: 0 }}
               animate={{ width: `${media * 10}%` }}
               transition={growBar(index)}

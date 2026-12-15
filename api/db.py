@@ -358,6 +358,13 @@ class Banco:
                                   [(self.uid, int(cid), nome) for cid, nome in cursos.items()])
             self._con.commit()
 
+    def nomes_matriculas(self) -> dict[int, str]:
+        """{course_id: nome no Canvas} das matrículas do usuário (vazio na visão sem dono)."""
+        if not self.uid:
+            return {}
+        return {int(l["course_id"]): l["nome"] for l in self._exec(
+            "SELECT course_id, nome FROM matriculas WHERE usuario_id = ?", (self.uid,)) if l["nome"]}
+
     def matriculas(self) -> set[int] | None:
         """Cursos do usuário; None na visão sem dono (dados antigos: todos os cursos locais)."""
         if not self.uid:

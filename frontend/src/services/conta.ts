@@ -23,12 +23,19 @@ export interface PedidoCadastro {
   semestre?: number
 }
 
+/** O que a API conta antes do login (GET /auth/config). */
+export interface ConfigPublica {
+  /** false: o cadastro está fechado (CADASTRO_ABERTO=false no .env); só entram contas já criadas. */
+  cadastroAberto: boolean
+}
+
 export interface RespostaToken extends Conta {
   /** Os dados de antes do login eram deste mesmo usuário Canvas e vieram para a conta. */
   dadosMigrados: boolean
 }
 
 interface ServicoConta {
+  config(): Promise<ConfigPublica>
   eu(): Promise<Conta | null>
   entrar(email: string, senha: string): Promise<Conta>
   cadastrar(pedido: PedidoCadastro): Promise<Conta>
@@ -42,6 +49,7 @@ interface ServicoConta {
 }
 
 const real: ServicoConta = {
+  config: () => get<ConfigPublica>('/auth/config'),
   async eu() {
     try {
       return await get<Conta>('/auth/eu')
@@ -90,6 +98,9 @@ function logada(): ContaMock {
 }
 
 const mock: ServicoConta = {
+  async config() {
+    return { cadastroAberto: true }
+  },
   async eu() {
     const c = lerMock()
     return c?.logado ? publica(c) : null

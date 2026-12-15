@@ -288,8 +288,15 @@ export const apiMock: Backend = {
     return rotinaMock.map((a) => ({ ...a }))
   },
 
-  async sincronizarCanvas(onProgresso) {
+  async sincronizarCanvas(onProgresso, escopo = 'tudo') {
     const total = MATERIAS.length
+    if (escopo === 'avisos') {
+      for (let i = 0; i < total; i++) {
+        onProgresso({ materia: MATERIAS[i].nome, indice: i + 1, total })
+        await delay(150)
+      }
+      return { novos: 0 }
+    }
     const falharEm = sorteiaFalha() ? Math.floor(Math.random() * total) : -1
     let novos = 0
     for (let i = 0; i < total; i++) {

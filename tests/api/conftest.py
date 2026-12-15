@@ -111,6 +111,8 @@ class ServicosFalsos:
         self.perfis: dict[str, dict] = {}
         self.cursos: dict[str, list] = {}
         self.chamadas_canvas: list[tuple] = []
+        self.chamadas_questoes: list[tuple] = []
+        self.chamadas_avisos: list[int] = []
 
     def canvas(self, token=None, uid=None):
         from src.agente_canvas.service import CanvasAuthError
@@ -153,9 +155,15 @@ class ServicosFalsos:
     def gerar_questoes(self, tema, course_id, quantidade, tipos, dificuldade="medio", foco=()):
         self.dificuldades.append(dificuldade)
         self.geracoes.append({"tema": tema, "quantidade": quantidade, "foco": list(foco)})
+        self.chamadas_questoes.append((tema, quantidade))
         if tema in self.temas_que_falham:
             return ResultadoGeracao(status="sem_material", mensagem="sem material")
-        return self.resultado_questoes
+        r = self.resultado_questoes
+        return r(tema) if callable(r) else r
+
+    def sincronizar_avisos(self, svc, course_id):
+        self.chamadas_avisos.append(course_id)
+        return True
 
     def conferir_cota_geracoes(self, geracoes):
         self.cota_conferida.append(geracoes)
@@ -182,6 +190,8 @@ def chaves(monkeypatch):
     monkeypatch.setenv("FRONT_ORIGIN", ORIGEM)
     monkeypatch.delenv("PERMITIR_TOKEN_ENV", raising=False)
     monkeypatch.delenv("COOKIE_SEGURO", raising=False)
+    # O .env real (lido ao importar api.main) pode ter CADASTRO_ABERTO=false para a apresentação.
+    monkeypatch.delenv("CADASTRO_ABERTO", raising=False)
     from api.auth import limite_login
 
     limite_login._tentativas.clear()

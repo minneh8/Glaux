@@ -37,7 +37,7 @@ def _ip(request: Request) -> str:
     return request.client.host if request.client else "?"
 
 
-def _normalizar_email(email: str) -> str:
+def normalizar_email(email: str) -> str:
     email = (email or "").strip().lower()
     if not RE_EMAIL.match(email) or len(email) > 254:
         raise ErroAPI(422, "E-mail inválido.", "Confira o endereço digitado.")
@@ -116,10 +116,51 @@ class PedidoEntrar(BaseModel):
     senha: str = Field(max_length=128)
 
 
+MSG_CADASTRO_FECHADO = "O cadastro de novas contas está fechado."
+DETALHE_CADASTRO_FECHADO = "Entre com uma conta já criada ou fale com o administrador do Glaux."
+
+
+def garantir_conta(banco: Banco, nome: str, email: str, senha: str,
+                   media_aprovacao: float | None = None) -> tuple[int, str]:
+    """Cria a conta ou atualiza a existente (mesmo e-mail), com as validações e o hash do cadastro.
+
+    Não apaga nada: numa conta que já existe, só troca o nome e a senha se mudaram (senha nova
+    derruba as sessões abertas, como em "trocar senha"). A média de aprovação só é gravada na criação.
+    Devolve (id, "criada" | "atualizada" | "sem mudanças"). Erros de validação: ValidationError ou ErroAPI.
+    """
+    pedido = PedidoCadastro(nome=nome, email=email, senha=senha)
+    email = normalizar_email(pedido.email)
+    nome = pedido.nome.strip()
+    u = banco.usuario_por_email(email)
+    if not u:
+        uid = banco.criar_usuario(nome, email, seguranca.gerar_hash(pedido.senha), None, None)
+        if media_aprovacao is not None:
+            contas.banco_do_usuario(banco, uid).salvar_perfil(media_aprovacao=media_aprovacao)
+        return uid, "criada"
+    uid = int(u["id"])
+    mudou = False
+    if u["nome"] != nome:
+        banco.atualizar_usuario(uid, nome=nome)
+        mudou = True
+    if not seguranca.senha_confere(u["senha_hash"], pedido.senha):
+        banco.atualizar_usuario(uid, senha_hash=seguranca.gerar_hash(pedido.senha))
+        banco.nova_versao_sessao(uid)
+        mudou = True
+    return uid, "atualizada" if mudou else "sem mudanças"
+
+
+@router.get("/config")
+def config_publica():
+    """O que o front precisa saber antes do login (ex.: esconder o link de cadastro)."""
+    return {"cadastroAberto": config.cadastro_aberto()}
+
+
 @router.post("/cadastro", status_code=201)
 def cadastro(pedido: PedidoCadastro, request: Request, response: Response):
+    if not config.cadastro_aberto():
+        raise ErroAPI(403, MSG_CADASTRO_FECHADO, DETALHE_CADASTRO_FECHADO)
     banco = _banco_raiz(request)
-    email = _normalizar_email(pedido.email)
+    email = normalizar_email(pedido.email)
     seguranca.criar_jwt(0, 0)  # falha cedo (503) se as chaves não estiverem no .env
     if banco.usuario_por_email(email):
         raise ErroAPI(409, "Já existe uma conta com este e-mail.", "Entre com sua senha ou use outro e-mail.")

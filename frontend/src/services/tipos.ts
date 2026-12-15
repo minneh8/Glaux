@@ -12,7 +12,10 @@ export type Dificuldade = 'facil' | 'medio' | 'dificil'
 
 export interface PedidoQuestoes {
   materiaId: string
+  /** Os tópicos juntos ("A, B e C"); vazio = todos os temas. */
   topico: string
+  /** Vários tópicos (até 4): a quantidade é dividida entre eles. */
+  topicos?: string[]
   /** De 1 a 10 (o máximo de uma geração). */
   quantidade: number
   tipo: TipoExercicio
@@ -20,7 +23,7 @@ export interface PedidoQuestoes {
 }
 
 /** Simulado de revisão: os temas vêm do desempenho, não do formulário. */
-export type PedidoRevisao = Omit<PedidoQuestoes, 'topico'>
+export type PedidoRevisao = Omit<PedidoQuestoes, 'topico' | 'topicos'>
 
 /** Tema fraco que a revisão vai cobrir (média de 0 a 10 nos simulados). */
 export interface TemaRevisao {
