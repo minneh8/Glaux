@@ -59,7 +59,9 @@ export function ModalGerarResumo({ open, materias, materiaInicial, temasIniciais
       open={open}
       onClose={fechar}
       label="Gerar resumo"
-      contentKey={estado.fase === 'rodando' ? 'rodando' : 'form'}
+      // 'ok' mantém a chave do progresso: o modal fecha nesse mesmo render, e trocar o
+      // conteúdo durante a saída prendia o AnimatePresence (fundo invisível bloqueando cliques).
+      contentKey={estado.fase === 'rodando' || estado.fase === 'ok' ? 'rodando' : 'form'}
       art={materia ? { nome: materia.nome, sigla: materia.sigla, cor: MATERIA_CORES[materia.cor].hex } : undefined}
       header={
         <>
