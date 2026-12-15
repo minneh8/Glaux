@@ -49,13 +49,15 @@ def test_no_grava_as_questoes_e_o_status(monkeypatch):
         estado(tema="overfitting", curso_alvo=42, quantidade_questoes=5)
     )
 
-    assert set(saida) == {"generated_questions", "generation_status", "generation_message"}
+    assert set(saida) == {"generated_questions", "generation_status", "generation_message",
+                          "generation_suggestions"}
+    assert saida["generation_suggestions"] == []
     assert saida["generation_status"] == "ok"
     assert saida["generation_message"] is None
     assert len(saida["generated_questions"]) == 5
     assert all(isinstance(q, dict) for q in saida["generated_questions"])
     assert saida["generated_questions"][0]["trecho_referencia"]["texto"] == TRECHOS[0]["texto"]
-    assert buscar.chamadas == [{"pergunta": "overfitting", "course_id": 42, "k": service.K_MINIMO}]
+    assert buscar.chamadas == [{"pergunta": "overfitting", "course_id": 42, "k": service.K_BUSCA}]
 
 
 @pytest.mark.parametrize(

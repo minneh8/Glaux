@@ -6,7 +6,7 @@ import type { AlteracaoEvento, Backend, DadosEvento, EscopoSync, ProgressoSync }
 import { apiMock } from './apiMock'
 import { apiReal } from './apiReal'
 import { receberNovidades, zerarNovidades } from '../lib/novidades'
-import type { OpcoesTarefa, PedidoResposta, RespostaQuestao, ResumoDaMateria, SessaoExercicios, TipoExercicio } from './tipos'
+import type { OpcoesTarefa, PedidoQuestoes, PedidoResposta, PedidoRevisao, RespostaQuestao, ResumoDaMateria, SessaoExercicios, TemaRevisao } from './tipos'
 
 // Camada de acesso a dados das telas. VITE_USE_MOCK=true usa os dados fictícios;
 // senão, a API do Glaux (proxy /api → http://localhost:8000). Os tipos são os mesmos.
@@ -195,11 +195,16 @@ export async function gerarResumo(pedido: { materiaId: string; tema: string; tem
 
 // --- Exercícios (Agente Gerador) ---------------------------------------------
 
-export function gerarQuestoes(
-  pedido: { materiaId: string; topico: string; topicos?: string[]; quantidade: 5 | 10; tipo: TipoExercicio },
-  opcoes?: OpcoesTarefa,
-): Promise<SessaoExercicios> {
+export function gerarQuestoes(pedido: PedidoQuestoes, opcoes?: OpcoesTarefa): Promise<SessaoExercicios> {
   return backend.gerarQuestoes(pedido, opcoes)
+}
+
+export function getRevisao(materiaId: string): Promise<TemaRevisao[]> {
+  return backend.getRevisao(materiaId)
+}
+
+export function gerarRevisao(pedido: PedidoRevisao, opcoes?: OpcoesTarefa): Promise<SessaoExercicios> {
+  return backend.gerarRevisao(pedido, opcoes)
 }
 
 export function responderQuestao(questaoId: string, pedido: PedidoResposta, opcoes?: OpcoesTarefa): Promise<RespostaQuestao> {

@@ -5,6 +5,7 @@ import type { Materia } from '../../data/mock'
 import { toneAcerto } from '../../lib/materias'
 import { TONES } from '../../lib/tones'
 import { rotaResumos } from '../../lib/rotas'
+import { MAX_TEMAS } from '../ui/SeletorTemas'
 import { useMotionPresets } from '../../lib/motion'
 import { AcertoBar } from '../materias/AcertoBar'
 import { botaoPrincipal, botaoSecundario, cardSolido, linkDiscreto } from '../ui/estilos'
@@ -19,6 +20,7 @@ export interface TopicoResultado {
 export function ResultadoSessao({
   materia,
   topico,
+  temas,
   acertos,
   total,
   porTopico,
@@ -28,6 +30,8 @@ export function ResultadoSessao({
 }: {
   materia: Materia | undefined
   topico: string
+  /** Os temas da rodada, separados (vazio = todos os temas: o modal abre sem tema). */
+  temas: string[]
   acertos: number
   total: number
   porTopico: TopicoResultado[]
@@ -69,7 +73,7 @@ export function ResultadoSessao({
             <RotateCcw className="h-4 w-4" aria-hidden="true" /> Refazer {erradas === 1 ? 'a errada' : `as ${erradas} erradas`}
           </button>
         ) : null}
-        <Link to={rotaResumos(materia?.id, { gerar: true, tema: topico })} className={`${botaoSecundario} justify-center sm:col-span-2`}>
+        <Link to={rotaResumos(materia?.id, { gerar: true, temas: temas.slice(0, MAX_TEMAS) })} className={`${botaoSecundario} justify-center sm:col-span-2`}>
           <BookOpenText className="h-4 w-4" aria-hidden="true" /> Ver resumo do tema
         </Link>
         <button type="button" onClick={onNovaRodada} className={`${botaoSecundario} justify-center`}>

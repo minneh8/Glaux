@@ -99,6 +99,10 @@ class ServicosFalsos:
         )
         self.corretor = None
         self.simulados: list[tuple] = []
+        self.dificuldades: list[str] = []
+        self.geracoes: list[dict] = []
+        self.temas_que_falham: set[str] = set()
+        self.cota_conferida: list[int] = []
         self.chamadas_resumo: list[tuple] = []
         self.chamadas_llm_atividade: list[str] = []
         self.resposta_llm_atividade = (None, True)
@@ -133,8 +137,9 @@ class ServicosFalsos:
         self.chamadas_llm_atividade.append(atividade.get("nome"))
         return self.resposta_llm_atividade
 
-    def gerar_resumo(self, course_id, nome, tema, pessoal_dir=None, processed_dir=None):
+    def gerar_resumo(self, course_id, nome, tema, pessoal_dir=None, processed_dir=None, temas=()):
         self.chamadas_resumo.append((course_id, nome, tema))
+        self.temas_resumo = list(temas)
         self.pessoal_dir_resumo = pessoal_dir
         self.processed_dir_resumo = processed_dir
         return CourseSummary(
@@ -148,14 +153,21 @@ class ServicosFalsos:
             raise self.resposta_estruturar
         return self.resposta_estruturar
 
-    def gerar_questoes(self, tema, course_id, quantidade, tipos):
+    def gerar_questoes(self, tema, course_id, quantidade, tipos, dificuldade="medio", foco=()):
+        self.dificuldades.append(dificuldade)
+        self.geracoes.append({"tema": tema, "quantidade": quantidade, "foco": list(foco)})
         self.chamadas_questoes.append((tema, quantidade))
+        if tema in self.temas_que_falham:
+            return ResultadoGeracao(status="sem_material", mensagem="sem material")
         r = self.resultado_questoes
         return r(tema) if callable(r) else r
 
     def sincronizar_avisos(self, svc, course_id):
         self.chamadas_avisos.append(course_id)
         return True
+
+    def conferir_cota_geracoes(self, geracoes):
+        self.cota_conferida.append(geracoes)
 
     def corretor_dissertativa(self):
         return self.corretor

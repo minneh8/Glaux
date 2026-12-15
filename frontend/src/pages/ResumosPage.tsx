@@ -26,7 +26,9 @@ export function ResumosPage() {
   const [params, setParams] = useSearchParams()
   const materiaFiltro = params.get('materia') ?? ''
   const gerarAberto = params.get('gerar') === '1'
-  const temaInicial = params.get('tema') ?? undefined
+  // Um ou vários temas no link (tema=A&tema=B). A chave estável evita reabrir o modal a cada render.
+  const chaveTemas = params.getAll('tema').join('\u0000')
+  const temasIniciais = useMemo(() => (chaveTemas ? chaveTemas.split('\u0000') : []), [chaveTemas])
 
   const materiasQ = useAsync(getMaterias, [], peekMaterias())
   const resumosQ = useAsync(listarResumos, [])
@@ -196,7 +198,7 @@ export function ResumosPage() {
         open={gerarAberto && !!materias?.length}
         materias={materias ?? []}
         materiaInicial={materiaFiltro || undefined}
-        temaInicial={temaInicial}
+        temasIniciais={temasIniciais}
         onClose={fecharGerar}
         onGerado={aoGerar}
       />

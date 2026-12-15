@@ -3,7 +3,7 @@ import type { AulaRotina, AvisoProfessor, CandidataMateria, Materia, Perfil } fr
 import type { DadosPanorama } from '../utils/panorama'
 import type { Backend, DadosEvento, ProgressoSync } from './backend'
 import { ErroApi, del, esperarJob, get, patch, post, put, rodarJob } from './http'
-import type { Correcao, PedidoAutoavaliacao, Questao, Referencia, RespostaQuestao, ResumoDaMateria } from './tipos'
+import type { Correcao, PedidoAutoavaliacao, Questao, Referencia, RespostaQuestao, ResumoDaMateria, SessaoExercicios, TemaRevisao } from './tipos'
 
 // Implementação real: chama a API do Glaux (api/ no repositório).
 
@@ -40,6 +40,17 @@ interface SessaoJson {
   materiaId?: string
   topico?: string
   questoes: Questao[]
+}
+
+function sessaoDoJson(s: SessaoJson, materiaId: string, topico: string): SessaoExercicios {
+  return {
+    status: s.status,
+    mensagem: s.mensagem,
+    sessaoId: s.sessao_id,
+    materiaId: s.materiaId ?? materiaId,
+    topico: s.topico ?? topico,
+    questoes: s.questoes,
+  }
 }
 
 interface CorrecaoJson {
@@ -165,20 +176,29 @@ export const apiReal: Backend = {
       onProgresso: etapa(opcoes.onEtapa),
     }),
 
-  async gerarQuestoes({ materiaId, topico, topicos, quantidade, tipo }, opcoes = {}) {
+  async gerarQuestoes({ materiaId, topico, topicos, quantidade, tipo, dificuldade = 'medio' }, opcoes = {}) {
     const s = await rodarJob<SessaoJson>(
       '/questoes',
-      topicos?.length ? { materia_id: materiaId, topicos, quantidade, tipo } : { materia_id: materiaId, topico, quantidade, tipo },
+      topicos?.length
+        ? { materia_id: materiaId, topicos, quantidade, tipo, dificuldade }
+        : { materia_id: materiaId, topico, quantidade, tipo, dificuldade },
       { signal: opcoes.signal, onProgresso: etapa(opcoes.onEtapa) },
     )
-    return {
-      status: s.status,
-      mensagem: s.mensagem,
-      sessaoId: s.sessao_id,
-      materiaId: s.materiaId ?? materiaId,
-      topico: s.topico ?? topico,
-      questoes: s.questoes,
-    }
+    return sessaoDoJson(s, materiaId, topico)
+  },
+
+  async getRevisao(materiaId) {
+    const r = await get<{ temas: TemaRevisao[] }>(`/materias/${encodeURIComponent(materiaId)}/revisao`)
+    return r.temas
+  },
+
+  async gerarRevisao({ materiaId, quantidade, tipo, dificuldade = 'medio' }, opcoes = {}) {
+    const s = await rodarJob<SessaoJson>(
+      '/questoes/revisao',
+      { materia_id: materiaId, quantidade, tipo, dificuldade },
+      { signal: opcoes.signal, onProgresso: etapa(opcoes.onEtapa) },
+    )
+    return sessaoDoJson(s, materiaId, 'Revisão')
   },
 
   async responderQuestao(questaoId, pedido, opcoes = {}): Promise<RespostaQuestao> {

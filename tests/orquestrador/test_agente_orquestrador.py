@@ -127,3 +127,24 @@ def test_grafo_completo_roteamento_condicional():
         mock_rag.assert_not_called()
         mock_tutor.assert_called_once()
         assert final_state["next_node"] == "END"
+
+def test_plano_gerar_questoes_sem_resumo_nao_aciona_o_tutor(tmp_path):
+    # O Gerador não lê os resumos: sem resumo no estado, vai direto ao Gerador.
+    conteudo_dir = tmp_path / "96829" / "conteudo"
+    conteudo_dir.mkdir(parents=True)
+    (conteudo_dir / "aula01.pdf").write_bytes(b"%PDF-1.4 fake")
+
+    service = OrchestratorService(raw_dir=str(tmp_path), chroma_dir=str(tmp_path / "chroma"))
+    with patch.object(service, "is_course_indexed_in_rag", return_value=True):
+        state = GlauxState(user_id="u1", action="GERAR_QUESTOES", curso_alvo=96829)
+        plano = service.build_execution_plan(state)
+
+    assert plano.steps == ["question_generator_agent"]
+
+
+def test_plano_gerar_questoes_sem_pdfs_sincroniza_e_indexa_sem_tutor(tmp_path):
+    service = OrchestratorService(raw_dir=str(tmp_path), chroma_dir=str(tmp_path / "chroma"))
+    state = GlauxState(user_id="u1", action="GERAR_QUESTOES", curso_alvo=96829)
+
+    plano = service.build_execution_plan(state)
+    assert plano.steps == ["canvas_agent", "rag_index_node", "question_generator_agent"]

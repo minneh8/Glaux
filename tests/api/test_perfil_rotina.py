@@ -2,7 +2,7 @@
 
 import json
 
-from .conftest import CURSO, NOME_CANVAS, _gravar, _iso, matricular, pessoal
+from .conftest import CURSO, NOME_CANVAS, _gravar, _iso, banco_do_cliente, matricular, pessoal
 
 MID = str(CURSO)
 
@@ -117,3 +117,27 @@ def test_componente_da_nota_conta_na_media_mas_nao_vira_prazo(cliente, tmp_path)
 
 def test_nome_canvas_da_fixture():
     assert "PRATICA" in NOME_CANVAS
+
+
+def test_materia_nova_depois_da_escolha_aparece_sozinha(cliente, tmp_path):
+    _segundo_curso(cliente, tmp_path, 202, "218131 - REDES (MAT) 0101-06-26-2s")
+    cliente.put("/api/perfil", json={"materiasAcompanhadas": [MID]})  # desmarcou a 202
+    assert [m["id"] for m in cliente.get("/api/materias").json()] == [MID]
+    # Uma sincronização depois traz a 203: ela aparece sem o aluno ter de marcar.
+    _segundo_curso(cliente, tmp_path, 203, "218063 - INTRODUÇÃO ÀS TECNOLOGIAS PARA WEB (NOT) 0102-02-26-2s")
+    assert {m["id"] for m in cliente.get("/api/materias").json()} == {MID, "203"}
+    assert cliente.get("/api/perfil").json()["materiasAcompanhadas"] == [MID, "203"]
+    lista = {m["id"]: m["acompanhada"] for m in cliente.get("/api/perfil/materias").json()}
+    assert lista == {MID: True, "202": False, "203": True}
+    # Desmarcar a 203 agora vale: ela já é conhecida.
+    cliente.put("/api/perfil", json={"materiasAcompanhadas": [MID]})
+    assert [m["id"] for m in cliente.get("/api/materias").json()] == [MID]
+
+
+def test_perfil_antigo_sem_registro_mostra_as_nao_marcadas(cliente, tmp_path):
+    from api.dados import KV_MATERIAS_CONHECIDAS
+
+    _segundo_curso(cliente, tmp_path, 202, "218131 - REDES (MAT) 0101-06-26-2s")
+    cliente.put("/api/perfil", json={"materiasAcompanhadas": [MID]})
+    banco_do_cliente(cliente).kv_set(KV_MATERIAS_CONHECIDAS, None)  # perfil de antes da mudança
+    assert {m["id"] for m in cliente.get("/api/materias").json()} == {MID, "202"}

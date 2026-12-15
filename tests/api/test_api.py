@@ -67,7 +67,7 @@ def test_materia_inexistente_da_404_em_json(cliente):
 
 def test_rota_inexistente_e_validacao_em_json(cliente):
     assert cliente.get("/api/nada").json() == {"erro": "Rota não encontrada.", "detalhe": None}
-    r = cliente.post("/api/questoes", json={"materia_id": MID, "topico": "SQL", "quantidade": 7})
+    r = cliente.post("/api/questoes", json={"materia_id": MID, "topico": "SQL", "quantidade": 11})
     assert r.status_code == 422
     assert r.json()["erro"] == "Dados inválidos na requisição."
     assert "quantidade" in r.json()["detalhe"]
@@ -297,7 +297,8 @@ def test_fim_da_sessao_registra_o_simulado_e_atualiza_o_dashboard(cliente, servi
 
     assert len(servicos.simulados) == 1
     course_id, _, respostas = servicos.simulados[0]
-    assert course_id == CURSO and respostas == {q1: "B", q2: "D", q3: "ERROU"}
+    assert course_id == CURSO and respostas == {
+        q1: "B", q2: "D", q3: {"nota": 0.0, "classificacao": "incorreta"}}
 
     # Refazer uma questão não registra o simulado de novo.
     cliente.post(f"/api/questoes/{q2}/resposta", json={"resposta": "A"})
@@ -336,3 +337,130 @@ def test_avisos_da_materia_trazem_html_original(cliente):
     assert avisos[0]["html"] == "<p>Monitoria &amp; dúvidas</p>"  # o front sanitiza com DOMPurify
     assert avisos[0]["texto"] == "Monitoria & dúvidas" and avisos[0]["professor"] == "Marina Lopes"
     assert cliente.get("/api/materias/999999/avisos").status_code == 404
+
+
+def test_simulado_da_api_entra_inteiro_no_desempenho_do_tutor(cliente, servicos, tmp_path):
+    """Contrato API -> Agente Gerador: a dissertativa não pode sumir da nota do Tutor."""
+    from src.agente_gerador.service import avaliar_respostas_e_registrar
+
+    s = _sessao(cliente)
+    q1, q2, q3 = (q["id"] for q in s["questoes"])
+    cliente.post(f"/api/questoes/{q1}/resposta", json={"resposta": "B"})
+    cliente.post(f"/api/questoes/{q2}/resposta", json={"resposta": "D"})
+    cliente.post(f"/api/questoes/{q3}/resposta", json={"resposta": "x", "autoavaliacao": "acertou"})
+
+    course_id, questoes, respostas = servicos.simulados[0]
+    resultado = avaliar_respostas_e_registrar(course_id, questoes, respostas, str(tmp_path))
+    assert resultado["total"] == len(questoes) == 3
+
+
+def test_dificuldade_do_pedido_chega_ao_gerador(cliente, servicos):
+    _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "quantidade": 5, "dificuldade": "dificil"}))
+    _sessao(cliente)  # sem o campo: vale "medio"
+    assert servicos.dificuldades == ["dificil", "medio"]
+    r = cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "dificuldade": "impossivel"})
+    assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Simulado de revisão (temas fracos do desempenho do usuário)
+# ---------------------------------------------------------------------------
+def _gravar_desempenho(por_tema: dict, uid=1):
+    import json
+
+    from api import contas
+
+    pasta = contas.processed_usuario(uid)
+    pasta.mkdir(parents=True, exist_ok=True)
+    registros = {
+        tema: {"tema": tema, "pontos": pontos, "n": n, "assuntos_errados": errados}
+        for tema, (pontos, n, errados) in por_tema.items()
+    }
+    (pasta / "student_performance.json").write_text(
+        json.dumps({str(CURSO): {"por_tema": registros}}), encoding="utf-8")
+
+
+def test_revisao_sem_desempenho_nao_tem_temas(cliente, servicos):
+    assert cliente.get(f"/api/materias/{MID}/revisao").json() == {"temas": []}
+    r = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={"materia_id": MID}))
+    assert r["resultado"]["status"] == "sem_material"
+    assert "tema fraco" in r["resultado"]["mensagem"]
+    assert servicos.geracoes == []
+
+
+def test_revisao_lista_os_piores_temas(cliente):
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, []), "SQL": (4, 4, [])})
+    temas = cliente.get(f"/api/materias/{MID}/revisao").json()["temas"]
+    assert [t["tema"] for t in temas] == ["Junções", "Índices"]  # SQL tem média 10
+    assert temas[0]["media"] < temas[1]["media"] < 8
+
+
+def test_revisao_gera_uma_sessao_com_os_temas_fracos(cliente, servicos):
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, ["B-tree"])})
+    r = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={
+        "materia_id": MID, "quantidade": 5, "tipo": "misto", "dificuldade": "facil"}))
+    s = r["resultado"]
+    assert s["status"] == "ok" and s["topico"] == "Revisão: Junções, Índices"
+    assert servicos.geracoes == [
+        {"tema": "Junções", "quantidade": 3, "foco": ["JOIN"]},
+        {"tema": "Índices", "quantidade": 2, "foco": ["B-tree"]},
+    ]
+    assert servicos.dificuldades == ["facil", "facil"] and servicos.cota_conferida == [2]
+    ids = [q["id"] for q in s["questoes"]]
+    assert len(ids) == 6 and len(set(ids)) == 6  # o falso devolve 3 por geração
+    resposta = cliente.post(f"/api/questoes/{ids[0]}/resposta", json={"resposta": "B"})
+    assert resposta.status_code == 200 and resposta.json()["estado"] == "corrigida"
+
+
+def test_revisao_com_um_tema_falhando_entrega_o_resto(cliente, servicos):
+    _gravar_desempenho({"Junções": (1, 4, []), "Índices": (3, 4, [])})
+    servicos.temas_que_falham = {"Índices"}
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={"materia_id": MID}))["resultado"]
+    assert s["status"] == "ok" and "Índices" in s["mensagem"]
+    servicos.temas_que_falham = {"Junções", "Índices"}
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={"materia_id": MID}))["resultado"]
+    assert s["status"] == "sem_material" and s["sessao_id"] is None
+
+
+def test_quantidade_livre_de_1_a_10(cliente, servicos):
+    _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "quantidade": 7}))
+    assert servicos.geracoes[-1]["quantidade"] == 7
+    for invalida in (0, 11, 2.5):
+        r = cliente.post("/api/questoes", json={
+            "materia_id": MID, "topico": "Junções", "quantidade": invalida})
+        assert r.status_code == 422, invalida
+    r = cliente.post("/api/questoes/revisao", json={"materia_id": MID, "quantidade": 11})
+    assert r.status_code == 422
+
+
+def test_topico_vazio_vira_todos_os_temas(cliente, servicos):
+    for corpo in ({"materia_id": MID, "topico": ""}, {"materia_id": MID, "topico": "  "},
+                  {"materia_id": MID}):
+        s = _resultado_job(cliente, cliente.post("/api/questoes", json=corpo))["resultado"]
+        assert s["status"] == "ok" and s["topico"] == "Todos os temas"
+        assert servicos.geracoes[-1]["tema"] == ""  # o gerador recebe vazio
+    r = cliente.post("/api/questoes", json={"materia_id": MID, "topico": "x"})
+    assert r.status_code == 422
+
+
+def test_geracao_parcial_chega_como_mensagem_da_sessao(cliente, servicos):
+    servicos.resultado_questoes = servicos.resultado_questoes.model_copy(
+        update={"mensagem": "Só foi possível gerar 3 de 7 questões."})
+    s = _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "Junções", "quantidade": 7}))["resultado"]
+    assert s["status"] == "ok" and len(s["questoes"]) == 3
+    assert s["mensagem"] == "Só foi possível gerar 3 de 7 questões."
+
+
+def test_revisao_parcial_avisa_quantas_vieram(cliente, servicos):
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, ["B-tree"])})
+    servicos.temas_que_falham = {"Índices"}
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={
+        "materia_id": MID, "quantidade": 10}))["resultado"]
+    assert s["status"] == "ok" and len(s["questoes"]) == 3
+    # O fake devolve sempre as mesmas 3 questões: a rodada extra não acha nada novo.
+    assert s["mensagem"] == ("Sem questões de: Índices. Os outros temas completam a revisão. "
+                             "Só foi possível gerar 3 de 10 questões.")

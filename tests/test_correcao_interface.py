@@ -116,9 +116,11 @@ def _app_questoes():
     from src.interface import acoes
 
     def executar_falso(acao, curso_id, **kwargs):
+        acoes.__dict__["_ultimo_pedido"] = kwargs
         return {
             "erro": None,
-            "resultados": {"gerador": {"status": "ok", "questoes": [questao_multipla(), questao_dissertativa()]}},
+            "resultados": {"gerador": acoes.__dict__.get("_gerador_falso") or {
+                "status": "ok", "questoes": [questao_multipla(), questao_dissertativa()]}},
             "agentes": ["gerador"],
             "tempos": {"gerador": 0.1},
             "tempo_total": 0.1,
@@ -138,7 +140,8 @@ def _app_questoes():
         }
 
     def simulado_falso(curso_id, questoes, respostas):
-        # não grava student_performance.json; devolve o que recebeu para conferir
+        # não grava student_performance.json; conta as gravações e devolve o que recebeu
+        acoes.__dict__["_simulados_gravados"] = acoes.__dict__.get("_simulados_gravados", 0) + 1
         return {
             "nota": 5.0,
             "acertos": 1,
@@ -156,9 +159,13 @@ def _app_questoes():
 
 
 @pytest.fixture
-def app_test(monkeypatch):
+def app_test(monkeypatch, tmp_path):
     testing = pytest.importorskip("streamlit.testing.v1")
+    from src.agente_gerador import historico
+
     monkeypatch.chdir(ROOT)
+    # O histórico dos simulados vai para uma pasta temporária, nunca para data/.
+    monkeypatch.setattr(historico, "DIR_SIMULADOS", tmp_path / "simulados")
     original = acoes.corrigir_resposta, acoes.executar_acao, acoes.corrigir_simulado
     yield testing.AppTest.from_function(_app_questoes, default_timeout=30)
     acoes.corrigir_resposta, acoes.executar_acao, acoes.corrigir_simulado = original
@@ -209,11 +216,125 @@ def test_salvar_desempenho_usa_as_correcoes(app_test):
     assert not at.exception
     assert any("5.0 / 10.0" in s.value for s in at.success)
     revisao = " ".join(w.value for w in at.warning)
-    assert "=B" in revisao and "=ACERTOU" in revisao  # parcialmente correta conta acerto
+    assert "=B" in revisao
+    assert "'nota': 0.67" in revisao and "parcialmente_correta" in revisao  # vale a nota
 
 
-def _resultado(classificacao):
-    return {"erro": None, "correcao": {"status": "ok", "classificacao": classificacao}}
+def test_salvar_desempenho_duas_vezes_grava_um_simulado_so(app_test):
+    from app.streamlit_app import MSG_DESEMPENHO_JA_SALVO
+
+    acoes.__dict__["_simulados_gravados"] = 0
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    assert not at.exception
+    assert acoes.__dict__["_simulados_gravados"] == 1
+    assert any(MSG_DESEMPENHO_JA_SALVO in w.value for w in at.warning)
+
+    # Um simulado novo pode ser salvo de novo.
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+    assert acoes.__dict__["_simulados_gravados"] == 2
+
+
+def test_fonte_mostra_uma_pagina_sem_intervalo(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    fontes = [c.value for c in at.caption if c.value.startswith("Fonte:")]
+    assert fontes and all(f == "Fonte: aula_01.pdf, p. 3" for f in fontes)
+
+
+def test_recarregar_a_pagina_mantem_simulado_respostas_e_correcoes(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.text_area(key="resp_42_2").input("Divide em k partes.")
+    at.button(key="btn_corr_42_2").click().run()
+    at.button(key="btn_corrigir_42").click().run()
+
+    recarregada = type(at).from_function(_app_questoes, default_timeout=30)  # sessão nova
+    recarregada.run()
+    assert not recarregada.exception
+    assert recarregada.radio(key="resp_42_1").value == "B"
+    assert recarregada.text_area(key="resp_42_2").value == "Divide em k partes."
+    assert any("Correta" in s.value for s in recarregada.success)
+    assert any("Parcialmente correta" in i.value for i in recarregada.info)
+    recarregada.button(key="btn_corrigir_42").click().run()  # já salvo antes de recarregar
+    from app.streamlit_app import MSG_DESEMPENHO_JA_SALVO
+
+    assert any(MSG_DESEMPENHO_JA_SALVO in w.value for w in recarregada.warning)
+
+
+def test_dificuldade_escolhida_vai_para_o_gerador_e_para_o_historico(app_test, tmp_path):
+    from src.agente_gerador import historico
+
+    at = app_test
+    at.run()
+    assert at.selectbox(key="dificuldade_quest").value == "medio"  # padrão
+    at.selectbox(key="dificuldade_quest").set_value("dificil")
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    assert acoes.__dict__["_ultimo_pedido"]["dificuldade"] == "dificil"
+    assert historico.ultimo(42)["dificuldade"] == "dificil"
+
+
+def test_gerar_de_novo_limpa_as_respostas_do_simulado_anterior(app_test):
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("tema")
+    at.button(key="btn_quest").click().run()
+    at.radio(key="resp_42_1").set_value("B")
+    at.button(key="btn_corr_42_1").click().run()
+    at.button(key="btn_quest").click().run()
+    assert at.radio(key="resp_42_1").value is None
+    assert not any("Correta" in s.value for s in at.success)
+
+
+def test_sem_cota_de_nenhum_juiz_avisa_e_nao_corrige(monkeypatch):
+    from src import cota_groq
+    from src.agente_gerador import correcao
+
+    cota_groq.marcar_esgotado(correcao.MODELO_JUIZ)
+    cota_groq.marcar_esgotado(correcao.MODELO_RESERVA)
+    monkeypatch.setattr(correcao, "chamar_groq", None)  # se for chamado, quebra
+    resultado = acoes.corrigir_resposta(questao_dissertativa(), RESPOSTA)
+    assert resultado == {"erro": acoes.MSG_SEM_COTA_CORRETOR, "correcao": None}
+    # múltipla escolha não usa o Groq: continua corrigindo
+    assert acoes.corrigir_resposta(questao_multipla(), "B")["erro"] is None
+
+
+def test_saldo_da_cota_por_modelo():
+    from src import cota_groq
+
+    cota_groq.registrar("openai/gpt-oss-20b", 5000)
+    saldo = acoes.saldo_cota_groq()
+    assert set(saldo) == {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
+    assert saldo["openai/gpt-oss-20b"] == {"gasto": 5000, "saldo": 195000, "limite": 200000}
+
+
+def test_aba_mostra_a_cota_de_hoje(app_test):
+    at = app_test
+    at.run()
+    assert any("Cota de hoje no Groq" in c.value for c in at.caption)
+
+
+def _resultado(classificacao, nota=0.5):
+    return {
+        "erro": None,
+        "correcao": {"status": "ok", "classificacao": classificacao, "nota": nota},
+    }
 
 
 def test_respostas_para_o_tutor():
@@ -232,4 +353,54 @@ def test_respostas_para_o_tutor():
         "7_5": {"erro": None, "correcao": {"status": "erro", "classificacao": None}},
     }
     respostas = acoes.respostas_para_o_tutor(7, questoes, correcoes, {"resp_7_1": "C"})
-    assert respostas == {"m": "C", "d1": "ACERTOU", "d2": "ERROU"}
+    assert respostas == {
+        "m": "C",
+        "d1": {"nota": 0.5, "classificacao": "parcialmente_correta"},
+        "d2": {"nota": 0.5, "classificacao": "parcialmente_incorreta"},
+    }
+
+
+def test_simulado_de_revisao_sem_temas_fracos_avisa(app_test, monkeypatch):
+    from src import performance_store
+
+    monkeypatch.setattr(performance_store, "temas_para_revisao", lambda *a, **k: [])
+    at = app_test
+    at.run()
+    at.button(key="btn_revisao").click().run()
+    assert not at.exception
+    assert any(acoes.MSG_SEM_TEMAS_FRACOS in w.value for w in at.warning)
+    assert len(at.radio) == 0
+
+
+def test_simulado_de_revisao_mostra_questoes_e_grava_no_historico(app_test, monkeypatch):
+    from src import performance_store
+    from src.agente_gerador import historico
+
+    monkeypatch.setattr(performance_store, "temas_para_revisao", lambda *a, **k: [
+        {"tema": "Camada de Rede", "media": 2.5, "n": 4, "assuntos_errados": ["roteamento"]}])
+    at = app_test
+    at.run()
+    at.button(key="btn_revisao").click().run()
+    assert not at.exception
+    assert any("Camada de Rede" in i.value for i in at.info)
+    assert len(at.radio) == 1 and len(at.text_area) == 1
+    assert acoes.__dict__["_ultimo_pedido"]["foco"] == ["roteamento"]
+    salvo = historico.ultimo(42)
+    assert salvo["revisao"] is True and salvo["tema"] == "revisão: Camada de Rede"
+
+
+
+def test_tema_barrado_mostra_sugestao_e_o_clique_preenche_o_tema(app_test, monkeypatch):
+    monkeypatch.setitem(acoes.__dict__, "_gerador_falso", {
+        "status": "sem_material", "questoes": [],
+        "mensagem": 'Não encontrei no material desta disciplina as palavras "gestao".',
+        "sugestoes": ["gerenciamento de redes", "administração de redes"],
+    })
+    at = app_test
+    at.run()
+    at.text_input(key="tema_quest").input("gestão de redes")
+    at.button(key="btn_quest").click().run()
+    assert any("gestao" in w.value for w in at.warning)
+    at.button(key="btn_sugestao_1").click().run()
+    assert not at.exception
+    assert at.text_input(key="tema_quest").value == "gerenciamento de redes"

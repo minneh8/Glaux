@@ -22,26 +22,38 @@ def _json_linha(dados) -> str:
 
 
 def montar_prompt_usuario(
-    tema: str, quantidade: int, tipos: Sequence[str], trechos: Sequence[dict]
+    tema: str,
+    quantidade: int,
+    tipos: Sequence[str],
+    trechos: Sequence[dict],
+    ja_feitas: Sequence[dict] = (),
+    dificuldade: str = "medio",
+    foco: Sequence[str] = (),
 ) -> str:
     """Monta a mensagem do usuário: os dados do pedido, cada um na sua tag.
 
     Dos trechos vão só arquivo, página e texto; score e pagina_fim ficam de fora
     (o LLM cita só arquivo e página, e o código copia o resto do trecho original).
+    ja_feitas (enunciado, arquivo e página das questões já aceitas) só vai quando
+    não está vazia.
     """
     material = [
         {"arquivo": t["arquivo"], "pagina": t["pagina"], "texto": t["texto"]} for t in trechos
     ]
-    return "\n".join(
-        [
-            f"<tema>{tema}</tema>",
-            f"<quantidade>{quantidade}</quantidade>",
-            f"<tipos>{json.dumps(list(tipos), ensure_ascii=False)}</tipos>",
-            "<trechos>",
-            _json(material),
-            "</trechos>",
-        ]
-    )
+    linhas = [
+        f"<tema>{tema}</tema>",
+        f"<quantidade>{quantidade}</quantidade>",
+        f"<tipos>{json.dumps(list(tipos), ensure_ascii=False)}</tipos>",
+        f"<dificuldade>{dificuldade}</dificuldade>",
+        "<trechos>",
+        _json(material),
+        "</trechos>",
+    ]
+    if ja_feitas:
+        linhas += ["<ja_feitas>", _json(list(ja_feitas)), "</ja_feitas>"]
+    if foco:
+        linhas.append(f"<foco>{json.dumps(list(foco), ensure_ascii=False)}</foco>")
+    return "\n".join(linhas)
 
 
 FORMATO_RESPOSTA = {
@@ -74,6 +86,7 @@ FORMATO_RESPOSTA = {
 EXEMPLO_TEMA = "fotossíntese"
 EXEMPLO_QUANTIDADE = 2
 EXEMPLO_TIPOS = ("multipla_escolha", "dissertativa")
+EXEMPLO_DIFICULDADE = "facil"
 EXEMPLO_TRECHOS = [
     {
         "arquivo": "exemplo_ficticio.pdf",
@@ -141,7 +154,8 @@ EXEMPLO_SAIDA = {
 }
 
 _EXEMPLO_ENTRADA = montar_prompt_usuario(
-    EXEMPLO_TEMA, EXEMPLO_QUANTIDADE, EXEMPLO_TIPOS, EXEMPLO_TRECHOS
+    EXEMPLO_TEMA, EXEMPLO_QUANTIDADE, EXEMPLO_TIPOS, EXEMPLO_TRECHOS,
+    dificuldade=EXEMPLO_DIFICULDADE,
 )
 
 PROMPT_SISTEMA_GERADOR = f"""Você cria questões de estudo para alunos de graduação, a partir do \
@@ -151,7 +165,10 @@ A mensagem do usuário traz:
 - <tema>: o assunto das questões;
 - <quantidade>: quantas questões criar, no total;
 - <tipos>: os tipos permitidos, entre "multipla_escolha" e "dissertativa";
-- <trechos>: uma lista JSON de trechos do material, cada um com "arquivo", "pagina" e "texto".
+- <dificuldade>: o nível de todas as questões, "facil", "medio" ou "dificil";
+- <trechos>: uma lista JSON de trechos do material, cada um com "arquivo", "pagina" e "texto";
+- <ja_feitas> (às vezes): questões que o aluno já tem, com "enunciado", "arquivo" e "pagina";
+- <foco> (às vezes): subtemas do <tema> em que o aluno errou antes.
 
 Regras:
 1. Use somente o conteúdo entre <trechos> e </trechos>.
@@ -185,8 +202,20 @@ particulares, exemplos). O aluno não precisa citar nenhum deles;
    - "peso" de cada item: 3 para a ideia central, 2 para ideia importante e 1 para detalhe \
 ou exemplo.
 10. Em "assunto", escreva o subtema da questão em poucas palavras.
-11. Escreva em português do Brasil.
-12. Responda somente com o JSON, sem nenhum texto antes ou depois.
+11. Se vier <ja_feitas>, não repita nenhuma dessas questões nem pergunte a mesma coisa com \
+outras palavras. Prefira trechos que nenhuma delas usou. <quantidade> conta só as questões novas.
+12. Se vier <foco>, dê prioridade a esses subtemas, desde que os trechos os sustentem. \
+Não invente conteúdo para cobri-los; o <tema> continua sendo o assunto das questões.
+13. Siga a <dificuldade> em todas as questões:
+   - "facil": lembrar ou reconhecer um conceito, definição ou fato que está no trecho;
+   - "medio": aplicar o conceito a uma situação ou exemplo simples;
+   - "dificil": analisar, comparar ou relacionar ideias do material, ou prever uma consequência.
+   Em qualquer nível, a resposta correta precisa estar sustentada pelo trecho.
+14. O aluno não vê os trechos. O enunciado e as alternativas se sustentam sozinhos: não \
+escreva "segundo o trecho", "de acordo com o texto", "conforme o material" nem cite capítulo, \
+página ou arquivo; pergunte direto sobre o conteúdo.
+15. Escreva em português do Brasil.
+16. Responda somente com o JSON, sem nenhum texto antes ou depois.
 
 Formato da resposta (os "..." e os números são só marcadores):
 {_json(FORMATO_RESPOSTA)}

@@ -122,3 +122,41 @@ def test_tutor_gera_resumo_usando_rag_com_pdfs_de_docs(mock_groq_cls):
     if resumo.sources_used:
         mock_llm.invoke.assert_called_once()
         assert "Visão Geral da Aula" in resumo.summary_text
+
+def test_resumo_de_varios_temas_faz_uma_busca_por_tema(monkeypatch, tmp_path):
+    """Juntos numa frase só, os temas recuperam trechos que não falam bem de nenhum."""
+    tutor = TutorService(raw_dir=str(tmp_path), processed_dir=str(tmp_path))
+    consultas_feitas = []
+
+    def falso_recuperar(course_id, consultas):
+        consultas_feitas.extend(consultas)
+        return []  # sem trechos: o Tutor para antes de chamar o LLM
+
+    monkeypatch.setattr(tutor, "_recuperar_trechos", falso_recuperar)
+    tutor.generate_summary_for_course(1, "BANCO DE DADOS", tema="OracleDB e VPN",
+                                      temas=["OracleDB", "VPN"])
+    assert consultas_feitas == ["OracleDB", "VPN"]
+
+    consultas_feitas.clear()
+    tutor.generate_summary_for_course(1, "BANCO DE DADOS", tema="OracleDB", temas=["OracleDB"])
+    assert consultas_feitas == ["OracleDB"]
+
+
+def test_tema_que_e_nome_de_pdf_usa_o_proprio_pdf(monkeypatch, tmp_path):
+    """Tema fraco vindo do gerador pode ser um livro (fora dos slides que o Tutor busca)."""
+    import src.agente_tutor.service as tutor_mod
+    import src.rag.busca as busca_mod
+
+    pdf = "Fund_Redes_Cap05a - Camada de Rede.pdf"
+    trechos = [{"texto": f"t{i}", "arquivo": pdf, "pagina": i, "pagina_fim": i, "score": 1.0}
+               for i in range(1, 21)]
+    monkeypatch.setattr(busca_mod, "arquivos_da_materia", lambda cid: [pdf, "Outro.pdf"])
+    monkeypatch.setattr(busca_mod, "trechos_da_materia", lambda cid, arquivo=None: trechos)
+    buscas = []
+    monkeypatch.setattr(tutor_mod, "buscar", lambda q, cid, k, categorias: buscas.append(q) or [])
+
+    tutor = TutorService(raw_dir=str(tmp_path), processed_dir=str(tmp_path))
+    achados = tutor._recuperar_trechos(1, ["Fund_Redes_Cap05a - Camada de Rede", "Ethernet"])
+    assert buscas == ["Ethernet"]  # só o tema comum vai para a busca por significado
+    paginas = sorted(t["pagina"] for t in achados)
+    assert len(paginas) == tutor_mod.K_ARQUIVO and paginas[0] == 1 and paginas[-1] == 20

@@ -10,19 +10,19 @@ import { CenterModal } from '../ui/CenterModal'
 import { ProgressoAgente } from '../ui/ProgressoAgente'
 import { botaoPrincipal } from '../ui/estilos'
 import { campoSelect, rotuloCampo } from '../ui/campos'
-import { SeletorTemas, juntarTemas } from '../ui/SeletorTemas'
+import { MAX_TEMAS, SeletorTemas, juntarTemas } from '../ui/SeletorTemas'
 
 interface Props {
   open: boolean
   materias: Materia[]
   materiaInicial?: string
-  temaInicial?: string
+  temasIniciais?: string[]
   onClose: () => void
   onGerado: (r: ResumoDaMateria) => void
 }
 
 /** Escolher matéria e tema → Agente Tutor (POST /api/resumos) → progresso → abre o resumo. */
-export function ModalGerarResumo({ open, materias, materiaInicial, temaInicial, onClose, onGerado }: Props) {
+export function ModalGerarResumo({ open, materias, materiaInicial, temasIniciais, onClose, onGerado }: Props) {
   const [materiaId, setMateriaId] = useState('')
   const [temas, setTemas] = useState<string[]>([])
   const tarefa = useTarefa<ResumoDaMateria>()
@@ -32,9 +32,9 @@ export function ModalGerarResumo({ open, materias, materiaInicial, temaInicial, 
   useEffect(() => {
     if (!open) return
     setMateriaId(materiaInicial && materias.some((m) => m.id === materiaInicial) ? materiaInicial : materias[0]?.id ?? '')
-    setTemas(temaInicial ? [temaInicial] : [])
+    setTemas((temasIniciais ?? []).slice(0, MAX_TEMAS))
     limpar()
-  }, [open, materiaInicial, temaInicial, materias, limpar])
+  }, [open, materiaInicial, temasIniciais, materias, limpar])
 
   const materia = materias.find((m) => m.id === materiaId)
   const opcoesTema = useMemo(() => sugestoesDeTema(materia), [materia])
@@ -59,7 +59,9 @@ export function ModalGerarResumo({ open, materias, materiaInicial, temaInicial, 
       open={open}
       onClose={fechar}
       label="Gerar resumo"
-      contentKey={estado.fase === 'rodando' ? 'rodando' : 'form'}
+      // 'ok' mantém a chave do progresso: o modal fecha nesse mesmo render, e trocar o
+      // conteúdo durante a saída prendia o AnimatePresence (fundo invisível bloqueando cliques).
+      contentKey={estado.fase === 'rodando' || estado.fase === 'ok' ? 'rodando' : 'form'}
       art={materia ? { nome: materia.nome, sigla: materia.sigla, cor: MATERIA_CORES[materia.cor].hex } : undefined}
       header={
         <>

@@ -47,6 +47,27 @@ MSG_URL_AUSENTE = (
     "(ex.: https://<instituicao>.instructure.com)"
 )
 
+# URL com formato errado (ex.: "https:https://...", sem "https://"): o requests
+# acusa InvalidURL, que é erro de rede e cairia nas retentativas e no "Canvas
+# indisponível". Validar antes dá a causa certa na hora.
+MSG_URL_INVALIDA = (
+    "CANVAS_API_URL inválida no .env: {url!r}. Use só o endereço, "
+    "ex.: " + CANVAS_API_URL_PADRAO
+)
+
+
+def _url_canvas_valida(url: str) -> bool:
+    """http(s)://dominio[:porta], sem esquema repetido nem domínio vazio."""
+    partes = urlparse(url)
+    if partes.scheme not in ("http", "https") or not partes.hostname:
+        return False
+    try:
+        partes.port  # porta não numérica (ex.: "https:https:") gera ValueError
+    except ValueError:
+        return False
+    return "://" not in url[len(partes.scheme) + 3:]
+
+
 # Esperas (em segundos) entre as retentativas quando o Canvas está indisponível
 # (503/rede): 1 tentativa inicial + 3 retentativas, aguardando 2, 5 e 10 s.
 ESPERAS_RETENTATIVA = (2, 5, 10)
@@ -142,6 +163,8 @@ class CanvasService:
 
         if not self.api_url:
             raise CanvasConfigError(MSG_URL_AUSENTE)
+        if not _url_canvas_valida(self.api_url):
+            raise CanvasConfigError(MSG_URL_INVALIDA.format(url=self.api_url))
         if not self.api_key:
             raise CanvasAuthError(MSG_TOKEN_INVALIDO)
 
