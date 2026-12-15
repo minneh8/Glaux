@@ -235,6 +235,8 @@ export const apiMock: Backend = {
       horas: HORAS_ESTUDO,
       plano: PLANO_AVALIACOES,
       horasDiarias: HORAS_DIARIAS,
+      // Sem backend: ~4 questões por hora de estudo do mock.
+      atividadeDiaria: HORAS_DIARIAS.map((h) => ({ dia: h.dia, materiaId: h.materiaId, questoes: Math.round(h.horas * 4) })),
       mediaAprovacao: perfilMock.mediaAprovacao,
     }
   },

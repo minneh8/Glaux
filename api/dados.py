@@ -749,10 +749,14 @@ def base_desempenho(raw: Path, banco: Banco) -> dict:
 
     # Acertos do Glaux por semana e matéria, das respostas salvas.
     soma: dict[tuple[str, str], list[float]] = {}
+    # Questões respondidas por dia e matéria (dado real: sequência de estudo e contagem).
+    por_dia: dict[tuple[str, str], int] = {}
     for r in banco.respostas_desde(lista_semanas[0]):
         quando = para_datetime(r["respondido_em"]).astimezone()
         semana = inicio_da_semana(quando).date().isoformat()
         soma.setdefault((semana, str(r["course_id"])), []).append(float(r["nota"]))
+        chave = (quando.date().isoformat(), str(r["course_id"]))
+        por_dia[chave] = por_dia.get(chave, 0) + 1
     pontos = [
         {"semana": s, "materiaId": mid, "acertosGlaux": round(sum(v) / len(v) * 100)}
         for (s, mid), v in sorted(soma.items())
@@ -769,6 +773,8 @@ def base_desempenho(raw: Path, banco: Banco) -> dict:
         "pesosFonte": fontes_pesos,
         "mediaAprovacao": banco.perfil()["media_aprovacao"],
         "horasDiarias": mock_dados.horas_diarias([m["id"] for m in materias_], hoje),
+        "atividadeDiaria": [{"dia": d, "materiaId": mid, "questoes": n}
+                            for (d, mid), n in sorted(por_dia.items())],
         # Só usado se um item do plano vier sem peso (não acontece com dados do Canvas).
         "pesos": mock_dados.PESOS,
         "fontes": {
@@ -778,6 +784,7 @@ def base_desempenho(raw: Path, banco: Banco) -> dict:
             "horas": "mock",
             "plano": "canvas",
             "horasDiarias": "mock",
+            "atividadeDiaria": "glaux",
             "pesos": "canvas",
         },
     }

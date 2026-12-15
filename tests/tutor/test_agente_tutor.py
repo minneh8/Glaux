@@ -122,3 +122,21 @@ def test_tutor_gera_resumo_usando_rag_com_pdfs_de_docs(mock_groq_cls):
     if resumo.sources_used:
         mock_llm.invoke.assert_called_once()
         assert "Visão Geral da Aula" in resumo.summary_text
+
+def test_resumo_de_varios_temas_faz_uma_busca_por_tema(monkeypatch, tmp_path):
+    """Juntos numa frase só, os temas recuperam trechos que não falam bem de nenhum."""
+    tutor = TutorService(raw_dir=str(tmp_path), processed_dir=str(tmp_path))
+    consultas_feitas = []
+
+    def falso_recuperar(course_id, consultas):
+        consultas_feitas.extend(consultas)
+        return []  # sem trechos: o Tutor para antes de chamar o LLM
+
+    monkeypatch.setattr(tutor, "_recuperar_trechos", falso_recuperar)
+    tutor.generate_summary_for_course(1, "BANCO DE DADOS", tema="OracleDB e VPN",
+                                      temas=["OracleDB", "VPN"])
+    assert consultas_feitas == ["OracleDB", "VPN"]
+
+    consultas_feitas.clear()
+    tutor.generate_summary_for_course(1, "BANCO DE DADOS", tema="OracleDB", temas=["OracleDB"])
+    assert consultas_feitas == ["OracleDB"]

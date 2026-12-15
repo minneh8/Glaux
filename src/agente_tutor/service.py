@@ -204,11 +204,19 @@ class TutorService:
         course_name: str,
         tarefas: Optional[List[TaskPriorityItem]] = None,
         tema: Optional[str] = None,
+        temas: Optional[List[str]] = None,
     ) -> CourseSummary:
+        """`temas`: vários temas num resumo só; cada um vira uma busca no RAG (juntos numa
+        frase só, a busca acha trechos que não falam bem de nenhum deles)."""
         tarefas = tarefas or []
         nome_limpo = _limpar_nome_curso(course_name) or course_name
+        temas = [t.strip() for t in (temas or []) if t and t.strip()]
 
-        if tema and tema.strip():
+        if len(temas) > 1:
+            consultas = temas
+            foco = (tema or "").strip() or "; ".join(temas)
+            topic_title = f"Tema: {foco}"
+        elif tema and tema.strip():
             consultas = [tema.strip()]
             foco = tema.strip()
             topic_title = f"Tema: {tema.strip()}"

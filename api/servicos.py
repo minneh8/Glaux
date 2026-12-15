@@ -74,7 +74,8 @@ class Servicos:
         return classificar_llm(atividade, grupo)
 
     # --- Tutor ----------------------------------------------------------------
-    def gerar_resumo(self, course_id: int, nome: str, tema: str, pessoal_dir=None, processed_dir=None):
+    def gerar_resumo(self, course_id: int, nome: str, tema: str, pessoal_dir=None, processed_dir=None,
+                     temas: Sequence[str] = ()):
         """CourseSummary do Agente Tutor (RAG + LLM).
 
         `pessoal_dir`: tarefas do usuário; `processed_dir`: os simulados dele (sem ela, data/processed).
@@ -84,7 +85,7 @@ class Servicos:
         service = TutorService(raw_dir=str(config.dir_raw()),
                                processed_dir=str(processed_dir or config.dir_processed()),
                                pessoal_dir=str(pessoal_dir) if pessoal_dir else None)
-        return service.generate_summary_for_course(course_id, nome, tema=tema)
+        return service.generate_summary_for_course(course_id, nome, tema=tema, temas=list(temas))
 
     def estruturar_resumo(self, texto: str, fontes: list[dict]) -> str:
         """Resposta do LLM convertendo o texto do Tutor no JSON do resumo estruturado."""

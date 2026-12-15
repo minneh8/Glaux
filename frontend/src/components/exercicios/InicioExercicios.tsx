@@ -56,7 +56,8 @@ export function InicioExercicios({
   /** Erro da última tentativa de gerar (mostrado no topo do formulário). */
   erro: unknown
   onComecar: (p: PedidoSessao) => void
-  onRevisao: (p: PedidoRevisao) => void
+  /** `temas`: os temas fracos que a revisão cobre (o resumo do fim usa um por um). */
+  onRevisao: (p: PedidoRevisao, temas: string[]) => void
 }) {
   const [materiaId, setMateriaId] = useState(() =>
     inicial.materiaId && materias.some((m) => m.id === inicial.materiaId) ? inicial.materiaId : materias[0]?.id ?? '',
@@ -90,7 +91,7 @@ export function InicioExercicios({
 
   const revisar = () => {
     if (!materia || !qtdValida || temasRevisao.length === 0) return
-    onRevisao({ materiaId, quantidade: qtd, tipo, dificuldade })
+    onRevisao({ materiaId, quantidade: qtd, tipo, dificuldade }, temasRevisao.map((t) => t.tema))
   }
 
   return (

@@ -425,6 +425,26 @@ class PedidoResumo(BaseModel):
         return self
 
 
+def so_recusa(texto: str, recusa: str) -> bool:
+    """True se toda seção do resumo diz só que o material não cobre o tema.
+
+    O Tutor às vezes devolve os títulos das seções com a recusa em cada uma; sem
+    esta checagem, um resumo vazio seria salvo como se fosse um resumo de verdade.
+    """
+    marca = recusa.rstrip(".").lower()
+    linhas, na_fonte = [], False
+    for linha in texto.splitlines():
+        s = linha.strip()
+        if not s:
+            continue
+        if s.startswith("#"):
+            na_fonte = "fonte" in s.lower()
+            continue
+        if not na_fonte:
+            linhas.append(s.lower())
+    return all(marca in l for l in linhas)
+
+
 @router.get("/resumos")
 def todos_resumos(request: Request):
     return [resumo_estruturado.resumo_json(r, com_materia=True) for r in _banco(request).resumos()]
@@ -450,11 +470,11 @@ def gerar_resumo(pedido: PedidoResumo, request: Request):
     def tarefa(job: Job) -> dict:
         job.informar(etapa="Buscando o material da aula")
         resumo = servicos.gerar_resumo(cid, nome_canvas, tema, pessoal_dir=banco.pasta_raw_pessoal,
-                                       processed_dir=processed)
+                                       processed_dir=processed, temas=pedido.lista)
         if resumo.topic_title == "Matéria não indexada":
             raise ErroAPI(422, "Material ainda não indexado.", MSG_SEM_INDICE)
         texto = (resumo.summary_text or "").strip()
-        if not texto or texto in (MSG_RECUSA, MSG_TUTOR_SEM_RESUMO):
+        if not texto or texto in (MSG_RECUSA, MSG_TUTOR_SEM_RESUMO) or so_recusa(texto, MSG_RECUSA):
             raise ErroAPI(422, "Não foi possível gerar o resumo.", MSG_SEM_RESUMO)
         conteudo = dados.formatar_resumo(texto, resumo.sources_used)
         job.informar(etapa="Organizando o resumo")

@@ -42,13 +42,18 @@ export function ExerciciosPage() {
   /** Muda a cada rodada: os cartões começam limpos ao refazer. */
   const [rodada, setRodada] = useState(0)
 
+  /** Temas da rodada, um por um: o "Ver resumo" do fim busca cada um separado. Vazio = todos os temas. */
+  const [temasSessao, setTemasSessao] = useState<string[]>([])
+
   const comecar = (p: PedidoSessao) => {
     setPedido(p)
+    setTemasSessao(p.topicos ?? (p.topico ? [p.topico] : []))
     return iniciarSessao((op) => gerarQuestoes(p, op))
   }
 
   /** Simulado de revisão: mesmos campos do formulário, temas vindos do desempenho. */
-  const comecarRevisao = (p: PedidoRevisao) => {
+  const comecarRevisao = (p: PedidoRevisao, temas: string[]) => {
+    setTemasSessao(temas)
     setPedido((atual) => ({ ...atual, ...p }))
     return iniciarSessao((op) => gerarRevisao(p, op))
   }
@@ -198,6 +203,7 @@ export function ExerciciosPage() {
       <ResultadoSessao
         materia={materiaDaSessao}
         topico={sessao.topico}
+        temas={temasSessao}
         acertos={resultado.acertos}
         total={resultado.total}
         porTopico={resultado.porTopico}

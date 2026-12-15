@@ -152,12 +152,24 @@ export function horasPorDia(horas: HorasDia[]): Map<string, number> {
   return m
 }
 
-/** Dias seguidos com estudo, terminando hoje (ou ontem, se hoje ainda não houve estudo). */
-export function sequenciaEstudo(porDia: Map<string, number>, dias: string[]): number {
-  let i = dias.length - 1
-  if ((porDia.get(dias[i]) ?? 0) === 0) i-- // hoje ainda pode ter estudo
+/** Questões respondidas num dia e matéria (dado real, das respostas salvas no Glaux). */
+export interface AtividadeDia {
+  dia: string
+  materiaId: string
+  questoes: number
+}
+
+/** Dias seguidos com questões respondidas, terminando hoje (ou ontem, se hoje ainda não teve). */
+export function sequenciaAtividade(atividade: AtividadeDia[], agora: Date): number {
+  const dias = new Set(atividade.filter((a) => a.questoes > 0).map((a) => a.dia))
+  const d = new Date(agora)
+  d.setHours(12, 0, 0, 0)
+  if (!dias.has(diaIso(d))) d.setDate(d.getDate() - 1) // hoje ainda pode ter estudo
   let seq = 0
-  for (; i >= 0 && (porDia.get(dias[i]) ?? 0) > 0; i--) seq++
+  while (dias.has(diaIso(d))) {
+    seq++
+    d.setDate(d.getDate() - 1)
+  }
   return seq
 }
 
@@ -242,7 +254,10 @@ export interface Panorama {
     variacaoMedia: Variacao | null
     emRisco: number
     avaliacoesProximas: number
+    /** Dias seguidos com questões respondidas (real). */
     sequencia: number
+    /** Questões respondidas no período escolhido (real). */
+    questoes: number
   }
   quantoFalta: LinhaFalta[]
   mapa: PontoMapa[]
@@ -256,13 +271,17 @@ export interface Panorama {
 export interface DadosPanorama extends DadosDesempenho {
   plano: ItemPlano[]
   horasDiarias: HorasDia[]
+  /** Questões respondidas por dia (real). Sem ela, a sequência e a contagem ficam em zero. */
+  atividadeDiaria?: AtividadeDia[]
   /** Médias finais publicadas pelo professor (notas consolidadas do Canvas). */
   mediasPublicadas?: MediaPublicada[]
   /** De onde vêm os pesos de cada matéria: grupos do Canvas ou pesos iguais. */
   pesosFonte?: Record<string, 'canvas' | 'igual'>
 }
 
-const diaIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+function diaIso(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: Date = new Date()): Panorama {
   const { materias, plano, avaliacoes } = dados
@@ -312,6 +331,7 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
 
   // --- Horas ------------------------------------------------------------------
   const hoje = diaIso(agora)
+  const atividade = dados.atividadeDiaria ?? []
   const todosDias = [...new Set(dados.horasDiarias.map((h) => h.dia))].filter((d) => d <= hoje).sort()
   const diasPeriodo = todosDias.slice(-DIAS_POR_PERIODO[periodo])
   const fatias = distribuicaoTempo(dados.horasDiarias, diasPeriodo)
@@ -404,7 +424,8 @@ export function calcularPanorama(dados: DadosPanorama, periodo: Periodo, agora: 
       variacaoMedia,
       emRisco,
       avaliacoesProximas: proximas.length,
-      sequencia: sequenciaEstudo(porDia, todosDias),
+      sequencia: sequenciaAtividade(atividade, agora),
+      questoes: atividade.filter((a) => a.dia >= diaIso(inicioPeriodo) && a.dia <= hoje).reduce((s, a) => s + a.questoes, 0),
     },
     quantoFalta,
     mapa,

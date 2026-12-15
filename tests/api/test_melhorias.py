@@ -160,3 +160,49 @@ def test_resumo_de_varios_temas(cliente, servicos):
 def test_resumo_sem_tema(cliente):
     assert cliente.post("/api/resumos", json={"materia_id": MID}).status_code == 422
     assert cliente.post("/api/resumos", json={"materia_id": MID, "temas": ["x"]}).status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Resumo de vários temas (ex.: "Ver resumo" depois do simulado de revisão)
+# ---------------------------------------------------------------------------
+def test_resumo_de_varios_temas_busca_cada_tema(cliente, servicos):
+    _resultado_job(cliente, cliente.post("/api/resumos", json={
+        "materia_id": MID, "temas": ["OracleDB", "Aula11 Autenticação, poolMin"]}))
+    # Cada tema vai separado para o Tutor (uma busca por tema), não só a frase juntada.
+    assert servicos.temas_resumo == ["OracleDB", "Aula11 Autenticação, poolMin"]
+
+
+def test_resumo_que_so_recusa_nao_e_salvo(cliente, servicos):
+    servicos.resumo_texto = (
+        "## Visão Geral da Aula\nO material não cobre este ponto.\n\n"
+        "## Conceitos-Chave\n- O material não cobre este ponto.\n\n"
+        "## Fontes\n- Aula 01 - SQL.pdf, p. 3\n"
+    )
+    job = _resultado_job(cliente, cliente.post("/api/resumos", json={"materia_id": MID, "tema": "VPN"}))
+    assert job["estado"] == "erro", job
+    assert cliente.get("/api/resumos").json() == []
+
+
+def test_so_recusa_aceita_resumo_com_conteudo():
+    from api.rotas import so_recusa
+
+    recusa = "O material não cobre este ponto."
+    assert so_recusa("## Visão geral\nO material não cobre este ponto.", recusa)
+    assert not so_recusa("## Visão geral\nJunções ligam tabelas [1].\n## Conceitos\n"
+                         "O material não cobre este ponto.", recusa)
+
+
+# ---------------------------------------------------------------------------
+# Atividade real (questões respondidas por dia) no desempenho
+# ---------------------------------------------------------------------------
+def test_atividade_diaria_conta_as_respostas_reais(cliente, servicos):
+    assert cliente.get("/api/desempenho/base").json()["atividadeDiaria"] == []
+    servicos.resultado_questoes = ResultadoGeracao(
+        status="ok", questoes=[questao_me("q1"), questao_me("q2")])
+    s = _resultado_job(cliente, cliente.post("/api/questoes", json={
+        "materia_id": MID, "topico": "SQL", "quantidade": 2}))["resultado"]
+    for q in s["questoes"]:
+        assert cliente.post(f"/api/questoes/{q['id']}/resposta", json={"resposta": "B"}).status_code == 200
+    b = cliente.get("/api/desempenho/base").json()
+    assert [(a["materiaId"], a["questoes"]) for a in b["atividadeDiaria"]] == [(MID, 2)]
+    assert b["fontes"]["atividadeDiaria"] == "glaux"
