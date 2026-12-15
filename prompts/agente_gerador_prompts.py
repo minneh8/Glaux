@@ -211,8 +211,11 @@ Não invente conteúdo para cobri-los; o <tema> continua sendo o assunto das que
    - "medio": aplicar o conceito a uma situação ou exemplo simples;
    - "dificil": analisar, comparar ou relacionar ideias do material, ou prever uma consequência.
    Em qualquer nível, a resposta correta precisa estar sustentada pelo trecho.
-14. Escreva em português do Brasil.
-15. Responda somente com o JSON, sem nenhum texto antes ou depois.
+14. O aluno não vê os trechos. O enunciado e as alternativas se sustentam sozinhos: não \
+escreva "segundo o trecho", "de acordo com o texto", "conforme o material" nem cite capítulo, \
+página ou arquivo; pergunte direto sobre o conteúdo.
+15. Escreva em português do Brasil.
+16. Responda somente com o JSON, sem nenhum texto antes ou depois.
 
 Formato da resposta (os "..." e os números são só marcadores):
 {_json(FORMATO_RESPOSTA)}

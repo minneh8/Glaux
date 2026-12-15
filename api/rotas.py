@@ -616,6 +616,10 @@ def gerar_questoes(pedido: PedidoQuestoes, request: Request):
                 # Um tópico que não rende questões não derruba os outros.
                 falhas.append(t)
                 sem_resultado = sem_resultado or resultado
+        if geradas and not job.cancelado:
+            geradas = _completar(servicos, job, cid, [t for t, _ in partes if t not in falhas],
+                                 pedido.quantidade - len(geradas), TIPOS[pedido.tipo],
+                                 pedido.dificuldade, geradas)
         if not geradas:
             if sem_resultado is not None and sem_resultado.status == "erro":
                 raise ErroAPI(502, "Não foi possível gerar as questões.", sem_resultado.mensagem)
@@ -624,13 +628,37 @@ def gerar_questoes(pedido: PedidoQuestoes, request: Request):
                     "sessao_id": None, "questoes": []}
         avisos = []
         if falhas:
-            avisos.append(f"Sem questões de: {', '.join(falhas)}. Veio só o resto.")
+            avisos.append(f"Sem questões de: {', '.join(falhas)}. As outras completam a rodada.")
         if len(geradas) < pedido.quantidade:
             avisos.append(MENSAGEM_PARCIAL.format(geradas=len(geradas), pedidas=pedido.quantidade))
         return _criar_sessao(banco, cid, topico, pedido.tipo, geradas,
                              mensagem=" ".join(avisos) or None)
 
     return {"job_id": _jobs(request).criar("questoes", tarefa, dono=_uid(request)).id}
+
+
+def _completar(servicos, job: Job, cid: int, temas_ok: list[str], faltam: int, tipos, dificuldade: str,
+               geradas: list, foco_por_tema: Optional[dict] = None) -> list:
+    """Uma rodada extra quando um tema falhou (ex.: limite por minuto do Groq): pede o que
+    faltou aos temas que deram certo, um de cada vez, sem repetir enunciado."""
+    if faltam <= 0 or not temas_ok:
+        return geradas
+    vistos = {" ".join(str(getattr(q, "enunciado", "") or "").lower().split()) for q in geradas}
+    for tema in temas_ok:
+        if faltam <= 0 or job.cancelado:
+            break
+        job.informar(etapa=f"Completando com questões de {tema}")
+        resultado = servicos.gerar_questoes(tema, cid, faltam, tipos, dificuldade=dificuldade,
+                                            foco=(foco_por_tema or {}).get(tema, ()))
+        if resultado.status != "ok":
+            continue
+        for q in resultado.questoes:
+            chave = " ".join(str(getattr(q, "enunciado", "") or "").lower().split())
+            if faltam > 0 and chave not in vistos:
+                vistos.add(chave)
+                geradas.append(q)
+                faltam -= 1
+    return geradas
 
 
 def _criar_sessao(banco: Banco, cid: int, topico: str, tipo: str, questoes_geradas,
@@ -688,6 +716,11 @@ def gerar_revisao(pedido: PedidoRevisao, request: Request):
                 geradas += resultado.questoes
             else:
                 falhas.append(tema["tema"])
+        if geradas and not job.cancelado:
+            geradas = _completar(servicos, job, cid, [t["tema"] for t in temas if t["tema"] not in falhas],
+                                 pedido.quantidade - len(geradas), TIPOS[pedido.tipo],
+                                 pedido.dificuldade, list(geradas),
+                                 {t["tema"]: t["assuntos_errados"] for t in temas})
         topico = "Revisão: " + ", ".join(t["tema"] for t in temas)
         if not geradas:
             return {"status": "sem_material", "sessao_id": None, "questoes": [],
@@ -695,7 +728,7 @@ def gerar_revisao(pedido: PedidoRevisao, request: Request):
                                 f"({', '.join(falhas)}). Tente de novo em alguns minutos."}
         avisos = []
         if falhas:
-            avisos.append(f"Sem questões de: {', '.join(falhas)}. Veio só o resto da revisão.")
+            avisos.append(f"Sem questões de: {', '.join(falhas)}. Os outros temas completam a revisão.")
         if len(geradas) < pedido.quantidade:
             avisos.append(MENSAGEM_PARCIAL.format(geradas=len(geradas),
                                                   pedidas=pedido.quantidade))

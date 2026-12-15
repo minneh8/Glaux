@@ -140,3 +140,23 @@ def test_resumo_de_varios_temas_faz_uma_busca_por_tema(monkeypatch, tmp_path):
     consultas_feitas.clear()
     tutor.generate_summary_for_course(1, "BANCO DE DADOS", tema="OracleDB", temas=["OracleDB"])
     assert consultas_feitas == ["OracleDB"]
+
+
+def test_tema_que_e_nome_de_pdf_usa_o_proprio_pdf(monkeypatch, tmp_path):
+    """Tema fraco vindo do gerador pode ser um livro (fora dos slides que o Tutor busca)."""
+    import src.agente_tutor.service as tutor_mod
+    import src.rag.busca as busca_mod
+
+    pdf = "Fund_Redes_Cap05a - Camada de Rede.pdf"
+    trechos = [{"texto": f"t{i}", "arquivo": pdf, "pagina": i, "pagina_fim": i, "score": 1.0}
+               for i in range(1, 21)]
+    monkeypatch.setattr(busca_mod, "arquivos_da_materia", lambda cid: [pdf, "Outro.pdf"])
+    monkeypatch.setattr(busca_mod, "trechos_da_materia", lambda cid, arquivo=None: trechos)
+    buscas = []
+    monkeypatch.setattr(tutor_mod, "buscar", lambda q, cid, k, categorias: buscas.append(q) or [])
+
+    tutor = TutorService(raw_dir=str(tmp_path), processed_dir=str(tmp_path))
+    achados = tutor._recuperar_trechos(1, ["Fund_Redes_Cap05a - Camada de Rede", "Ethernet"])
+    assert buscas == ["Ethernet"]  # só o tema comum vai para a busca por significado
+    paginas = sorted(t["pagina"] for t in achados)
+    assert len(paginas) == tutor_mod.K_ARQUIVO and paginas[0] == 1 and paginas[-1] == 20

@@ -461,5 +461,6 @@ def test_revisao_parcial_avisa_quantas_vieram(cliente, servicos):
     s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={
         "materia_id": MID, "quantidade": 10}))["resultado"]
     assert s["status"] == "ok" and len(s["questoes"]) == 3
-    assert s["mensagem"] == ("Sem questões de: Índices. Veio só o resto da revisão. "
+    # O fake devolve sempre as mesmas 3 questões: a rodada extra não acha nada novo.
+    assert s["mensagem"] == ("Sem questões de: Índices. Os outros temas completam a revisão. "
                              "Só foi possível gerar 3 de 10 questões.")

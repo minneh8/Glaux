@@ -102,7 +102,8 @@ def test_questoes_de_varios_topicos_dividem_a_quantidade(cliente, servicos):
         "materia_id": MID, "topicos": ["Junções", "Índices", " junções "], "quantidade": 5}))
     assert job["estado"] == "ok", job
     s = job["resultado"]
-    assert servicos.chamadas_questoes == [("Junções", 3), ("Índices", 2)]  # repetido sai
+    # Repetido sai; vieram 4 de 5, então há uma rodada extra (o fake repete e nada entra).
+    assert servicos.chamadas_questoes[:2] == [("Junções", 3), ("Índices", 2)]
     assert s["topico"] == "Junções e Índices"
     ids = [q["id"] for q in s["questoes"]]
     assert len(ids) == 4 and len(set(ids)) == 4
@@ -206,3 +207,29 @@ def test_atividade_diaria_conta_as_respostas_reais(cliente, servicos):
     b = cliente.get("/api/desempenho/base").json()
     assert [(a["materiaId"], a["questoes"]) for a in b["atividadeDiaria"]] == [(MID, 2)]
     assert b["fontes"]["atividadeDiaria"] == "glaux"
+
+
+def test_conceito_que_so_repete_o_termo_sai_do_resumo():
+    from api.resumo_estruturado import explica_algo
+
+    assert not explica_algo("LAN sem fio", "LAN sem fio.")
+    assert not explica_algo("Protocolos", "Protocolos de enlace.")
+    assert not explica_algo("Conexão lógica", "Conexão lógica entre processos.")
+    assert explica_algo("ALOHA", "ALOHA e Ethernet como exemplos de protocolos de acesso.")
+    assert explica_algo("PPP", "requisitos de projeto, incluindo enquadramento de pacote e detecção de erros.")
+
+
+def test_revisao_completa_com_os_temas_que_deram_certo(cliente, servicos):
+    from .test_api import _gravar_desempenho
+
+    _gravar_desempenho({"Junções": (1, 4, ["JOIN"]), "Índices": (3, 4, ["B-tree"])})
+    servicos.temas_que_falham = {"Índices"}
+    contador = iter(range(100))
+    servicos.resultado_questoes = lambda tema: ResultadoGeracao(status="ok", questoes=[
+        questao_me(f"q{next(contador)}", assunto=tema) for _ in range(3)])
+    s = _resultado_job(cliente, cliente.post("/api/questoes/revisao", json={
+        "materia_id": MID, "quantidade": 5}))["resultado"]
+    # 3 de Junções na 1ª rodada; Índices falhou; a rodada extra pede 2 a Junções.
+    assert len(s["questoes"]) == 5
+    assert servicos.chamadas_questoes == [("Junções", 3), ("Índices", 2), ("Junções", 2)]
+    assert s["mensagem"] == "Sem questões de: Índices. Os outros temas completam a revisão."
